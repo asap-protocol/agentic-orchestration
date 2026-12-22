@@ -6,7 +6,8 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RunLogs, RunStatusBadge, formatRunDuration } from "@/components/run-details"
-import type { WorkflowExecution, ExecutionLog } from "@/lib/workflow-types"
+import { fetchJson, jsonBody } from "@/lib/fetch-json"
+import type { WorkflowExecution } from "@/lib/workflow-types"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { EmptyState } from "@/components/ui/empty-state"
 
@@ -43,26 +44,12 @@ export function ExecutionMonitor({
         setRunError("The workflow did not run, because your last changes are not saved.")
         return
       }
-      const response = await fetch(`/api/workflows/${workflowId}/execute`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input }),
-      })
-
-      const result = await response.json()
-      if (!response.ok) {
-        setExecution(null)
-        setRunError(typeof result?.error === "string" ? result.error : "Workflow execution failed")
-        onNodeHighlight?.(null)
-        return
-      }
-
-      setExecution(result as WorkflowExecution)
-      const pathNodeIds = Array.isArray(result?.logs)
-        ? (result.logs as ExecutionLog[])
-            .map((log) => log.nodeId)
-            .filter((id: string | undefined): id is string => Boolean(id))
-        : []
+      const result = await fetchJson<WorkflowExecution>(
+        `/api/workflows/${workflowId}/execute`,
+        jsonBody("POST", { input }),
+      )
+      setExecution(result)
+      const pathNodeIds = result.logs.map((log) => log.nodeId)
       if (onExecutionPath && pathNodeIds.length > 0) {
         onExecutionPath(pathNodeIds)
       } else {
@@ -70,6 +57,7 @@ export function ExecutionMonitor({
       }
     } catch (error) {
       setExecution(null)
+      onNodeHighlight?.(null)
       setRunError(error instanceof Error ? error.message : String(error))
       console.error("Execution error:", error instanceof Error ? error.message : String(error))
     } finally {

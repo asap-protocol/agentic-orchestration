@@ -60,3 +60,14 @@ test("a run says which steps are simulated", async ({ page }) => {
   await page.getByRole("button", { name: "Run Workflow" }).click()
   await expect(page.getByText("This run has simulated steps.")).toBeVisible()
 })
+
+test("a run that the server stops says so", async ({ page }) => {
+  await openNewWorkflow(page)
+  await page.route("**/execute", (route) =>
+    route.fulfill({ status: 504, contentType: "text/plain", body: "FUNCTION_INVOCATION_TIMEOUT" }),
+  )
+  await page.getByRole("button", { name: "Run", exact: true }).click()
+  await page.getByPlaceholder("Enter your message...").fill("Hello there")
+  await page.getByRole("button", { name: "Run Workflow" }).click()
+  await expect(page.getByText("The server answered 504")).toBeVisible()
+})
