@@ -1,27 +1,10 @@
-import { describe, it, expect } from "vitest"
-import { ghostAuthClassName, ghostCardClassName, authMountTransition } from "@/lib/auth-styles"
+import { describe, expect, it } from "vitest"
+import { authCardClassName, authMountTransition } from "@/lib/auth-styles"
 
 describe("auth-styles", () => {
-  it("ghostAuthClassName includes transparent background and white borders", () => {
-    expect(ghostAuthClassName).toContain("bg-transparent")
-    expect(ghostAuthClassName).toContain("border-white/10")
-    expect(ghostAuthClassName).toContain("focus:border-white/30")
-  })
-
-  it("ghostAuthClassName includes text-base to prevent iOS Safari auto-zoom", () => {
-    expect(ghostAuthClassName).toContain("text-base")
-  })
-
-  it("ghostAuthClassName includes text and placeholder colors", () => {
-    expect(ghostAuthClassName).toContain("text-white")
-    expect(ghostAuthClassName).toContain("placeholder:text-white/40")
-  })
-
-  it("ghostCardClassName includes card layout and ghost styling", () => {
-    expect(ghostCardClassName).toContain("w-full")
-    expect(ghostCardClassName).toContain("max-w-md")
-    expect(ghostCardClassName).toContain("border-white/10")
-    expect(ghostCardClassName).toContain("bg-transparent")
+  it("uses the colors of the theme, so the card shows in light and dark", () => {
+    expect(authCardClassName).toContain("border-border")
+    expect(authCardClassName).not.toMatch(/white|black/)
   })
 
   it("authMountTransition has spring config", () => {

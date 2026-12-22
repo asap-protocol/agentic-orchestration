@@ -15,8 +15,7 @@ import {
 import Link from "next/link"
 import { toast } from "sonner"
 import { Github } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { authMountTransition, ghostAuthClassName, ghostCardClassName } from "@/lib/auth-styles"
+import { authCardClassName, authMountTransition } from "@/lib/auth-styles"
 
 export function SignupForm() {
   const [isLoading, setIsLoading] = useState(false)
@@ -37,7 +36,7 @@ export function SignupForm() {
       animate={{ y: 0, opacity: 1 }}
       transition={authMountTransition}
     >
-      <Card className={ghostCardClassName}>
+      <Card className={authCardClassName}>
         <CardHeader>
           <CardTitle className="text-2xl">Create Account</CardTitle>
           <CardDescription>Sign up with GitHub to start building AI agents</CardDescription>
@@ -52,7 +51,7 @@ export function SignupForm() {
             <Button
               type="submit"
               variant="outline"
-              className={cn(ghostAuthClassName, "w-full")}
+              className="w-full text-base"
               disabled={isLoading}
             >
               <Github className="mr-2 h-4 w-4" />
