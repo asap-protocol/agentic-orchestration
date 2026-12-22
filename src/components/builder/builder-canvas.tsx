@@ -25,7 +25,7 @@ import { NodeSidebar } from "./node-sidebar"
 import { CanvasNode } from "./canvas-node"
 import { FrameNode } from "./frame-node"
 import { NodePropertiesPanel } from "./node-properties-panel"
-import useSWR, { mutate } from "swr"
+import useSWR from "swr"
 import { ExecutionMonitor } from "./execution-monitor"
 import { VersionHistoryPanel } from "./version-history-panel"
 import { BuilderToolbar, CanvasControls } from "./builder-toolbar"
@@ -43,6 +43,8 @@ import { GRID_SIZE, NODE_TYPES } from "./builder-constants"
 import { useBuilderHistory } from "./hooks/use-builder-history"
 import { useBuilderExecutionHighlight } from "./hooks/use-builder-execution-highlight"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
+import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
+import { requestsSettled } from "./safe-fetch"
 import { useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
 
 const workflowHref = (id: string) => `/builder?workflow=${id}`
@@ -79,6 +81,15 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleRestoreVersion,
   } = useBuilderHistory({ workflowId, workflow })
 
+  const { drafts, hasDrafts, draftStatus, editNode, flushDrafts } = useNodeDrafts({
+    workflowId,
+    workflow,
+    saveToHistory,
+  })
+  // Undo would write the workflow without the text that is not saved yet.
+  const canUndoNow = canUndo && !isHistoryTransitioning && !hasDrafts
+  const canRedoNow = canRedo && !isHistoryTransitioning && !hasDrafts
+
   const {
     showExecutionMonitor,
     highlightedNodeId,
@@ -100,6 +111,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
 
+  const addedNodeIdsRef = useRef<string[]>([])
+  const selectWhenLoaded = useCallback((nodeIds: string[]) => {
+    addedNodeIdsRef.current = nodeIds
+  }, [])
+
   const {
     isLayoutTransitioning,
     handleAssignToFrame,
@@ -118,12 +134,24 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     saveToHistory,
     mutateWorkflow,
     screenToFlowPosition,
+    onNodesAdded: selectWhenLoaded,
   })
+
+  const saveVersion = useCallback(async () => {
+    if (await flushDrafts()) await handleSaveVersion()
+  }, [flushDrafts, handleSaveVersion])
+
+  const prepareRun = useCallback(async () => {
+    const isSaved = await flushDrafts()
+    await requestsSettled()
+    return isSaved
+  }, [flushDrafts])
 
   const selectedNodeIds = nodes.filter((n) => n.selected).map((n) => n.id)
   const selectedNodeId = selectedNodeIds[0] ?? null
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
-  const selectedNode = workflow?.nodes.find((n) => n.id === selectedNodeId)
+  const savedNode = workflow?.nodes.find((n) => n.id === selectedNodeId)
+  const selectedNode = savedNode && { ...savedNode, data: drafts[savedNode.id] ?? savedNode.data }
 
   const { handleCopy, handlePaste, handleDuplicate, handleDuplicateById, handleCopyById } =
     useBuilderClipboard({
@@ -132,6 +160,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
       workflow,
       saveToHistory,
       mutateWorkflow,
+      onNodesAdded: selectWhenLoaded,
     })
 
   useEffect(() => {
@@ -159,13 +188,27 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         },
       }))
     }
-    setNodes(flowNodes)
-    setEdges(
+    // The server does not know what is selected: keep it, or move it to the nodes just added.
+    const addedNodeIds = addedNodeIdsRef.current
+    const hasAddedNodes = flowNodes.some((n) => addedNodeIds.includes(n.id))
+    if (hasAddedNodes) addedNodeIdsRef.current = []
+    const isSelectedIn = (current: { id: string; selected?: boolean }[], id: string) =>
+      hasAddedNodes ? addedNodeIds.includes(id) : current.some((c) => c.id === id && c.selected)
+    setNodes((current) =>
+      flowNodes.map((n) => ({
+        ...n,
+        // React Flow hides a node without a size, and a click then goes to the pane behind it.
+        measured: current.find((c) => c.id === n.id)?.measured,
+        selected: isSelectedIn(current, n.id),
+      })),
+    )
+    setEdges((current) =>
       workflowConnectionsToEdges(workflow.connections, {
         nodes: workflow.nodes,
         runningEdgeIds: highlightedEdgeIds,
       }).map((edge) => ({
         ...edge,
+        selected: isSelectedIn(current, edge.id),
         data: { ...edge.data, onDelete: () => handleDelete([], [edge.id]) },
       })),
     )
@@ -254,6 +297,12 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault()
+        void saveVersion()
+        return
+      }
+
       const activeTag = document.activeElement?.tagName.toLowerCase()
       const isInput =
         activeTag === "input" ||
@@ -263,10 +312,10 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
       if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.shiftKey) {
         e.preventDefault()
-        handleUndo()
+        if (canUndoNow) handleUndo()
       } else if ((e.ctrlKey || e.metaKey) && (e.key === "y" || (e.key === "z" && e.shiftKey))) {
         e.preventDefault()
-        handleRedo()
+        if (canRedoNow) handleRedo()
       } else if ((e.ctrlKey || e.metaKey) && e.key === "c") {
         e.preventDefault()
         handleCopy()
@@ -285,9 +334,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
       ) {
         e.preventDefault()
         void handleDelete(selectedNodeIds, selectedEdgeIds)
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-        e.preventDefault()
-        void handleSaveVersion()
       } else if ((e.ctrlKey || e.metaKey) && e.key === "=") {
         e.preventDefault()
         handleZoomIn()
@@ -312,7 +358,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleDuplicate,
     handleSelectAll,
     handleDelete,
-    handleSaveVersion,
+    saveVersion,
+    canUndoNow,
+    canRedoNow,
     handleZoomIn,
     handleZoomOut,
     handleResetView,
@@ -348,13 +396,13 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   return (
     <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
       <BuilderToolbar
-        canUndo={canUndo && !isHistoryTransitioning}
-        canRedo={canRedo && !isHistoryTransitioning}
+        canUndo={canUndoNow}
+        canRedo={canRedoNow}
         onUndo={handleUndo}
         onRedo={handleRedo}
         isVersionHistoryOpen={showVersionHistory}
         onToggleVersionHistory={() => setShowVersionHistory(!showVersionHistory)}
-        onSaveVersion={handleSaveVersion}
+        onSaveVersion={saveVersion}
         isRunOpen={showExecutionMonitor}
         onToggleRun={handleToggleExecutionMonitor}
       >
@@ -365,6 +413,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
             onDeleted={() => router.replace("/builder")}
           />
         </h1>
+        <DraftStatusText status={draftStatus} onRetry={flushDrafts} />
       </BuilderToolbar>
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -515,8 +564,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
           isOpen={showProperties}
           onToggle={() => setShowProperties(!showProperties)}
           node={selectedNode}
-          workflowId={workflowId}
-          onUpdate={() => mutate(`/api/workflows/${workflowId}`)}
+          onChange={(data) => selectedNode && editNode(selectedNode.id, data)}
+          onCommit={flushDrafts}
         />
 
         <VersionHistoryPanel
@@ -530,6 +579,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
           workflowId={workflowId}
           isOpen={showExecutionMonitor}
           onClose={handleCloseExecutionMonitor}
+          prepareRun={prepareRun}
           onNodeHighlight={handleNodeHighlight}
           onExecutionPath={handleExecutionPath}
         />
@@ -538,7 +588,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
       <BuilderCommandPalette
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
-        onSave={handleSaveVersion}
+        onSave={saveVersion}
         onUndo={handleUndo}
         onRedo={handleRedo}
         onAutoLayout={handleAutoLayout}
@@ -547,9 +597,26 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         onFitView={handleResetView}
         onAddNode={handleAddNode}
         onAddFrame={handleAddFrame}
-        canUndo={canUndo}
-        canRedo={canRedo}
+        canUndo={canUndoNow}
+        canRedo={canRedoNow}
       />
+    </div>
+  )
+}
+
+function DraftStatusText({ status, onRetry }: { status: DraftStatus; onRetry: () => void }) {
+  return (
+    <div role="status" className="text-muted-foreground shrink-0 text-xs">
+      {status === "saving" && "Saving..."}
+      {status === "saved" && "Saved"}
+      {status === "failed" && (
+        <span className="text-destructive">
+          Not saved.{" "}
+          <button type="button" className="underline underline-offset-4" onClick={onRetry}>
+            Try again
+          </button>
+        </span>
+      )}
     </div>
   )
 }

@@ -28,14 +28,14 @@ import {
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import type { WorkflowNode, NodeType } from "@/lib/workflow-types"
-import { useState, useEffect } from "react"
 
 interface NodePropertiesPanelProps {
   isOpen: boolean
   onToggle: () => void
   node: WorkflowNode | undefined
-  workflowId: string
-  onUpdate: () => void
+  onChange: (data: WorkflowNode["data"]) => void
+  /** The user finished with a field. */
+  onCommit: () => void
 }
 
 const NODE_ICONS: Record<NodeType, LucideIcon> = {
@@ -67,30 +67,10 @@ export function NodePropertiesPanel({
   isOpen,
   onToggle,
   node,
-  workflowId,
-  onUpdate,
+  onChange,
+  onCommit,
 }: NodePropertiesPanelProps) {
-  const [formData, setFormData] = useState<WorkflowNode["data"]>(node?.data || { label: "" })
-
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (node) {
-      setFormData(node.data)
-    }
-  }, [node])
-  /* eslint-enable react-hooks/set-state-in-effect */
-
-  const handleSave = async () => {
-    if (!node) return
-
-    await fetch(`/api/workflows/${workflowId}/nodes/${node.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: formData }),
-    })
-    onUpdate()
-  }
-
+  const formData = node?.data ?? { label: "" }
   const Icon = node ? NODE_ICONS[node.type] : Settings2
 
   return (
@@ -136,7 +116,7 @@ export function NodePropertiesPanel({
               </div>
 
               {/* Properties Form */}
-              <div className="flex-1 space-y-5 overflow-y-auto p-5">
+              <div className="flex-1 space-y-5 overflow-y-auto p-5" onBlur={onCommit}>
                 {/* Label (all nodes) */}
                 <div className="space-y-2">
                   <Label
@@ -149,7 +129,7 @@ export function NodePropertiesPanel({
                     id="label"
                     value={formData.label}
                     className="border-border/80 bg-background/70 rounded-xl text-sm"
-                    onChange={(e) => setFormData({ ...formData, label: e.target.value })}
+                    onChange={(e) => onChange({ ...formData, label: e.target.value })}
                   />
                 </div>
 
@@ -164,7 +144,7 @@ export function NodePropertiesPanel({
                   <Textarea
                     id="description"
                     value={formData.description || ""}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    onChange={(e) => onChange({ ...formData, description: e.target.value })}
                     rows={2}
                     className="border-border/80 bg-background/70 resize-none rounded-xl text-sm"
                   />
@@ -183,7 +163,10 @@ export function NodePropertiesPanel({
                       </Label>
                       <Select
                         value={formData.model || "gpt-4o"}
-                        onValueChange={(value) => setFormData({ ...formData, model: value })}
+                        onValueChange={(value) => {
+                          onChange({ ...formData, model: value })
+                          onCommit()
+                        }}
                       >
                         <SelectTrigger
                           id="model"
@@ -216,7 +199,7 @@ export function NodePropertiesPanel({
                       <Textarea
                         id="systemPrompt"
                         value={formData.systemPrompt || ""}
-                        onChange={(e) => setFormData({ ...formData, systemPrompt: e.target.value })}
+                        onChange={(e) => onChange({ ...formData, systemPrompt: e.target.value })}
                         rows={4}
                         placeholder="You are a helpful assistant..."
                         className="border-border/80 bg-background/70 resize-none rounded-xl text-sm"
@@ -236,12 +219,13 @@ export function NodePropertiesPanel({
                     </Label>
                     <Select
                       value={formData.guardrailType || "jailbreak"}
-                      onValueChange={(value) =>
-                        setFormData({
+                      onValueChange={(value) => {
+                        onChange({
                           ...formData,
                           guardrailType: value as "jailbreak" | "pii" | "custom",
                         })
-                      }
+                        onCommit()
+                      }}
                     >
                       <SelectTrigger className="border-border/80 bg-background/70 rounded-xl text-sm">
                         <SelectValue />
@@ -273,7 +257,7 @@ export function NodePropertiesPanel({
                     <Textarea
                       id="condition"
                       value={formData.condition || ""}
-                      onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
+                      onChange={(e) => onChange({ ...formData, condition: e.target.value })}
                       rows={3}
                       placeholder="e.g., intent === 'support'"
                       className="border-border/80 bg-muted/30 text-muted-foreground/90 resize-none rounded-xl font-mono text-sm"
@@ -293,19 +277,12 @@ export function NodePropertiesPanel({
                     <Input
                       id="mcpServer"
                       value={formData.mcpServer || ""}
-                      onChange={(e) => setFormData({ ...formData, mcpServer: e.target.value })}
+                      onChange={(e) => onChange({ ...formData, mcpServer: e.target.value })}
                       placeholder="https://mcp.example.com"
                       className="border-border/80 bg-background/70 rounded-xl text-sm"
                     />
                   </div>
                 )}
-              </div>
-
-              {/* Footer */}
-              <div className="border-border/80 bg-background/70 border-t p-5">
-                <Button className="w-full rounded-xl" onClick={handleSave}>
-                  Save Changes
-                </Button>
               </div>
             </>
           ) : (

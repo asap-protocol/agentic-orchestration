@@ -18,8 +18,10 @@ export function useBuilderClipboard(options: {
   workflow: Workflow | null | undefined
   saveToHistory: SaveToHistory
   mutateWorkflow: (id: string) => void
+  onNodesAdded: (nodeIds: string[]) => void
 }) {
-  const { workflowId, selectedNodeIds, workflow, saveToHistory, mutateWorkflow } = options
+  const { workflowId, selectedNodeIds, workflow, saveToHistory, mutateWorkflow, onNodesAdded } =
+    options
   const clipboardRef = useRef<ClipboardPayload | null>(null)
 
   const copyNodeIds = useCallback(
@@ -64,12 +66,13 @@ export function useBuilderClipboard(options: {
       body: JSON.stringify({ nodes: clipboard.nodes, connections: clipboard.connections }),
     })
     if (response.ok) {
-      const result = await response.json()
+      const { nodeIds }: { nodeIds: string[] } = await response.json()
+      onNodesAdded(nodeIds)
       saveToHistory(previous)
       mutateWorkflow(workflowId)
-      toast.success(`Pasted ${result.nodeIds?.length ?? 0} node(s)`)
+      toast.success(`Pasted ${nodeIds.length} node(s)`)
     }
-  }, [workflowId, workflow, saveToHistory, mutateWorkflow])
+  }, [workflowId, workflow, saveToHistory, mutateWorkflow, onNodesAdded])
 
   const duplicateNodeIds = useCallback(
     async (nodeIds: string[], successTitle: string) => {
@@ -90,12 +93,13 @@ export function useBuilderClipboard(options: {
         },
       )
       if (pasteRes.ok) {
+        onNodesAdded((await pasteRes.json()).nodeIds)
         saveToHistory(previous)
         mutateWorkflow(workflowId)
         toast.success(successTitle)
       }
     },
-    [workflowId, workflow, copyNodeIds, saveToHistory, mutateWorkflow],
+    [workflowId, workflow, copyNodeIds, saveToHistory, mutateWorkflow, onNodesAdded],
   )
 
   const handleDuplicate = useCallback(async () => {

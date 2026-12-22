@@ -3,7 +3,7 @@
 import { toast } from "sonner"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Connection as ReactFlowConnection, Node, XYPosition } from "@xyflow/react"
-import type { NodeType, Position, Workflow } from "@/lib/workflow-types"
+import type { NodeType, Position, Workflow, WorkflowNode } from "@/lib/workflow-types"
 import type { WorkflowNodeData } from "../canvas-node"
 import { GRID_SIZE } from "../builder-constants"
 import { safeFetch } from "../safe-fetch"
@@ -18,8 +18,16 @@ export function useBuilderGraphMutations(options: {
   saveToHistory: SaveToHistory
   mutateWorkflow: (id: string) => void
   screenToFlowPosition: (position: XYPosition) => XYPosition
+  onNodesAdded: (nodeIds: string[]) => void
 }) {
-  const { workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition } = options
+  const {
+    workflowId,
+    workflow,
+    saveToHistory,
+    mutateWorkflow,
+    screenToFlowPosition,
+    onNodesAdded,
+  } = options
 
   const layoutTransitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [isLayoutTransitioning, setIsLayoutTransitioning] = useState(false)
@@ -217,11 +225,13 @@ export function useBuilderGraphMutations(options: {
         },
       )
       if (response.ok) {
+        const node: WorkflowNode = await response.json()
+        onNodesAdded([node.id])
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition, onNodesAdded],
   )
 
   const handleAddFrame = useCallback(() => {

@@ -24,6 +24,8 @@ interface ExecutionMonitorProps {
   workflowId: string
   isOpen: boolean
   onClose: () => void
+  /** Waits until the server has the last changes. Resolves to false when it does not have them. */
+  prepareRun: () => Promise<boolean>
   onNodeHighlight?: (nodeId: string | null) => void
   onExecutionPath?: (nodeIds: string[]) => void
 }
@@ -63,6 +65,7 @@ export function ExecutionMonitor({
   workflowId,
   isOpen,
   onClose,
+  prepareRun,
   onNodeHighlight,
   onExecutionPath,
 }: ExecutionMonitorProps) {
@@ -77,6 +80,10 @@ export function ExecutionMonitor({
     setIsExecuting(true)
     setRunError(null)
     try {
+      if (!(await prepareRun())) {
+        setRunError("The workflow did not run, because your last changes are not saved.")
+        return
+      }
       const response = await fetch(`/api/workflows/${workflowId}/execute`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
