@@ -1,7 +1,7 @@
 import { streamText, tool, convertToModelMessages, type UIMessage } from "ai"
 import { z } from "zod"
-import { auth } from "@/auth"
-import { store } from "@/lib/store"
+import { withWorkspace } from "@/lib/api/with-workspace"
+import { getAgent } from "@/lib/db/agents"
 
 export const maxDuration = 60
 
@@ -164,12 +164,12 @@ const availableTools = {
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session) return new Response("Unauthorized", { status: 401 })
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
 
   const { messages, agentId }: { messages: UIMessage[]; agentId: string } = await req.json()
 
-  const agent = store.getAgent(agentId)
+  const agent = await getAgent(workspace.id, agentId)
   if (!agent) {
     return new Response("Agent not found", { status: 404 })
   }

@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/auth"
-import { connectorStore } from "@/lib/connector-store"
+import { withWorkspace } from "@/lib/api/with-workspace"
+import { connectors } from "@/lib/connectors"
+import { getConnectedConnectorIds } from "@/lib/db/connections"
 
-export async function GET(request: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const { searchParams } = new URL(request.url)
-  const category = searchParams.get("category")
+export async function GET() {
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
 
-  const connectors = category
-    ? connectorStore.getConnectorsByCategory(category)
-    : connectorStore.getConnectors()
-
-  return NextResponse.json(connectors)
+  const connectedIds = await getConnectedConnectorIds(workspace.id)
+  return NextResponse.json(
+    connectors.map((connector) => ({
+      ...connector,
+      connected: connectedIds.includes(connector.id),
+    })),
+  )
 }

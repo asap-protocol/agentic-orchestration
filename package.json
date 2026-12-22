@@ -26,6 +26,7 @@
     "test:e2e:reuse": "E2E_REUSE_SERVER=1 CI= NODE_OPTIONS='--no-warnings' npx playwright test"
   },
   "dependencies": {
+    "@ai-sdk/mcp": "^2.0.15",
     "@ai-sdk/react": "latest",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",

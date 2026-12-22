@@ -2,6 +2,7 @@ import NextAuth from "next-auth"
 import type { NextAuthConfig } from "next-auth"
 import GitHub from "next-auth/providers/github"
 import { resolveRedirectUrl } from "@/lib/auth-redirect"
+import { userIdFromGitHubAccount } from "@/lib/auth/user-id"
 import { getStubAuthSession, shouldUseStubAuthSession } from "@/lib/auth-mock-session"
 
 const config: NextAuthConfig = {
@@ -17,14 +18,17 @@ const config: NextAuthConfig = {
     redirect({ url, baseUrl }) {
       return resolveRedirectUrl(url, baseUrl, process.env.NEXT_PUBLIC_ASAP_PROTOCOL_URL)
     },
-    jwt({ token, user, profile }) {
-      if (user) {
-        token.id = user.id
+    jwt({ token, user, account, profile }) {
+      if (user && account) {
+        token.id = userIdFromGitHubAccount(account.providerAccountId)
+        token.githubAccountId = account.providerAccountId
         token.email = user.email
         if (profile && typeof profile === "object" && "login" in profile) {
           token.username = profile.login as string
         }
       }
+      // Sessions from before stable ids carry a random id that owns nothing: sign in again.
+      if (!token.githubAccountId) return null
       return token
     },
     async session({ session, token }) {
@@ -33,9 +37,6 @@ const config: NextAuthConfig = {
       }
       if (typeof token.username === "string" && session.user) {
         ;(session.user as { username?: string }).username = token.username
-      }
-      if (typeof token.supabaseAccessToken === "string") {
-        ;(session as any).supabaseAccessToken = token.supabaseAccessToken
       }
       return session
     },

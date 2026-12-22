@@ -10,8 +10,8 @@ test.describe("Connector Registry", () => {
     await expect(page.getByText(/Manage all your data and tool connections/i)).toBeVisible()
   })
 
-  test("shows stats cards (Connected, Available, Attention)", async ({ page }) => {
-    await expect(page.getByText(/Connected|Available|Attention/i).first()).toBeVisible()
+  test("shows stats cards (Connected, Available)", async ({ page }) => {
+    await expect(page.getByText(/Connected|Available/i).first()).toBeVisible()
   })
 
   test("has search input", async ({ page }) => {

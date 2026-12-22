@@ -1,26 +1,21 @@
 "use client"
 
-import type { Connector } from "@/lib/connector-types"
+import Link from "next/link"
+import type { ConnectorWithStatus } from "@/lib/connector-types"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ExternalLink, Plug, CheckCircle2, XCircle } from "lucide-react"
 
 interface ConnectorCardProps {
-  connector: Connector
-  onConnect: (connector: Connector) => void
+  connector: ConnectorWithStatus
+  onConnect: (connector: ConnectorWithStatus) => void
+  onDisconnect: (connector: ConnectorWithStatus) => void
 }
 
-export function ConnectorCard({ connector, onConnect }: ConnectorCardProps) {
-  const statusConfig = {
-    connected: { icon: CheckCircle2, color: "text-primary", label: "Connected" },
-    disconnected: { icon: XCircle, color: "text-muted-foreground", label: "Not connected" },
-    error: { icon: XCircle, color: "text-destructive", label: "Error" },
-    pending: { icon: Plug, color: "text-accent-foreground", label: "Pending" },
-  }
-
-  const status = statusConfig[connector.status]
-  const StatusIcon = status.icon
+export function ConnectorCard({ connector, onConnect, onDisconnect }: ConnectorCardProps) {
+  const StatusIcon = connector.connected ? CheckCircle2 : XCircle
+  const statusColor = connector.connected ? "text-primary" : "text-muted-foreground"
 
   return (
     <Card className="border-border/80 hover:border-primary/20 hover-lift p-6 transition-all duration-300">
@@ -35,8 +30,10 @@ export function ConnectorCard({ connector, onConnect }: ConnectorCardProps) {
           <div>
             <h3 className="font-semibold">{connector.name}</h3>
             <div className="mt-1 flex items-center gap-2">
-              <StatusIcon className={`h-3 w-3 ${status.color}`} />
-              <span className={`text-xs ${status.color}`}>{status.label}</span>
+              <StatusIcon className={`h-3 w-3 ${statusColor}`} />
+              <span className={`text-xs ${statusColor}`}>
+                {connector.connected ? "Connected" : "Not connected"}
+              </span>
             </div>
           </div>
         </div>
@@ -67,14 +64,27 @@ export function ConnectorCard({ connector, onConnect }: ConnectorCardProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        {connector.status === "connected" ? (
-          <Button variant="outline" size="sm" className="flex-1 bg-transparent">
-            Manage
+        {connector.connected ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1 bg-transparent"
+            onClick={() => onDisconnect(connector)}
+          >
+            Disconnect
           </Button>
-        ) : (
+        ) : connector.authType === "api_key" ? (
           <Button size="sm" className="flex-1" onClick={() => onConnect(connector)}>
             <Plug className="mr-2 h-4 w-4" />
             Connect
+          </Button>
+        ) : connector.authType === "mcp" ? (
+          <Button variant="outline" size="sm" className="flex-1 bg-transparent" asChild>
+            <Link href="/mcp">Add as MCP server</Link>
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm" className="flex-1 bg-transparent" disabled>
+            Not available yet
           </Button>
         )}
         {connector.website && (

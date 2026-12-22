@@ -1,4 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { createSupabaseUser } from "@/lib/supabase/admin"
 import { getCurrentUser } from "@/lib/auth/actions"
 
 export interface Workspace {
@@ -6,66 +8,53 @@ export interface Workspace {
   name: string
 }
 
-export interface WorkspaceWithRole extends Workspace {
-  role: string
-}
-
+/** Local runs without Supabase only. */
 const LOCAL_WORKSPACE: Workspace = {
   id: "00000000-0000-0000-0000-000000000000",
   name: "Local Workspace",
 }
-const LOCAL_WORKSPACE_WITH_ROLE: WorkspaceWithRole = { ...LOCAL_WORKSPACE, role: "admin" }
 
-export async function getCurrentWorkspace(): Promise<Workspace | null> {
-  const supabase = await getSupabaseServerClient()
-  if (!supabase) return LOCAL_WORKSPACE
-
-  const user = await getCurrentUser()
-
-  if (!user) return null
-
+async function findWorkspace(supabase: SupabaseClient, userId: string): Promise<Workspace | null> {
   const { data, error } = await supabase
     .from("workspace_members")
     .select("workspace_id, workspaces(*)")
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
+    .order("created_at")
     .limit(1)
-    .single()
+    .maybeSingle()
 
-  if (error || !data?.workspaces) {
-    return LOCAL_WORKSPACE
-  }
-  const ws = data.workspaces as unknown as Workspace
-  return ws
+  if (error) throw new Error(`Failed to load the workspace of user ${userId}: ${error.message}`)
+  return (data?.workspaces as unknown as Workspace | undefined) ?? null
 }
 
-export async function getUserWorkspaces(): Promise<WorkspaceWithRole[]> {
-  const supabase = await getSupabaseServerClient()
-  if (!supabase) return [LOCAL_WORKSPACE_WITH_ROLE]
-
+/**
+ * Workspace of the signed-in user. Creates it on the first visit.
+ * Null only without a session. Never falls back to a workspace that other users share.
+ */
+export async function getCurrentWorkspace(): Promise<Workspace | null> {
   const user = await getCurrentUser()
+  if (!user?.id) return null
 
-  if (!user) return []
-
-  const { data, error } = await supabase
-    .from("workspace_members")
-    .select("workspace_id, role, workspaces(*)")
-    .eq("user_id", user.id)
-
-  if (error || !data?.length) {
-    return [LOCAL_WORKSPACE_WITH_ROLE]
-  }
-  return data.map((item) => ({ ...(item.workspaces as unknown as Workspace), role: item.role }))
-}
-
-export async function getWorkspaceMembers(workspaceId: string) {
   const supabase = await getSupabaseServerClient()
-  if (!supabase) return []
+  if (!supabase) return LOCAL_WORKSPACE
 
-  const { data, error } = await supabase
-    .from("workspace_members")
-    .select("*, profiles(*)")
-    .eq("workspace_id", workspaceId)
+  const existing = await findWorkspace(supabase, user.id)
+  if (existing) return existing
 
-  if (error) return []
-  return data
+  // The first page sends several requests at once. One creates the user, the others fail here
+  // with a general database error and find the workspace that the first one made.
+  const createError = await createSupabaseUser({
+    id: user.id,
+    name: user.name,
+    image: user.image,
+  }).catch((err: Error) => err)
+
+  const created = await findWorkspace(supabase, user.id)
+  if (created) return created
+  throw (
+    createError ??
+    new Error(
+      `User ${user.id} has no workspace. Expected the triggers in scripts/004_create_functions.sql to create one.`,
+    )
+  )
 }

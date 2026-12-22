@@ -11,40 +11,39 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { FieldError } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import { Loader2 } from "lucide-react"
 
 interface AddMCPServerDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onAdd: (config: { name: string; url: string; protocol: "stdio" | "http" }) => void
-  loading: boolean
+  onAdded: () => void
 }
 
-export function AddMCPServerDialog({
-  open,
-  onOpenChange,
-  onAdd,
-  loading,
-}: AddMCPServerDialogProps) {
+export function AddMCPServerDialog({ open, onOpenChange, onAdded }: AddMCPServerDialogProps) {
   const [name, setName] = useState("")
   const [url, setUrl] = useState("")
-  const [protocol, setProtocol] = useState<"stdio" | "http">("http")
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    onAdd({ name, url, protocol })
-    setName("")
-    setUrl("")
-    setProtocol("http")
+    setLoading(true)
+    setError(null)
+    try {
+      await fetchJson("/api/mcp/servers", jsonBody("POST", { name, url }))
+      setName("")
+      setUrl("")
+      onAdded()
+      onOpenChange(false)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -71,28 +70,18 @@ export function AddMCPServerDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="url">Server URL or Command</Label>
+              <Label htmlFor="url">Server URL</Label>
               <Input
                 id="url"
+                type="url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="http://localhost:3000 or npx @modelcontextprotocol/server-filesystem"
+                placeholder="https://example.com/mcp"
                 required
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="protocol">Protocol</Label>
-              <Select value={protocol} onValueChange={(v) => setProtocol(v as "stdio" | "http")}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="http">HTTP</SelectItem>
-                  <SelectItem value="stdio">STDIO</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {error && <FieldError className="break-words">{error}</FieldError>}
           </div>
 
           <DialogFooter>

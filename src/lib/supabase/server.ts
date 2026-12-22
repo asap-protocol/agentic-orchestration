@@ -1,32 +1,20 @@
-import { createServerClient } from "@supabase/ssr"
-import { cookies } from "next/headers"
+import { createClient } from "@supabase/supabase-js"
+import { auth } from "@/auth"
+import { signSupabaseUserToken } from "./user-token"
 
-// Request-scoped Supabase client. ALWAYS uses the anon key so Row Level Security
-// is enforced for the authenticated user. Never substitute the service-role key
-// here: that would bypass RLS for every request. Use a dedicated admin client in
-// trusted server-only paths if elevated access is genuinely required.
+// Request-scoped Supabase client. ALWAYS uses the anon key plus a token of the signed-in
+// user, so Row Level Security is enforced. Never substitute the service-role key here: that
+// would bypass RLS for every request. `./admin` is the only trusted path that uses it.
 export async function getSupabaseServerClient() {
-  const cookieStore = await cookies()
-
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
   if (!url || !anonKey) return null
 
-  const supabase = createServerClient(url, anonKey, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll()
-      },
-      setAll(cookiesToSet) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
-        } catch {
-          // Ignore headers-sent errors
-        }
-      },
-    },
-  })
+  const userId = (await auth())?.user?.id
 
-  return supabase
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    ...(userId && { accessToken: async () => signSupabaseUserToken(userId) }),
+  })
 }
