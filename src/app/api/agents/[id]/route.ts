@@ -1,40 +1,36 @@
-import { auth } from "@/auth"
-import { store } from "@/lib/store"
 import { NextResponse } from "next/server"
+import { agentUpdateSchema } from "@/lib/agent-schema"
+import { parseBody } from "@/lib/api/parse-body"
+import { withWorkspace } from "@/lib/api/with-workspace"
+import { deleteAgent, getAgent, updateAgent } from "@/lib/db/agents"
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+type RouteContext = { params: Promise<{ id: string }> }
 
-  const { id } = await params
-  const agent = store.getAgent(id)
-  if (!agent) {
-    return NextResponse.json({ error: "Agent not found" }, { status: 404 })
-  }
-  return NextResponse.json(agent)
+const agentNotFound = () => NextResponse.json({ error: "Agent not found" }, { status: 404 })
+
+export async function GET(req: Request, { params }: RouteContext) {
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
+
+  const agent = await getAgent(workspace.id, (await params).id)
+  return agent ? NextResponse.json(agent) : agentNotFound()
 }
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+export async function PATCH(req: Request, { params }: RouteContext) {
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
 
-  const { id } = await params
-  const body = await req.json()
-  const agent = store.updateAgent(id, body)
-  if (!agent) {
-    return NextResponse.json({ error: "Agent not found" }, { status: 404 })
-  }
-  return NextResponse.json(agent)
+  const { body, error: bodyError } = await parseBody(req, agentUpdateSchema)
+  if (bodyError) return bodyError
+
+  const agent = await updateAgent(workspace.id, (await params).id, body)
+  return agent ? NextResponse.json(agent) : agentNotFound()
 }
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+export async function DELETE(req: Request, { params }: RouteContext) {
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
 
-  const { id } = await params
-  const deleted = store.deleteAgent(id)
-  if (!deleted) {
-    return NextResponse.json({ error: "Agent not found" }, { status: 404 })
-  }
-  return NextResponse.json({ success: true })
+  const deleted = await deleteAgent(workspace.id, (await params).id)
+  return deleted ? NextResponse.json({ success: true }) : agentNotFound()
 }

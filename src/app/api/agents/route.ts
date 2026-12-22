@@ -1,20 +1,22 @@
-import { auth } from "@/auth"
-import { store } from "@/lib/store"
 import { NextResponse } from "next/server"
+import { agentInputSchema } from "@/lib/agent-schema"
+import { parseBody } from "@/lib/api/parse-body"
+import { withWorkspace } from "@/lib/api/with-workspace"
+import { createAgent, getAgents } from "@/lib/db/agents"
 
 export async function GET() {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
 
-  const agents = store.getAgents()
-  return NextResponse.json(agents)
+  return NextResponse.json(await getAgents(workspace.id))
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
 
-  const body = await req.json()
-  const agent = store.createAgent(body)
-  return NextResponse.json(agent)
+  const { body, error: bodyError } = await parseBody(req, agentInputSchema)
+  if (bodyError) return bodyError
+
+  return NextResponse.json(await createAgent(workspace.id, body))
 }
