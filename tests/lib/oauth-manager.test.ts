@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   OAUTH_PKCE_MAX_AGE_SECONDS,
   oauthManager,
@@ -7,6 +7,12 @@ import {
 
 describe("oauth PKCE cookie", () => {
   const authSecret = "test-auth-secret-for-oauth-pkce"
+
+  beforeEach(() => {
+    for (const id of ["github", "slack", "notion"]) {
+      oauthManager.getProvider(id)!.clientId = "test-client"
+    }
+  })
 
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -67,5 +73,11 @@ describe("oauth PKCE cookie", () => {
       "http://localhost:3000/cb",
     )
     await expect(verifyPkceCookieValue(pkceCookieValue, "wrong-state")).resolves.toBeNull()
+  })
+
+  it("refuses to start a sign-in without a client id", async () => {
+    await expect(
+      oauthManager.generateAuthUrl("dropbox", "http://localhost:3000/cb"),
+    ).rejects.toThrow("Sign-in with Dropbox is not set up on this server")
   })
 })

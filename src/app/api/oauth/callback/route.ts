@@ -5,7 +5,6 @@ import {
   getOAuthPkceCookieClearOptions,
   oauthManager,
 } from "@/lib/oauth-manager"
-import { connectorStore } from "@/lib/connector-store"
 
 function withClearedPkceCookie(response: NextResponse): NextResponse {
   response.cookies.set(OAUTH_PKCE_COOKIE_NAME, "", getOAuthPkceCookieClearOptions())
@@ -39,24 +38,8 @@ export async function GET(request: Request) {
       throw new Error("Invalid OAuth state")
     }
 
-    const tokens = await oauthManager.exchangeCodeForToken(code, oauthState)
-
-    const _connection = connectorStore.addConnection({
-      connectorId: oauthState.connectorId,
-      name: `${oauthState.connectorId} Connection`,
-      status: "connected",
-      config: {
-        authType: "oauth2",
-        credentials: {
-          accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
-        },
-      },
-    })
-
-    return withClearedPkceCookie(
-      NextResponse.redirect(new URL("/connectors?success=connected", request.url)),
-    )
+    // No code here trades the sign-in code for a token yet, so nothing can be connected.
+    throw new Error(`Sign-in with ${oauthState.connectorId} is not available yet`)
   } catch (err) {
     return withClearedPkceCookie(
       NextResponse.redirect(

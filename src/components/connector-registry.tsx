@@ -2,23 +2,28 @@
 
 import { useState, useEffect, useMemo } from "react"
 import useSWR from "swr"
-import type { Connector, ConnectorCategory } from "@/lib/connector-types"
+import type { ConnectorCategory, ConnectorWithStatus } from "@/lib/connector-types"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Search, Plug, CheckCircle2, AlertCircle } from "lucide-react"
+import { Search, Plug, CheckCircle2 } from "lucide-react"
+import { toast } from "sonner"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ConnectorCard } from "./connector-card"
 import { AddConnectionDialog } from "./add-connection-dialog"
-import { useToast } from "@/hooks/use-toast"
+import { fetchJson } from "@/lib/fetch-json"
 import { useSearchParams } from "next/navigation"
-
-const fetcher = (url: string) =>
-  fetch(url).then((res) => {
-    if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`)
-    return res.json()
-  })
 
 const categories: { value: ConnectorCategory | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -36,30 +41,18 @@ export function ConnectorRegistry() {
     data: connectors = [],
     isLoading: loading,
     mutate,
-  } = useSWR<Connector[]>("/api/connectors", fetcher)
+  } = useSWR<ConnectorWithStatus[]>("/api/connectors", fetchJson)
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
-  const [selectedConnector, setSelectedConnector] = useState<Connector | null>(null)
+  const [selectedConnector, setSelectedConnector] = useState<ConnectorWithStatus | null>(null)
+  const [disconnecting, setDisconnecting] = useState<ConnectorWithStatus | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const { toast } = useToast()
   const searchParams = useSearchParams()
 
   useEffect(() => {
-    const success = searchParams?.get("success")
     const error = searchParams?.get("error")
-    if (success === "connected") {
-      toast({
-        title: "Connected successfully",
-        description: "Your integration has been authorized and connected.",
-      })
-    } else if (error) {
-      toast({
-        title: "Connection failed",
-        description: error,
-        variant: "destructive",
-      })
-    }
-  }, [searchParams, toast])
+    if (error) toast.error("Connection failed", { id: "oauth-error", description: error })
+  }, [searchParams])
 
   const filteredConnectors = useMemo(() => {
     let filtered = connectors
@@ -79,7 +72,7 @@ export function ConnectorRegistry() {
     return filtered
   }, [connectors, searchQuery, selectedCategory])
 
-  const handleConnect = (connector: Connector) => {
+  const handleConnect = (connector: ConnectorWithStatus) => {
     setSelectedConnector(connector)
     setDialogOpen(true)
   }
@@ -89,12 +82,27 @@ export function ConnectorRegistry() {
     mutate()
   }
 
-  const connectedCount = connectors.filter((c) => c.status === "connected").length
+  const handleDisconnect = async () => {
+    if (!disconnecting) return
+    try {
+      await fetchJson(`/api/connections?connectorId=${disconnecting.id}`, { method: "DELETE" })
+      toast.success(`${disconnecting.name} disconnected`)
+      mutate()
+    } catch (err) {
+      toast.error(`Could not disconnect ${disconnecting.name}`, {
+        description: (err as Error).message,
+      })
+    } finally {
+      setDisconnecting(null)
+    }
+  }
+
+  const connectedCount = connectors.filter((c) => c.connected).length
   const totalCount = connectors.length
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-6">
           <div className="flex items-center gap-3">
             <div className="border-primary/20 bg-primary/10 rounded-lg border p-3">
@@ -115,18 +123,6 @@ export function ConnectorRegistry() {
             <div>
               <p className="text-muted-foreground text-sm">Available</p>
               <p className="text-2xl font-bold">{totalCount}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center gap-3">
-            <div className="border-accent-foreground/20 bg-accent rounded-lg border p-3">
-              <AlertCircle className="text-accent-foreground h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-sm">Attention</p>
-              <p className="text-2xl font-bold">0</p>
             </div>
           </div>
         </Card>
@@ -169,7 +165,12 @@ export function ConnectorRegistry() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {filteredConnectors.map((connector) => (
-                <ConnectorCard key={connector.id} connector={connector} onConnect={handleConnect} />
+                <ConnectorCard
+                  key={connector.id}
+                  connector={connector}
+                  onConnect={handleConnect}
+                  onDisconnect={setDisconnecting}
+                />
               ))}
             </div>
           )}
@@ -178,12 +179,33 @@ export function ConnectorRegistry() {
 
       {selectedConnector && (
         <AddConnectionDialog
+          key={selectedConnector.id}
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           connector={selectedConnector}
           onSuccess={handleConnectionAdded}
         />
       )}
+
+      <AlertDialog open={disconnecting !== null} onOpenChange={() => setDisconnecting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disconnect {disconnecting?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This deletes the saved API key. To connect again, you must enter the key again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDisconnect}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Disconnect
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

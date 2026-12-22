@@ -269,6 +269,9 @@ class OAuthManager {
     if (!provider) {
       throw new Error(`Provider ${connectorId} not found`)
     }
+    if (!provider.clientId) {
+      throw new Error(`Sign-in with ${provider.name} is not set up on this server`)
+    }
 
     const state = this.generateState()
     const codeVerifier = this.generateCodeVerifier()
@@ -284,7 +287,7 @@ class OAuthManager {
     const pkceCookieValue = await signPkceCookiePayload(payload)
 
     const params = new URLSearchParams({
-      client_id: provider.clientId || `demo-client-${connectorId}`,
+      client_id: provider.clientId,
       redirect_uri: redirectUri,
       response_type: "code",
       scope: provider.scopes.join(" "),
@@ -301,38 +304,6 @@ class OAuthManager {
 
     const authUrl = `${provider.authUrl}?${params.toString()}`
     return { authUrl, pkceCookieValue }
-  }
-
-  async exchangeCodeForToken(
-    code: string,
-    oauthState: OAuthState,
-  ): Promise<{ accessToken: string; refreshToken?: string; expiresIn?: number }> {
-    void code
-    const provider = this.providers.get(oauthState.connectorId)
-    if (!provider) {
-      throw new Error("Provider not found")
-    }
-
-    return {
-      accessToken: `mock_access_token_${Date.now()}`,
-      refreshToken: `mock_refresh_token_${Date.now()}`,
-      expiresIn: 3600,
-    }
-  }
-
-  async refreshAccessToken(
-    connectorId: string,
-    _refreshToken: string,
-  ): Promise<{ accessToken: string; expiresIn?: number }> {
-    const provider = this.providers.get(connectorId)
-    if (!provider) {
-      throw new Error("Provider not found")
-    }
-
-    return {
-      accessToken: `mock_refreshed_token_${Date.now()}`,
-      expiresIn: 3600,
-    }
   }
 
   verifyPkceCookie(
