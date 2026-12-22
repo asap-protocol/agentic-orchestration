@@ -164,7 +164,7 @@ export function ExecutionMonitor({
   const elapsedMs = execution ? durationMs(execution.startedAt, execution.completedAt) : null
 
   return (
-    <div className="bg-card/95 border-border fixed inset-y-0 right-0 z-50 flex w-96 flex-col border-l backdrop-blur-md">
+    <div className="bg-card/95 border-border absolute inset-y-0 right-0 z-50 flex w-96 flex-col border-l backdrop-blur-md">
       {/* Header */}
       <div className="border-border flex h-14 items-center justify-between border-b px-4">
         <h2 className="font-semibold">Execution Monitor</h2>

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import useSWR, { mutate } from "swr"
 import { toast } from "sonner"
-import { Check, ChevronsUpDown, Copy, Pencil, Plus, Trash2 } from "lucide-react"
+import { Check, ChevronsUpDown, Copy, Download, Pencil, Plus, Trash2, Upload } from "lucide-react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,6 +36,7 @@ import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import type { Workflow } from "@/lib/workflow-types"
+import { ImportWorkflowDialog } from "./import-workflow-dialog"
 import { safeFetch } from "./safe-fetch"
 
 interface WorkflowSwitcherProps {
@@ -47,7 +48,7 @@ interface WorkflowSwitcherProps {
 /** The name of the open workflow. Opens a menu to go to another one, or to change this one. */
 export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitcherProps) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null)
+  const [dialog, setDialog] = useState<"import" | "rename" | "delete" | null>(null)
   const { data: workflows, error } = useSWR<Workflow[]>("/api/workflows", fetchJson)
   const url = `/api/workflows/${workflow.id}`
 
@@ -56,13 +57,26 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
     action()
   }
 
+  const openCreated = ({ id }: Workflow) => {
+    void mutate("/api/workflows")
+    onOpen(id)
+  }
+
   const create = async (content: Partial<Workflow>) => {
     const init = jsonBody("POST", content)
     const res = await safeFetch("Could not create the workflow", "/api/workflows", init)
+    if (res.ok) openCreated(await res.json())
+  }
+
+  const download = async () => {
+    const res = await safeFetch("Could not export the workflow", `${url}/export`)
     if (!res.ok) return
-    const created: Workflow = await res.json()
-    void mutate("/api/workflows")
-    onOpen(created.id)
+    const link = document.createElement("a")
+    link.href = URL.createObjectURL(await res.blob())
+    link.download = `${workflow.name}.json`
+    link.click()
+    URL.revokeObjectURL(link.href)
+    toast.success("Workflow exported")
   }
 
   const rename = async (name: string) => {
@@ -98,9 +112,9 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
             }
           >
             <CommandInput placeholder="Find a workflow" />
-            <CommandList>
+            <CommandList className="max-h-none">
               <CommandEmpty>No workflow with this name</CommandEmpty>
-              <CommandGroup heading="Workflows">
+              <CommandGroup heading="Workflows" className="max-h-48 overflow-y-auto">
                 {error && (
                   <p className="text-destructive px-2 py-1.5 text-sm">
                     Could not load your workflows: {error.message}
@@ -129,6 +143,17 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
                   New workflow
                 </CommandItem>
                 <CommandItem
+                  value="import"
+                  keywords={["Import"]}
+                  onSelect={closeMenuAnd(() => setDialog("import"))}
+                >
+                  <Upload />
+                  Import
+                </CommandItem>
+              </CommandGroup>
+              <CommandSeparator />
+              <CommandGroup>
+                <CommandItem
                   value="rename"
                   keywords={["Rename"]}
                   onSelect={closeMenuAnd(() => setDialog("rename"))}
@@ -147,6 +172,10 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
                   <Copy />
                   Duplicate
                 </CommandItem>
+                <CommandItem value="export" keywords={["Export"]} onSelect={closeMenuAnd(download)}>
+                  <Download />
+                  Export
+                </CommandItem>
                 <CommandItem
                   value="delete"
                   keywords={["Delete"]}
@@ -161,6 +190,12 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
           </Command>
         </PopoverContent>
       </Popover>
+
+      <ImportWorkflowDialog
+        open={dialog === "import"}
+        onClose={() => setDialog(null)}
+        onImported={openCreated}
+      />
 
       <Dialog open={dialog === "rename"} onOpenChange={(open) => !open && setDialog(null)}>
         <DialogContent aria-describedby={undefined}>

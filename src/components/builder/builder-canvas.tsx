@@ -9,25 +9,13 @@ import {
   ReactFlowProvider,
   Background,
   useReactFlow,
-  useViewport,
   useNodesState,
   useEdgesState,
   type Node,
   type NodeProps,
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
-import {
-  Play,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  Save,
-  Undo,
-  Redo,
-  History,
-  ArrowDownUp,
-  FileQuestion,
-} from "lucide-react"
+import { FileQuestion } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
@@ -40,10 +28,9 @@ import { NodePropertiesPanel } from "./node-properties-panel"
 import useSWR, { mutate } from "swr"
 import { ExecutionMonitor } from "./execution-monitor"
 import { VersionHistoryPanel } from "./version-history-panel"
-import { ExportImportDialog } from "./export-import-dialog"
+import { BuilderToolbar, CanvasControls } from "./builder-toolbar"
 import { BuilderCommandPalette } from "./builder-command-palette"
 import { NodeContextMenu, PaneContextMenu } from "./builder-context-menu"
-import { GlassContainer } from "@/components/ui/glass-container"
 import {
   workflowNodesToReactFlow,
   workflowConnectionsToEdges,
@@ -63,7 +50,6 @@ const workflowHref = (id: string) => `/builder?workflow=${id}`
 function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const router = useRouter()
   const { screenToFlowPosition, zoomIn, zoomOut, fitView } = useReactFlow()
-  const viewport = useViewport()
 
   const [showSidebar, setShowSidebar] = useState(true)
   const [showProperties, setShowProperties] = useState(true)
@@ -360,287 +346,194 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }
 
   return (
-    <div className="bg-background flex h-full min-h-0 overflow-hidden">
-      <NodeSidebar
-        isOpen={showSidebar}
-        onToggle={() => setShowSidebar(!showSidebar)}
-        onAddNode={handleAddNode}
-      />
+    <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
+      <BuilderToolbar
+        canUndo={canUndo && !isHistoryTransitioning}
+        canRedo={canRedo && !isHistoryTransitioning}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        isVersionHistoryOpen={showVersionHistory}
+        onToggleVersionHistory={() => setShowVersionHistory(!showVersionHistory)}
+        onSaveVersion={handleSaveVersion}
+        isRunOpen={showExecutionMonitor}
+        onToggleRun={handleToggleExecutionMonitor}
+      >
+        <h1 className="flex min-w-0">
+          <WorkflowSwitcher
+            workflow={workflow}
+            onOpen={(id) => router.push(workflowHref(id))}
+            onDeleted={() => router.replace("/builder")}
+          />
+        </h1>
+      </BuilderToolbar>
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <div className="absolute top-4 right-4 left-4 z-50" data-testid="builder-toolbar">
-          <GlassContainer className="shadow-sm" innerClassName="flex items-center gap-3 px-3 py-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <h1 className="flex min-w-0">
-                <WorkflowSwitcher
-                  workflow={workflow}
-                  onOpen={(id) => router.push(workflowHref(id))}
-                  onDeleted={() => router.replace("/builder")}
-                />
-              </h1>
-            </div>
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <NodeSidebar
+          isOpen={showSidebar}
+          onToggle={() => setShowSidebar(!showSidebar)}
+          onAddNode={handleAddNode}
+        />
 
-            <div className="border-border/80 bg-background/70 ml-auto flex max-w-full items-center gap-1.5 overflow-x-auto rounded-xl border p-1">
-              <ExportImportDialog
-                workflowId={workflowId}
-                onImportSuccess={({ id }) => {
-                  void mutate("/api/workflows")
-                  router.push(workflowHref(id))
-                }}
-              />
-              <div className="bg-border/80 mx-1 h-4 w-px" />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:bg-accent h-8 w-8 rounded-lg"
-                onClick={handleUndo}
-                disabled={!canUndo || isHistoryTransitioning}
-                aria-label="Undo"
-                title="Undo"
-              >
-                <Undo className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:bg-accent h-8 w-8 rounded-lg"
-                onClick={handleRedo}
-                disabled={!canRedo || isHistoryTransitioning}
-                aria-label="Redo"
-                title="Redo"
-              >
-                <Redo className="h-4 w-4" />
-              </Button>
-              <div className="bg-border/80 mx-1 h-4 w-px" />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:bg-accent h-8 w-8 rounded-lg"
-                onClick={handleAutoLayout}
-                title="Auto Layout"
-                aria-label="Auto Layout"
-              >
-                <ArrowDownUp className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:bg-accent h-8 w-8 rounded-lg"
-                onClick={handleZoomOut}
-                aria-label="Zoom out"
-                title="Zoom out"
-              >
-                <ZoomOut className="h-4 w-4" />
-              </Button>
-              <span
-                className="text-muted-foreground w-10 text-center text-xs font-medium select-none"
-                aria-live="polite"
-              >
-                {Math.round((viewport?.zoom ?? 1) * 100)}%
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:bg-accent h-8 w-8 rounded-lg"
-                onClick={handleZoomIn}
-                aria-label="Zoom in"
-                title="Zoom in"
-              >
-                <ZoomIn className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:bg-accent h-8 w-8 rounded-lg"
-                onClick={handleResetView}
-                aria-label="Fit view"
-                title="Fit view"
-              >
-                <Maximize2 className="h-4 w-4" />
-              </Button>
-              <div className="bg-border/80 mx-1 h-4 w-px" />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:bg-accent h-8 w-8 rounded-lg"
-                onClick={() => setShowVersionHistory(!showVersionHistory)}
-                aria-label="Version history"
-                title="Version history"
-              >
-                <History className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 ml-1 h-8 gap-2 rounded-xl"
-                onClick={handleToggleExecutionMonitor}
-              >
-                <Play className="h-3.5 w-3.5" />
-                {showExecutionMonitor ? "Close" : "Run"}
-              </Button>
-              <Button size="sm" className="h-8 gap-2 rounded-xl" onClick={handleSaveVersion}>
-                <Save className="h-3.5 w-3.5" />
-                Save
-              </Button>
-            </div>
-          </GlassContainer>
-        </div>
-
-        <div
-          className="bg-background relative h-full w-full flex-1"
-          data-testid="builder-canvas"
-          onDragOver={(e) => {
-            e.preventDefault()
-            e.dataTransfer.dropEffect = "move"
-          }}
-          onDrop={(e) => {
-            e.preventDefault()
-            const raw = e.dataTransfer.getData("application/json")
-            if (!raw) return
-            try {
-              const { type } = JSON.parse(raw) as { type: NodeType; label: string }
-              if (!type || !NODE_TYPES.includes(type)) return
-              const flowPos = screenToFlowPosition({ x: e.clientX, y: e.clientY })
-              const snapped = {
-                x: Math.round(flowPos.x / GRID_SIZE) * GRID_SIZE,
-                y: Math.round(flowPos.y / GRID_SIZE) * GRID_SIZE,
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <div
+            className="bg-background relative h-full w-full flex-1"
+            data-testid="builder-canvas"
+            onDragOver={(e) => {
+              e.preventDefault()
+              e.dataTransfer.dropEffect = "move"
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              const raw = e.dataTransfer.getData("application/json")
+              if (!raw) return
+              try {
+                const { type } = JSON.parse(raw) as { type: NodeType; label: string }
+                if (!type || !NODE_TYPES.includes(type)) return
+                const flowPos = screenToFlowPosition({ x: e.clientX, y: e.clientY })
+                const snapped = {
+                  x: Math.round(flowPos.x / GRID_SIZE) * GRID_SIZE,
+                  y: Math.round(flowPos.y / GRID_SIZE) * GRID_SIZE,
+                }
+                void handleAddNode(type, snapped)
+              } catch {
+                // Ignore invalid JSON from clipboard
               }
-              void handleAddNode(type, snapped)
-            } catch {
-              // Ignore invalid JSON from clipboard
-            }
-          }}
-        >
-          <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_50%,rgba(99,102,241,0.04)_0%,transparent_75%)]" />
-
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            edgeTypes={edgeTypes}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={handleConnect}
-            onNodeDragStop={handleNodeDragStop}
-            onPaneContextMenu={handlePaneContextMenu}
-            onNodeContextMenu={handleNodeContextMenu}
-            onPaneClick={handleCloseMenu}
-            onNodeClick={handleCloseMenu}
-            nodeTypes={nodeTypes}
-            snapToGrid
-            snapGrid={[GRID_SIZE, GRID_SIZE]}
-            fitView
-            minZoom={0.25}
-            maxZoom={2}
-            panOnDrag={[1, 2]}
-            panOnScroll
-            zoomOnScroll
-            zoomOnPinch
-            zoomOnDoubleClick={false}
-            selectNodesOnDrag={false}
-            deleteKeyCode={null}
-            proOptions={{ hideAttribution: true }}
+            }}
           >
-            <Background gap={GRID_SIZE} size={1} color="rgba(255,255,255,0.03)" />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="border-border/80 bg-card/80 text-muted-foreground hover:text-foreground absolute right-4 bottom-4 h-8 rounded-lg border px-2.5 text-xs"
-              onClick={() => setCommandPaletteOpen(true)}
-              aria-label="Open command palette"
+            <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_50%,rgba(99,102,241,0.04)_0%,transparent_75%)]" />
+
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              edgeTypes={edgeTypes}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={handleConnect}
+              onNodeDragStop={handleNodeDragStop}
+              onPaneContextMenu={handlePaneContextMenu}
+              onNodeContextMenu={handleNodeContextMenu}
+              onPaneClick={handleCloseMenu}
+              onNodeClick={handleCloseMenu}
+              nodeTypes={nodeTypes}
+              snapToGrid
+              snapGrid={[GRID_SIZE, GRID_SIZE]}
+              fitView
+              minZoom={0.25}
+              maxZoom={2}
+              panOnDrag={[1, 2]}
+              panOnScroll
+              zoomOnScroll
+              zoomOnPinch
+              zoomOnDoubleClick={false}
+              selectNodesOnDrag={false}
+              deleteKeyCode={null}
+              proOptions={{ hideAttribution: true }}
             >
-              <kbd className="font-mono">⌘K</kbd>
-              <span className="ml-1.5">Commands</span>
-            </Button>
-
-            {menuType === "pane" && menuPosition && (
-              <div
-                className="pointer-events-none fixed z-[100]"
-                style={{ top: menuPosition.y, left: menuPosition.x }}
+              <Background gap={GRID_SIZE} size={1} color="rgba(255,255,255,0.03)" />
+              <CanvasControls onAutoLayout={handleAutoLayout} />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="border-border/80 bg-card/80 text-muted-foreground hover:text-foreground absolute right-4 bottom-4 hidden h-8 rounded-lg border px-2.5 text-xs xl:inline-flex"
+                onClick={() => setCommandPaletteOpen(true)}
+                aria-label="Open command palette"
               >
-                <PaneContextMenu
-                  onPaste={() => {
-                    void handlePaste()
-                    handleCloseMenu()
-                  }}
-                  onAutoLayout={() => {
-                    void handleAutoLayout()
-                    handleCloseMenu()
-                  }}
-                  onAddFrame={() => {
-                    handleAddFrame()
-                    handleCloseMenu()
-                  }}
-                  open={true}
-                  onOpenChange={(open) => !open && handleCloseMenu()}
-                >
-                  <div className="h-px w-px" />
-                </PaneContextMenu>
-              </div>
-            )}
+                <kbd className="font-mono">⌘K</kbd>
+                <span className="ml-1.5">Commands</span>
+              </Button>
 
-            {menuType === "node" && menuPosition && menuNodeId && (
-              <div
-                className="pointer-events-none fixed z-[100]"
-                style={{ top: menuPosition.y, left: menuPosition.x }}
-              >
-                <NodeContextMenu
-                  nodeId={menuNodeId}
-                  nodeType={workflow.nodes.find((n) => n.id === menuNodeId)?.type}
-                  parentId={workflow.nodes.find((n) => n.id === menuNodeId)?.parentId || undefined}
-                  onDuplicate={() => {
-                    void handleDuplicateById(menuNodeId)
-                    handleCloseMenu()
-                  }}
-                  onCopy={() => {
-                    void handleCopyById(menuNodeId)
-                    handleCloseMenu()
-                  }}
-                  onDelete={() => {
-                    void handleDelete([menuNodeId])
-                    handleCloseMenu()
-                  }}
-                  onAssignToFrame={(nodeId, frameId) => {
-                    void handleAssignToFrame(nodeId, frameId)
-                    handleCloseMenu()
-                  }}
-                  onRemoveFromFrame={(nodeId) => {
-                    void handleRemoveFromFrame(nodeId)
-                    handleCloseMenu()
-                  }}
-                  frames={workflow.nodes.filter((n) => n.type === "frame")}
-                  open={true}
-                  onOpenChange={(open) => !open && handleCloseMenu()}
+              {menuType === "pane" && menuPosition && (
+                <div
+                  className="pointer-events-none fixed z-[100]"
+                  style={{ top: menuPosition.y, left: menuPosition.x }}
                 >
-                  <div className="h-px w-px" />
-                </NodeContextMenu>
-              </div>
-            )}
-          </ReactFlow>
+                  <PaneContextMenu
+                    onPaste={() => {
+                      void handlePaste()
+                      handleCloseMenu()
+                    }}
+                    onAutoLayout={() => {
+                      void handleAutoLayout()
+                      handleCloseMenu()
+                    }}
+                    onAddFrame={() => {
+                      handleAddFrame()
+                      handleCloseMenu()
+                    }}
+                    open={true}
+                    onOpenChange={(open) => !open && handleCloseMenu()}
+                  >
+                    <div className="h-px w-px" />
+                  </PaneContextMenu>
+                </div>
+              )}
+
+              {menuType === "node" && menuPosition && menuNodeId && (
+                <div
+                  className="pointer-events-none fixed z-[100]"
+                  style={{ top: menuPosition.y, left: menuPosition.x }}
+                >
+                  <NodeContextMenu
+                    nodeId={menuNodeId}
+                    nodeType={workflow.nodes.find((n) => n.id === menuNodeId)?.type}
+                    parentId={
+                      workflow.nodes.find((n) => n.id === menuNodeId)?.parentId || undefined
+                    }
+                    onDuplicate={() => {
+                      void handleDuplicateById(menuNodeId)
+                      handleCloseMenu()
+                    }}
+                    onCopy={() => {
+                      void handleCopyById(menuNodeId)
+                      handleCloseMenu()
+                    }}
+                    onDelete={() => {
+                      void handleDelete([menuNodeId])
+                      handleCloseMenu()
+                    }}
+                    onAssignToFrame={(nodeId, frameId) => {
+                      void handleAssignToFrame(nodeId, frameId)
+                      handleCloseMenu()
+                    }}
+                    onRemoveFromFrame={(nodeId) => {
+                      void handleRemoveFromFrame(nodeId)
+                      handleCloseMenu()
+                    }}
+                    frames={workflow.nodes.filter((n) => n.type === "frame")}
+                    open={true}
+                    onOpenChange={(open) => !open && handleCloseMenu()}
+                  >
+                    <div className="h-px w-px" />
+                  </NodeContextMenu>
+                </div>
+              )}
+            </ReactFlow>
+          </div>
         </div>
+
+        <NodePropertiesPanel
+          isOpen={showProperties}
+          onToggle={() => setShowProperties(!showProperties)}
+          node={selectedNode}
+          workflowId={workflowId}
+          onUpdate={() => mutate(`/api/workflows/${workflowId}`)}
+        />
+
+        <VersionHistoryPanel
+          workflowId={workflowId}
+          isOpen={showVersionHistory}
+          onToggle={() => setShowVersionHistory(!showVersionHistory)}
+          onRestoreVersion={handleRestoreVersion}
+        />
+
+        <ExecutionMonitor
+          workflowId={workflowId}
+          isOpen={showExecutionMonitor}
+          onClose={handleCloseExecutionMonitor}
+          onNodeHighlight={handleNodeHighlight}
+          onExecutionPath={handleExecutionPath}
+        />
       </div>
-
-      <NodePropertiesPanel
-        isOpen={showProperties}
-        onToggle={() => setShowProperties(!showProperties)}
-        node={selectedNode}
-        workflowId={workflowId}
-        onUpdate={() => mutate(`/api/workflows/${workflowId}`)}
-      />
-
-      <VersionHistoryPanel
-        workflowId={workflowId}
-        isOpen={showVersionHistory}
-        onToggle={() => setShowVersionHistory(!showVersionHistory)}
-        onRestoreVersion={handleRestoreVersion}
-      />
-
-      <ExecutionMonitor
-        workflowId={workflowId}
-        isOpen={showExecutionMonitor}
-        onClose={handleCloseExecutionMonitor}
-        onNodeHighlight={handleNodeHighlight}
-        onExecutionPath={handleExecutionPath}
-      />
 
       <BuilderCommandPalette
         open={commandPaletteOpen}

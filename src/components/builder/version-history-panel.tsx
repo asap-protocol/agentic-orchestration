@@ -64,7 +64,7 @@ export function VersionHistoryPanel({
   if (!isOpen) return null
 
   return (
-    <div className="bg-card/95 border-border fixed inset-y-0 right-0 z-40 flex w-80 flex-col border-l backdrop-blur-md">
+    <div className="bg-card/95 border-border absolute inset-y-0 right-0 z-40 flex w-80 flex-col border-l backdrop-blur-md">
       <div className="border-border flex h-14 items-center justify-between border-b px-4">
         <div className="flex items-center gap-2">
           <History className="text-muted-foreground h-4 w-4" />
