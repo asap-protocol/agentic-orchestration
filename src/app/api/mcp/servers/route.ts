@@ -1,31 +1,36 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/auth"
-import { mcpClient } from "@/lib/mcp-client"
+import { z } from "zod"
+import { parseBody } from "@/lib/api/parse-body"
+import { withWorkspace } from "@/lib/api/with-workspace"
+import { createMcpServer, getMcpServers } from "@/lib/db/mcp-servers"
+import { listMcpTools } from "@/lib/mcp-client"
+
+const serverSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  url: z.url({
+    protocol: /^https?$/,
+    error: (issue) => `expected an https:// address, got ${JSON.stringify(issue.input)}`,
+  }),
+})
 
 export async function GET() {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
 
-  const servers = mcpClient.getServers()
-  return NextResponse.json(servers)
+  return NextResponse.json(await getMcpServers(workspace.id))
 }
 
 export async function POST(request: Request) {
-  const session = await auth()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const { workspace, error } = await withWorkspace()
+  if (error) return error
 
-  const body = await request.json()
+  const { body, error: bodyError } = await parseBody(request, serverSchema)
+  if (bodyError) return bodyError
 
-  try {
-    const server = await mcpClient.connectServer({
-      name: body.name,
-      url: body.url,
-      protocol: body.protocol || "http",
-      environment: body.environment,
-    })
-
-    return NextResponse.json(server, { status: 201 })
-  } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 400 })
+  const tools = await listMcpTools(body.url).catch((err: Error) => err)
+  if (tools instanceof Error) {
+    return NextResponse.json({ error: tools.message }, { status: 400 })
   }
+
+  return NextResponse.json(await createMcpServer(workspace.id, { ...body, tools }), { status: 201 })
 }

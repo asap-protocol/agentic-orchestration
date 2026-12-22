@@ -4,7 +4,7 @@ import type { Agent } from "@/lib/types"
 import { createMemoryRows } from "./memory-rows"
 
 /** Postgres error for a value that is not a UUID. An id like that matches no row. */
-const INVALID_UUID = "22P02"
+export const INVALID_UUID = "22P02"
 
 /** Supabase row shape (snake_case) */
 interface AgentRow {

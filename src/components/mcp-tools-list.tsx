@@ -1,6 +1,6 @@
 "use client"
 
-import type { MCPTool } from "@/lib/mcp-client"
+import type { MCPTool } from "@/lib/mcp-types"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Wrench } from "lucide-react"
@@ -22,7 +22,7 @@ export function MCPToolsList({ tools }: MCPToolsListProps) {
   return (
     <div className="space-y-3">
       {tools.map((tool) => (
-        <Card key={`${tool.serverId}-${tool.name}`} className="border-border/80 p-4">
+        <Card key={tool.name} className="border-border/80 p-4">
           <div className="mb-2 flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Wrench className="text-primary h-4 w-4" />
