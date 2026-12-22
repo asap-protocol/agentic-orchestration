@@ -1,39 +1,33 @@
 import { test, expect } from "@playwright/test"
 
 test.describe("Settings", () => {
-  test.beforeEach(async ({ page }) => {
+  test("the user menu opens the page", async ({ page }) => {
+    await page.goto("/")
+    // The dev badge of Next.js covers this button, so open the menu with the keyboard.
+    await page.getByRole("button", { name: /^Account of/ }).press("Enter")
+    await page.getByRole("menuitem", { name: "Settings" }).click()
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+  })
+
+  for (const theme of ["Light", "Dark"]) {
+    test(`the ${theme} theme stays after a reload`, async ({ page }) => {
+      await page.goto("/settings")
+      await page.getByRole("combobox", { name: "Theme" }).click()
+      await page.getByRole("option", { name: theme }).click()
+      await expect(page.locator("html")).toHaveClass(new RegExp(theme.toLowerCase()))
+      await page.reload()
+      await expect(page.locator("html")).toHaveClass(new RegExp(theme.toLowerCase()))
+    })
+  }
+
+  test("the accent color stays after a reload", async ({ page }) => {
     await page.goto("/settings")
-  })
-
-  test("shows Settings heading or panel", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible({ timeout: 10_000 })
-  })
-
-  test("settings form or options are visible", async ({ page }) => {
-    await expect(page.getByRole("switch").first()).toBeVisible({ timeout: 8_000 })
-  })
-
-  test.describe("theme selector (Appearance)", () => {
-    test("opens Appearance tab and shows Theme selector", async ({ page }) => {
-      await page.getByRole("tab", { name: /Appearance/i }).click()
-      const appearancePanel = page.getByRole("tabpanel").filter({ has: page.getByText("Theme") })
-      await expect(appearancePanel.getByRole("combobox")).toBeVisible({ timeout: 5_000 })
-    })
-
-    test("switching theme to Light applies light class to document", async ({ page }) => {
-      await page.getByRole("tab", { name: /Appearance/i }).click()
-      const appearancePanel = page.getByRole("tabpanel").filter({ has: page.getByText("Theme") })
-      await appearancePanel.getByRole("combobox").click()
-      await page.getByRole("option", { name: "Light" }).click()
-      await expect(page.locator("html")).toHaveClass(/light/, { timeout: 5_000 })
-    })
-
-    test("switching theme to Dark applies dark class to document", async ({ page }) => {
-      await page.getByRole("tab", { name: /Appearance/i }).click()
-      const appearancePanel = page.getByRole("tabpanel").filter({ has: page.getByText("Theme") })
-      await appearancePanel.getByRole("combobox").click()
-      await page.getByRole("option", { name: "Dark" }).click()
-      await expect(page.locator("html")).toHaveClass(/dark/, { timeout: 5_000 })
-    })
+    const primary = () =>
+      page.evaluate(() => document.documentElement.style.getPropertyValue("--primary"))
+    await page.getByRole("button", { name: "Accent color Emerald" }).click()
+    const chosen = await primary()
+    expect(chosen).toContain("oklch")
+    await page.reload()
+    expect(await primary()).toBe(chosen)
   })
 })

@@ -18,17 +18,17 @@ describe("SettingsPanel", () => {
   })
 
   describe("theme selector (Appearance)", () => {
-    it("renders Settings heading and Appearance tab", () => {
+    it("renders the Settings heading and the theme", () => {
       render(<SettingsPanel />)
       expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument()
-      expect(screen.getByRole("tab", { name: /Appearance/i })).toBeInTheDocument()
+      expect(screen.getByRole("combobox", { name: "Theme" })).toBeInTheDocument()
     })
   })
 
   describe("theme hydration guard", () => {
     it("renders without crashing when theme is undefined (SSR/mounted guard)", () => {
       expect(() => render(<SettingsPanel />)).not.toThrow()
-      expect(screen.getByRole("tab", { name: /Appearance/i })).toBeInTheDocument()
+      expect(screen.getByRole("combobox", { name: "Theme" })).toBeInTheDocument()
     })
   })
 })

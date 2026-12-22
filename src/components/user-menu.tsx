@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { signOut } from "@/lib/auth/actions"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { User, Settings, LogOut } from "lucide-react"
+import { Settings, LogOut } from "lucide-react"
 import type { User as NextAuthUser } from "next-auth"
 
 interface UserMenuProps {
@@ -33,7 +34,11 @@ export function UserMenu({ user }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-10 w-10 rounded-xl">
+        <Button
+          variant="ghost"
+          className="relative h-10 w-10 rounded-xl"
+          aria-label={`Account of ${displayName}`}
+        >
           <Avatar className="h-10 w-10">
             <AvatarImage src={user.image ?? "/placeholder.svg"} alt={displayName} />
             <AvatarFallback>{initials}</AvatarFallback>
@@ -48,13 +53,11 @@ export function UserMenu({ user }: UserMenuProps) {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="cursor-pointer">
-          <User className="mr-2 h-4 w-4" />
-          Profile
-        </DropdownMenuItem>
-        <DropdownMenuItem className="cursor-pointer">
-          <Settings className="mr-2 h-4 w-4" />
-          Settings
+        <DropdownMenuItem className="cursor-pointer" asChild>
+          <Link href="/settings">
+            <Settings className="mr-2 h-4 w-4" />
+            Settings
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="cursor-pointer" onClick={() => signOut()}>
