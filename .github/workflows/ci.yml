@@ -34,6 +34,9 @@ jobs:
       - name: Type check
         run: pnpm exec tsc --noEmit
 
+      - name: Design system check
+        run: pnpm run check:design-system
+
       - name: Unit tests
         run: pnpm run test:run
 
@@ -44,3 +47,10 @@ jobs:
           AUTH_GITHUB_ID: ""
           AUTH_GITHUB_SECRET: ""
           AUTH_URL: "http://localhost:3000"
+
+      - name: Install the browser of the e2e tests
+        run: pnpm exec playwright install --with-deps chromium
+
+      # The repo has no baseline images for the visual tests, so they cannot pass here.
+      - name: E2E tests
+        run: pnpm run test:e2e:ci --grep-invert "Design System VRT"
