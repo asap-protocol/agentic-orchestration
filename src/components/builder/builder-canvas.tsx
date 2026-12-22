@@ -283,6 +283,12 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   useEffect(() => {
     const handleCommandPaletteKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault()
+        setCommandPaletteOpen(true)
+        return
+      }
+
       const activeTag = document.activeElement?.tagName.toLowerCase()
       const isInput =
         activeTag === "input" ||
@@ -290,10 +296,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         (document.activeElement as HTMLElement)?.isContentEditable
       if (isInput) return
 
-      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
-        e.preventDefault()
-        setCommandPaletteOpen(true)
-      } else if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault()
         setCommandPaletteOpen(true)
       }
@@ -324,6 +327,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         e.preventDefault()
         if (canRedoNow) handleRedo()
       } else if ((e.ctrlKey || e.metaKey) && e.key === "c") {
+        if (window.getSelection()?.toString()) return
         e.preventDefault()
         handleCopy()
       } else if ((e.ctrlKey || e.metaKey) && e.key === "v") {

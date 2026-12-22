@@ -62,3 +62,21 @@ test.describe("Edits in the builder", () => {
     await expect(page.locator(".react-flow__node.selected")).toHaveCount(1)
   })
 })
+
+test("shortcuts: copy takes selected text, and the commands open from a field", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await openNewWorkflow(page, twoAgents)
+  await page.locator('.react-flow__node[data-id="First"]').click()
+
+  const title = page.getByRole("heading", { name: "First", level: 2 })
+  await title.selectText()
+  await page.keyboard.press("ControlOrMeta+c")
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("First")
+  await expect(page.getByText("Node copied")).toHaveCount(0)
+
+  await page.getByLabel("Label").press("ControlOrMeta+k")
+  await expect(page.getByRole("dialog", { name: "Command Palette" })).toBeVisible()
+})
