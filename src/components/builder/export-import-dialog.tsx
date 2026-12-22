@@ -11,7 +11,7 @@ import type { Workflow } from "@/lib/workflow-types"
 
 interface ExportImportDialogProps {
   workflowId: string
-  onImportSuccess: (newWorkflow?: Workflow) => void
+  onImportSuccess: (newWorkflow: Workflow) => void
 }
 
 export function ExportImportDialog({ workflowId, onImportSuccess }: ExportImportDialogProps) {

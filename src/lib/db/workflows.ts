@@ -1,5 +1,6 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import type { Workflow, WorkflowNode, Connection } from "@/lib/workflow-types"
+import { INVALID_UUID } from "./agents"
 import { createMemoryRows } from "./memory-rows"
 import { mapWorkflowRow, mapWorkflowRows, type WorkflowRow } from "./workflow-mapper"
 
@@ -27,10 +28,12 @@ export async function getWorkflow(id: string, workspaceId?: string): Promise<Wor
   if (!supabase) return localWorkflows().find((workflow) => workflow.id === id) ?? null
   let query = supabase.from("workflows").select("*").eq("id", id)
   if (workspaceId) query = query.eq("workspace_id", workspaceId)
-  const { data, error } = await query.single()
+  const { data, error } = await query.maybeSingle()
 
-  if (error || !data) return null
-  return mapWorkflowRow(data as WorkflowRow)
+  if (error && error.code !== INVALID_UUID) {
+    throw new Error(`Failed to load workflow ${id}: ${error.message}`)
+  }
+  return data ? mapWorkflowRow(data as WorkflowRow) : null
 }
 
 export async function createWorkflow(

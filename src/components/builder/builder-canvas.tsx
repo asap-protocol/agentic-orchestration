@@ -2,7 +2,8 @@
 
 import type React from "react"
 
-import { useState, useCallback, useEffect, useMemo } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -25,10 +26,12 @@ import {
   Redo,
   History,
   ArrowDownUp,
-  LogIn,
+  FileQuestion,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import Link from "next/link"
+import { EmptyState } from "@/components/ui/empty-state"
+import { ErrorState } from "@/components/ui/error-state"
+import { fetchJson, jsonBody, type RequestError } from "@/lib/fetch-json"
 import type { NodeType, Workflow } from "@/lib/workflow-types"
 import { NodeSidebar } from "./node-sidebar"
 import { CanvasNode } from "./canvas-node"
@@ -46,7 +49,7 @@ import {
   workflowConnectionsToEdges,
 } from "@/lib/builder/workflow-to-reactflow"
 import { edgeTypes } from "./edges"
-import { safeFetch } from "./safe-fetch"
+import { WorkflowSwitcher } from "./workflow-switcher"
 import type { WorkflowNodeData, WorkflowNodeProps } from "./canvas-node"
 import type { FrameNodeData } from "./frame-node"
 import { GRID_SIZE, NODE_TYPES } from "./builder-constants"
@@ -55,19 +58,13 @@ import { useBuilderExecutionHighlight } from "./hooks/use-builder-execution-high
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
 import { useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
 
-const fetcher = async (url: string) => {
-  const res = await fetch(url)
-  if (res.status === 401) throw new Error("UNAUTHORIZED")
-  if (!res.ok) throw new Error(await res.text())
-  return res.json()
-}
+const workflowHref = (id: string) => `/builder?workflow=${id}`
 
-function BuilderCanvasInner() {
+function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
+  const router = useRouter()
   const { screenToFlowPosition, zoomIn, zoomOut, fitView } = useReactFlow()
   const viewport = useViewport()
 
-  const [workflowId, setWorkflowId] = useState<string | null>(null)
-  const [creationFailed, setCreationFailed] = useState(false)
   const [showSidebar, setShowSidebar] = useState(true)
   const [showProperties, setShowProperties] = useState(true)
   const [showVersionHistory, setShowVersionHistory] = useState(false)
@@ -77,56 +74,13 @@ function BuilderCanvasInner() {
   const [menuNodeId, setMenuNodeId] = useState<string | null>(null)
 
   const {
-    data: workflows,
-    isLoading: isLoadingWorkflows,
-    error: workflowsError,
-  } = useSWR<Workflow[]>("/api/workflows", fetcher, { revalidateOnFocus: false })
-
-  const isUnauthorized = workflowsError?.message === "UNAUTHORIZED"
-
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (isLoadingWorkflows || isUnauthorized) return
-    if (workflows && Array.isArray(workflows)) {
-      if (workflows.length === 0 && !workflowId && !creationFailed) {
-        safeFetch("Could not create a workflow", "/api/workflows", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: "Untitled Workflow",
-            description: "",
-            nodes: [],
-            connections: [],
-          }),
-        })
-          .then((res) => res.json())
-          .then((created) => {
-            if (created?.id) {
-              setWorkflowId(created.id)
-              mutate("/api/workflows")
-            } else {
-              setCreationFailed(true)
-            }
-          })
-          .catch((err) => {
-            console.error("Failed to default create workflow:", err)
-            setCreationFailed(true)
-          })
-      } else if (workflows.length > 0 && !workflowId) {
-        setWorkflowId(workflows[0].id)
-      }
-    }
-  }, [workflows, isLoadingWorkflows, isUnauthorized, workflowId, creationFailed])
-  /* eslint-enable react-hooks/set-state-in-effect */
-
-  const { data: workflow, isLoading } = useSWR<Workflow | null>(
-    workflowId ? `/api/workflows/${workflowId}` : null,
-    fetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-    },
-  )
+    data: workflow,
+    error: workflowError,
+    mutate: reloadWorkflow,
+  } = useSWR<Workflow, RequestError>(`/api/workflows/${workflowId}`, fetchJson, {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+  })
 
   const {
     canUndo,
@@ -183,7 +137,7 @@ function BuilderCanvasInner() {
   const selectedNodeIds = nodes.filter((n) => n.selected).map((n) => n.id)
   const selectedNodeId = selectedNodeIds[0] ?? null
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
-  const selectedNode = workflow?.nodes?.find((n) => n.id === selectedNodeId)
+  const selectedNode = workflow?.nodes.find((n) => n.id === selectedNodeId)
 
   const { handleCopy, handlePaste, handleDuplicate, handleDuplicateById, handleCopyById } =
     useBuilderClipboard({
@@ -381,52 +335,27 @@ function BuilderCanvasInner() {
     selectedEdgeIds,
   ])
 
-  if (isUnauthorized) {
+  if (workflowError?.status === 404) {
     return (
-      <div className="bg-background flex h-full min-h-0 flex-col items-center justify-center gap-4">
-        <LogIn className="text-muted-foreground h-12 w-12" />
-        <p className="text-muted-foreground">Sign in to access the workflow builder</p>
-        <Button asChild>
-          <Link href="/login">Sign in</Link>
-        </Button>
-      </div>
+      <EmptyState
+        icon={FileQuestion}
+        title="This workflow does not exist"
+        description="Someone deleted it, or the address is wrong."
+        actionLabel="Open the builder"
+        actionHref="/builder"
+      />
     )
   }
 
-  if (workflowsError) {
-    return (
-      <div className="bg-background flex h-full min-h-0 flex-col items-center justify-center gap-4">
-        <div className="text-destructive text-lg font-semibold">Failed to load workflow data</div>
-        <p className="text-muted-foreground">
-          {workflowsError.message || "Database connection required."}
-        </p>
-        <Button onClick={() => mutate("/api/workflows")} variant="outline">
-          Retry Connection
-        </Button>
-      </div>
-    )
-  }
-
-  if (workflows && workflows.length === 0 && creationFailed) {
-    return (
-      <div className="bg-background flex h-full min-h-0 flex-col items-center justify-center gap-4">
-        <div className="text-muted-foreground text-lg font-semibold">No Workspaces Detected</div>
-        <p className="text-muted-foreground text-sm">
-          Please create a Project Workspace first via the main Dashboard.
-        </p>
-        <Button asChild variant="outline">
-          <Link href="/">Back to Dashboard</Link>
-        </Button>
-      </div>
-    )
-  }
-
-  const hasWorkflowData = workflow != null
-  if (isLoadingWorkflows || !workflowId || (!hasWorkflowData && isLoading)) {
-    return (
-      <div className="bg-background flex h-full min-h-0 items-center justify-center">
-        <div className="text-muted-foreground">Loading workflow...</div>
-      </div>
+  if (!workflow) {
+    return workflowError ? (
+      <ErrorState
+        title="Could not load the workflow"
+        error={workflowError}
+        onRetry={() => reloadWorkflow()}
+      />
+    ) : (
+      <LoadingWorkflow />
     )
   }
 
@@ -442,25 +371,21 @@ function BuilderCanvasInner() {
         <div className="absolute top-4 right-4 left-4 z-50" data-testid="builder-toolbar">
           <GlassContainer className="shadow-sm" innerClassName="flex items-center gap-3 px-3 py-2">
             <div className="flex min-w-0 items-center gap-3">
-              <h1 className="truncate text-sm font-semibold tracking-tight">
-                {workflow?.name || "Untitled Workflow"}
+              <h1 className="flex min-w-0">
+                <WorkflowSwitcher
+                  workflow={workflow}
+                  onOpen={(id) => router.push(workflowHref(id))}
+                  onDeleted={() => router.replace("/builder")}
+                />
               </h1>
-              <span className="border-border/80 bg-muted/40 text-muted-foreground rounded-xl border px-2 py-0.5 text-[10px] font-medium">
-                v{workflow?.version || 1}
-              </span>
             </div>
 
             <div className="border-border/80 bg-background/70 ml-auto flex max-w-full items-center gap-1.5 overflow-x-auto rounded-xl border p-1">
               <ExportImportDialog
                 workflowId={workflowId}
-                onImportSuccess={(newWorkflow) => {
-                  mutate("/api/workflows")
-                  if (newWorkflow?.id) {
-                    setWorkflowId(newWorkflow.id)
-                    mutate(`/api/workflows/${newWorkflow.id}`)
-                  } else {
-                    mutate(`/api/workflows/${workflowId}`)
-                  }
+                onImportSuccess={({ id }) => {
+                  void mutate("/api/workflows")
+                  router.push(workflowHref(id))
                 }}
               />
               <div className="bg-border/80 mx-1 h-4 w-px" />
@@ -660,8 +585,8 @@ function BuilderCanvasInner() {
               >
                 <NodeContextMenu
                   nodeId={menuNodeId}
-                  nodeType={workflow?.nodes.find((n) => n.id === menuNodeId)?.type}
-                  parentId={workflow?.nodes.find((n) => n.id === menuNodeId)?.parentId || undefined}
+                  nodeType={workflow.nodes.find((n) => n.id === menuNodeId)?.type}
+                  parentId={workflow.nodes.find((n) => n.id === menuNodeId)?.parentId || undefined}
                   onDuplicate={() => {
                     void handleDuplicateById(menuNodeId)
                     handleCloseMenu()
@@ -682,7 +607,7 @@ function BuilderCanvasInner() {
                     void handleRemoveFromFrame(nodeId)
                     handleCloseMenu()
                   }}
-                  frames={workflow?.nodes.filter((n) => n.type === "frame")}
+                  frames={workflow.nodes.filter((n) => n.type === "frame")}
                   open={true}
                   onOpenChange={(open) => !open && handleCloseMenu()}
                 >
@@ -736,10 +661,67 @@ function BuilderCanvasInner() {
   )
 }
 
-export function BuilderCanvas() {
+function LoadingWorkflow() {
   return (
-    <ReactFlowProvider>
-      <BuilderCanvasInner />
+    <div className="bg-background flex h-full min-h-0 items-center justify-center">
+      <div className="text-muted-foreground">Loading workflow...</div>
+    </div>
+  )
+}
+
+/** Goes to the workflow that changed last. A workspace without workflows gets an empty one. */
+function OpenLatestWorkflow() {
+  const router = useRouter()
+  const {
+    data: workflows,
+    error: listError,
+    isValidating,
+    mutate: reloadList,
+  } = useSWR<Workflow[], Error>("/api/workflows", fetchJson, { revalidateOnFocus: false })
+  const [createError, setCreateError] = useState<Error | null>(null)
+  const isCreatingRef = useRef(false)
+
+  useEffect(() => {
+    if (!workflows || isValidating || createError) return
+    if (workflows.length > 0) {
+      router.replace(workflowHref(workflows[0].id))
+    } else if (!isCreatingRef.current) {
+      isCreatingRef.current = true
+      fetchJson<Workflow>("/api/workflows", jsonBody("POST", {}))
+        .then(({ id }) => router.replace(workflowHref(id)))
+        .catch(setCreateError)
+        .finally(() => (isCreatingRef.current = false))
+    }
+  }, [workflows, isValidating, createError, router])
+
+  if (createError) {
+    return (
+      <ErrorState
+        title="Could not create a workflow"
+        error={createError}
+        onRetry={() => setCreateError(null)}
+      />
+    )
+  }
+  if (listError) {
+    return (
+      <ErrorState
+        title="Could not load your workflows"
+        error={listError}
+        onRetry={() => reloadList()}
+      />
+    )
+  }
+  return <LoadingWorkflow />
+}
+
+/** The address says which workflow is open: `/builder?workflow=<id>`. */
+export function BuilderCanvas() {
+  const workflowId = useSearchParams().get("workflow")
+  if (!workflowId) return <OpenLatestWorkflow />
+  return (
+    <ReactFlowProvider key={workflowId}>
+      <BuilderCanvasInner workflowId={workflowId} />
     </ReactFlowProvider>
   )
 }
