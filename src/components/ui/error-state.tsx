@@ -11,6 +11,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Button } from "@/components/ui/button"
+import { RequestError } from "@/lib/fetch-json"
 
 interface ErrorStateProps {
   /** What failed, for example "Could not load your agents". */
@@ -21,7 +22,7 @@ interface ErrorStateProps {
 
 /** Takes the place of the content that could not load. Without a session it asks to sign in. */
 export function ErrorState({ title, error, onRetry }: ErrorStateProps) {
-  const signedOut = error.message === "Unauthorized"
+  const signedOut = error instanceof RequestError && error.status === 401
   return (
     <Empty role="alert">
       <EmptyHeader>

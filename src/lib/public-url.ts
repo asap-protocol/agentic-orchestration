@@ -27,7 +27,7 @@ const tunneledIpv6 = new BlockList()
 tunneledIpv6.addSubnet("2002::", 16, "ipv6")
 tunneledIpv6.addSubnet("2001::", 32, "ipv6")
 
-export function isPublicAddress(address: string): boolean {
+function isPublicAddress(address: string): boolean {
   return isIPv6(address)
     ? publicIpv6.check(address, "ipv6") && !tunneledIpv6.check(address, "ipv6")
     : !privateIpv4.check(address)

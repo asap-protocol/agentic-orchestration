@@ -49,7 +49,9 @@ interface WorkflowSwitcherProps {
 export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitcherProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<"import" | "rename" | "delete" | null>(null)
-  const { data: workflows, error } = useSWR<Workflow[]>("/api/workflows", fetchJson)
+  const { data: workflows, error } = useSWR<Workflow[]>("/api/workflows", fetchJson, {
+    revalidateOnFocus: false,
+  })
   const url = `/api/workflows/${workflow.id}`
 
   const closeMenuAnd = (action: () => void) => () => {

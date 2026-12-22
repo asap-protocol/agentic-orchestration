@@ -76,19 +76,6 @@ class ExecutionStore {
     return this.mapRow(data)
   }
 
-  async getExecutionsByWorkflow(workflowId: string): Promise<WorkflowExecution[]> {
-    const supabase = await getSupabaseServerClient()
-    if (!supabase) return localRuns().filter((run) => run.workflowId === workflowId)
-
-    const { data } = await supabase
-      .from("workflow_executions")
-      .select("*")
-      .eq("workflow_id", workflowId)
-      .order("started_at", { ascending: false })
-
-    return (data || []).map(this.mapRow)
-  }
-
   /** The newest runs first, at most 100: each row carries its whole log. */
   async getLatestExecutions(workspaceId: string): Promise<WorkflowExecution[]> {
     const supabase = await getSupabaseServerClient()
@@ -132,13 +119,6 @@ class ExecutionStore {
         `Failed to update workflow_executions id=${id} keys=${Object.keys(payload).join(",")}: ${error.message}`,
       )
     }
-  }
-
-  async deleteExecution(id: string): Promise<boolean> {
-    const supabase = await getSupabaseServerClient()
-    if (!supabase) return false
-    const { error } = await supabase.from("workflow_executions").delete().eq("id", id)
-    return !error
   }
 
   private async buildUpdatePayload(
