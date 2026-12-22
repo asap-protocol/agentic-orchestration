@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/components/auth-provider"
 import { CSP_NONCE_HEADER } from "@/lib/csp-nonce-header"
+import { cn } from "@/lib/utils"
 import { auth } from "@/auth"
 
 const geistSans = Geist({
@@ -84,10 +85,13 @@ export default async function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="dark" storageKey="agent-builder-theme">
           <AuthProvider session={session}>
             <div className="bg-background text-foreground flex h-screen">
-              <Sidebar />
-              <main className="flex-1 overflow-auto pt-14 lg:pt-0">{children}</main>
+              {session && <Sidebar />}
+              {/* The padding is the height of the menu bar on small screens. */}
+              <main className={cn("flex-1 overflow-auto", session && "pt-14 lg:pt-0")}>
+                {children}
+              </main>
             </div>
-            <Toaster position="top-right" richColors />
+            <Toaster position="bottom-right" richColors />
             <Analytics />
             <SpeedInsights />
           </AuthProvider>

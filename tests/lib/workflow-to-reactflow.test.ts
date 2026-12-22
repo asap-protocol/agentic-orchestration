@@ -66,4 +66,9 @@ describe("workflowConnectionsToEdges runningEdgeIds", () => {
     expect(edges.every((e) => e.type === "gradient")).toBe(true)
     expect(edges.every((e) => e.data?.isRunning === false)).toBe(true)
   })
+
+  it("carries the label of a condition branch", () => {
+    const branch = { id: "e4", sourceId: "n2", targetId: "n3", label: "true" }
+    expect(workflowConnectionsToEdges([branch], { nodes })[0]?.label).toBe("true")
+  })
 })

@@ -17,7 +17,9 @@ import {
 } from "lucide-react"
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react"
 import { cn } from "@/lib/utils"
-import type { NodeType, NodeData } from "@/lib/workflow-types"
+import { SIMULATED_STEPS, type NodeType, type NodeData } from "@/lib/workflow-types"
+import { modelName } from "@/lib/models"
+import { SimulatedTag } from "@/components/simulated-tag"
 import { Button } from "@/components/ui/button"
 import { motion } from "framer-motion"
 
@@ -164,12 +166,13 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
           </div>
 
           <div className="min-w-0 flex-1 pt-0.5">
-            <div className="mb-1 flex items-center justify-between gap-2">
+            <div className="mb-1 flex items-center gap-2">
               <h3 className="text-foreground truncate text-sm font-medium tracking-tight">
                 {data?.label ?? "Node"}
               </h3>
+              {SIMULATED_STEPS[nodeType] && <SimulatedTag className="shrink-0" />}
               {isHovered && (
-                <GripVertical className="text-muted-foreground/40 hover:text-foreground/80 h-4 w-4 flex-shrink-0 transition-colors" />
+                <GripVertical className="text-muted-foreground/40 hover:text-foreground/80 ml-auto h-4 w-4 flex-shrink-0 transition-colors" />
               )}
             </div>
             {data?.description && (
@@ -201,7 +204,7 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
         {nodeType === "agent" && data?.model && (
           <div className="mt-4 flex items-center gap-2 pt-1">
             <span className="border-primary/20 bg-primary/10 text-primary rounded-xl border px-2.5 py-1 text-[11px] font-medium">
-              {data.model}
+              {modelName(data.model)}
             </span>
             {data.tools && data.tools.length > 0 && (
               <span className="border-border/80 bg-muted/30 text-muted-foreground/80 rounded-xl border px-2.5 py-1 text-[11px] font-medium">

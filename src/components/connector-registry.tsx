@@ -20,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Search, Plug, CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/ui/empty-state"
+import { ErrorState } from "@/components/ui/error-state"
 import { ConnectorCard } from "./connector-card"
 import { AddConnectionDialog } from "./add-connection-dialog"
 import { fetchJson } from "@/lib/fetch-json"
@@ -39,6 +40,7 @@ const categories: { value: ConnectorCategory | "all"; label: string }[] = [
 export function ConnectorRegistry() {
   const {
     data: connectors = [],
+    error,
     isLoading: loading,
     mutate,
   } = useSWR<ConnectorWithStatus[]>("/api/connectors", fetchJson)
@@ -50,8 +52,8 @@ export function ConnectorRegistry() {
   const searchParams = useSearchParams()
 
   useEffect(() => {
-    const error = searchParams?.get("error")
-    if (error) toast.error("Connection failed", { id: "oauth-error", description: error })
+    const oauthError = searchParams?.get("error")
+    if (oauthError) toast.error("Connection failed", { id: "oauth-error", description: oauthError })
   }, [searchParams])
 
   const filteredConnectors = useMemo(() => {
@@ -156,6 +158,12 @@ export function ConnectorRegistry() {
                 <Skeleton key={i} className="h-[220px] w-full rounded-xl" />
               ))}
             </div>
+          ) : error && connectors.length === 0 ? (
+            <ErrorState
+              title="Could not load the connectors"
+              error={error}
+              onRetry={() => mutate()}
+            />
           ) : filteredConnectors.length === 0 ? (
             <EmptyState
               icon={Plug}

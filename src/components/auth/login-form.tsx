@@ -14,8 +14,7 @@ import {
 } from "@/components/ui/card"
 import { toast } from "sonner"
 import { Github } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { authMountTransition, ghostAuthClassName, ghostCardClassName } from "@/lib/auth-styles"
+import { authCardClassName, authMountTransition } from "@/lib/auth-styles"
 
 const SIGN_IN_MESSAGES = {
   fromAsap: "Continue with GitHub to access Agent Builder from ASAP Protocol.",
@@ -52,7 +51,7 @@ export function LoginForm({ fromAsap }: LoginFormProps) {
       animate={{ y: 0, opacity: 1 }}
       transition={authMountTransition}
     >
-      <Card className={ghostCardClassName}>
+      <Card className={authCardClassName}>
         <CardHeader>
           <CardTitle className="text-2xl">Sign In</CardTitle>
           <CardDescription>
@@ -69,7 +68,7 @@ export function LoginForm({ fromAsap }: LoginFormProps) {
             <Button
               type="submit"
               variant="outline"
-              className={cn(ghostAuthClassName, "w-full")}
+              className="w-full text-base"
               disabled={isLoading}
             >
               <Github className="mr-2 h-4 w-4" />

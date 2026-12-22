@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/ui/empty-state"
+import { ErrorState } from "@/components/ui/error-state"
 import { Plus, Server, Trash2, RefreshCw } from "lucide-react"
 import { AddMCPServerDialog } from "./add-mcp-server-dialog"
 import { MCPToolsList } from "./mcp-tools-list"
@@ -19,6 +20,7 @@ export function MCPManager() {
 
   const {
     data: servers = [],
+    error,
     isLoading: serversLoading,
     mutate: mutateServers,
   } = useSWR<MCPServer[]>("/api/mcp/servers", fetchJson)
@@ -59,6 +61,12 @@ export function MCPManager() {
                 <Skeleton key={i} className="h-24 w-full rounded-lg" />
               ))}
             </div>
+          ) : error && servers.length === 0 ? (
+            <ErrorState
+              title="Could not load your MCP servers"
+              error={error}
+              onRetry={() => mutateServers()}
+            />
           ) : servers.length === 0 ? (
             <EmptyState
               icon={Server}

@@ -1,12 +1,18 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import type { Workflow, WorkflowNode, Connection } from "@/lib/workflow-types"
+import { INVALID_UUID } from "./agents"
+import { createMemoryRows } from "./memory-rows"
 import { mapWorkflowRow, mapWorkflowRows, type WorkflowRow } from "./workflow-mapper"
 
-// Strict Supabase configuration enforced
+/** Without Supabase there is only one workspace. */
+const memoryRows = createMemoryRows<Workflow>("workflows")
+const localWorkflows = () => memoryRows("local")
 
 export async function getWorkflows(workspaceId: string): Promise<Workflow[]> {
   const supabase = await getSupabaseServerClient()
-  if (!supabase) throw new Error("Database connection is required.")
+  if (!supabase) {
+    return [...localWorkflows()].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+  }
   const { data, error } = await supabase
     .from("workflows")
     .select("*")
@@ -19,13 +25,15 @@ export async function getWorkflows(workspaceId: string): Promise<Workflow[]> {
 
 export async function getWorkflow(id: string, workspaceId?: string): Promise<Workflow | null> {
   const supabase = await getSupabaseServerClient()
-  if (!supabase) throw new Error("Database connection is required.")
+  if (!supabase) return localWorkflows().find((workflow) => workflow.id === id) ?? null
   let query = supabase.from("workflows").select("*").eq("id", id)
   if (workspaceId) query = query.eq("workspace_id", workspaceId)
-  const { data, error } = await query.single()
+  const { data, error } = await query.maybeSingle()
 
-  if (error || !data) return null
-  return mapWorkflowRow(data as WorkflowRow)
+  if (error && error.code !== INVALID_UUID) {
+    throw new Error(`Failed to load workflow ${id}: ${error.message}`)
+  }
+  return data ? mapWorkflowRow(data as WorkflowRow) : null
 }
 
 export async function createWorkflow(
@@ -33,7 +41,18 @@ export async function createWorkflow(
   workflow: Omit<Workflow, "id" | "version" | "createdAt" | "updatedAt">,
 ): Promise<Workflow> {
   const supabase = await getSupabaseServerClient()
-  if (!supabase) throw new Error("Database connection is required to create a workflow.")
+  if (!supabase) {
+    const now = new Date()
+    const created = {
+      ...workflow,
+      id: crypto.randomUUID(),
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    }
+    localWorkflows().push(created)
+    return created
+  }
 
   const { data, error } = await supabase
     .from("workflows")
@@ -57,13 +76,18 @@ export async function updateWorkflow(
   workspaceId?: string,
 ): Promise<Workflow> {
   const supabase = await getSupabaseServerClient()
-  if (!supabase) throw new Error("Database connection is required to update a workflow.")
 
   const payload: Record<string, unknown> = {}
   if (updates.name !== undefined) payload.name = updates.name
   if (updates.description !== undefined) payload.description = updates.description
   if (updates.nodes !== undefined) payload.nodes = updates.nodes
   if (updates.connections !== undefined) payload.connections = updates.connections
+
+  if (!supabase) {
+    const workflow = localWorkflows().find((row) => row.id === id)
+    if (!workflow) throw new Error(`Workflow ${id} not found`)
+    return Object.assign(workflow, payload, { updatedAt: new Date() })
+  }
 
   let query = supabase.from("workflows").update(payload).eq("id", id)
   if (workspaceId) {
@@ -78,7 +102,11 @@ export async function updateWorkflow(
 
 export async function deleteWorkflow(id: string, workspaceId?: string): Promise<boolean> {
   const supabase = await getSupabaseServerClient()
-  if (!supabase) throw new Error("Database connection is required to delete a workflow.")
+  if (!supabase) {
+    const index = localWorkflows().findIndex((workflow) => workflow.id === id)
+    if (index >= 0) localWorkflows().splice(index, 1)
+    return index >= 0
+  }
 
   let query = supabase.from("workflows").delete().eq("id", id)
   if (workspaceId) {

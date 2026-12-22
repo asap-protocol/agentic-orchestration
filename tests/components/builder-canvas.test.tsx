@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { StrictMode } from "react"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { BuilderCanvas } from "@/components/builder/builder-canvas"
+import { RequestError } from "@/lib/fetch-json"
 import { getHistoryManager } from "@/lib/history-manager"
 import useSWR, { mutate } from "swr"
 import type { Workflow, WorkflowNode } from "@/lib/workflow-types"
@@ -53,8 +55,13 @@ vi.mock("swr", () => ({
   mutate: vi.fn(),
 }))
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
+const { router, search } = vi.hoisted(() => ({
+  router: { push: vi.fn(), replace: vi.fn() },
+  search: { value: "" },
+}))
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(search.value),
 }))
 
 vi.mock("next/link", () => ({
@@ -97,6 +104,7 @@ const defaultSWRImpl = (key: string | null, workflowData: Workflow | null) => {
 describe("BuilderCanvas", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    search.value = "workflow=wf-1"
     getHistoryManager("wf-1").clear()
     vi.mocked(useSWR).mockImplementation((key) =>
       defaultSWRImpl(key as string | null, mockWorkflow),
@@ -110,6 +118,60 @@ describe("BuilderCanvas", () => {
       },
       text: async () => "",
     }) as unknown as typeof fetch
+  })
+
+  it("opens the workflow in the address, not the first of the list", () => {
+    search.value = "workflow=wf-2"
+    render(<BuilderCanvas />)
+
+    const keys = vi.mocked(useSWR).mock.calls.map(([key]) => key)
+    expect(keys).toContain("/api/workflows/wf-2")
+    expect(keys).not.toContain("/api/workflows/wf-1")
+  })
+
+  it("puts the newest workflow in the address when there is none", () => {
+    search.value = ""
+    render(<BuilderCanvas />)
+
+    expect(router.replace).toHaveBeenCalledWith("/builder?workflow=wf-1")
+  })
+
+  it("creates one workflow when the list is empty", async () => {
+    search.value = ""
+    vi.mocked(useSWR).mockImplementation(() => ({ ...baseSWR(), data: [] }))
+    render(
+      <StrictMode>
+        <BuilderCanvas />
+      </StrictMode>,
+    )
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/builder?workflow=wf-1"))
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("says that the workflow in the address does not exist", () => {
+    vi.mocked(useSWR).mockImplementation(() => ({
+      ...baseSWR(),
+      error: new RequestError("Workflow not found", 404),
+    }))
+    render(<BuilderCanvas />)
+
+    expect(screen.getByText("This workflow does not exist")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Open the builder" })).toHaveAttribute(
+      "href",
+      "/builder",
+    )
+  })
+
+  it("does not show an empty canvas when the workflow cannot load", () => {
+    vi.mocked(useSWR).mockImplementation(() => ({
+      ...baseSWR(),
+      error: new RequestError("Could not load the workflow", 500),
+    }))
+    render(<BuilderCanvas />)
+
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument()
+    expect(screen.queryByTestId("builder-canvas")).not.toBeInTheDocument()
   })
 
   it("select-all marks every node and edge as selected", async () => {
@@ -535,5 +597,11 @@ describe("BuilderCanvas", () => {
     const body = JSON.parse(String(patchCall?.[1]?.body))
     expect(body.nodes).toEqual(versionNodes)
     expect(body.connections).toEqual([])
+
+    const calls = vi.mocked(global.fetch).mock.calls.map(([url, init]) => [url, init?.method])
+    expect(calls).toEqual([
+      ["/api/workflows/wf-1/versions", "POST"],
+      ["/api/workflows/wf-1", "PATCH"],
+    ])
   })
 })

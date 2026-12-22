@@ -14,14 +14,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { ModelSelect } from "@/components/model-select"
 import { Checkbox } from "@/components/ui/checkbox"
+import { FieldError } from "@/components/ui/field"
+import { fetchJson, jsonBody } from "@/lib/fetch-json"
+import { DEFAULT_MODEL } from "@/lib/models"
 import type { Tool } from "@/lib/types"
 import { toast } from "sonner"
 
@@ -31,24 +28,17 @@ interface CreateAgentDialogProps {
   onCreated: () => void
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
-
-const models = [
-  { id: "gpt-4o", name: "GPT-4o" },
-  { id: "gpt-4o-mini", name: "GPT-4o Mini" },
-  { id: "gpt-4-turbo", name: "GPT-4 Turbo" },
-  { id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4" },
-  { id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku" },
-]
-
 export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgentDialogProps) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
-  const [model, setModel] = useState("gpt-4o")
+  const [model, setModel] = useState(DEFAULT_MODEL)
   const [systemPrompt, setSystemPrompt] = useState("")
   const [selectedTools, setSelectedTools] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
-  const { data: tools = [] } = useSWR<Tool[]>(open ? "/api/tools" : null, fetcher)
+  const { data: tools = [], error: toolsError } = useSWR<Tool[]>(
+    open ? "/api/tools" : null,
+    fetchJson,
+  )
 
   const handleSubmit = async () => {
     if (!name.trim()) {
@@ -58,19 +48,16 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
 
     setLoading(true)
     try {
-      const res = await fetch("/api/agents", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await fetchJson(
+        "/api/agents",
+        jsonBody("POST", {
           name,
           description,
           model,
           systemPrompt: systemPrompt || `You are a helpful AI assistant called ${name}.`,
           tools: selectedTools,
         }),
-      })
-
-      if (!res.ok) throw new Error("Failed to create agent")
+      )
 
       toast.success("Agent created successfully")
       onOpenChange(false)
@@ -78,11 +65,11 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
 
       setName("")
       setDescription("")
-      setModel("gpt-4o")
+      setModel(DEFAULT_MODEL)
       setSystemPrompt("")
       setSelectedTools([])
-    } catch (_error) {
-      toast.error("Failed to create agent")
+    } catch (err) {
+      toast.error("Could not create the agent", { description: (err as Error).message })
     } finally {
       setLoading(false)
     }
@@ -128,18 +115,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
 
           <div className="space-y-2">
             <Label htmlFor="model">Model</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {models.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ModelSelect id="model" value={model} onChange={setModel} />
           </div>
 
           <div className="space-y-2">
@@ -153,24 +129,24 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
             />
           </div>
 
-          <div className="space-y-3">
-            <Label>Tools</Label>
+          <div className="space-y-3" role="group" aria-label="Tools">
+            <p className="text-sm leading-none font-medium">Tools</p>
+            {toolsError && <FieldError>Could not load the tools: {toolsError.message}</FieldError>}
             <div className="grid gap-3 sm:grid-cols-2">
               {tools.map((tool) => (
-                <div
+                <label
                   key={tool.id}
                   className="border-border hover:border-primary/50 flex cursor-pointer items-start space-x-3 rounded-lg border p-3 transition-colors"
-                  onClick={() => toggleTool(tool.id)}
                 >
                   <Checkbox
                     checked={selectedTools.includes(tool.id)}
                     onCheckedChange={() => toggleTool(tool.id)}
                   />
-                  <div className="space-y-1">
-                    <p className="text-sm leading-none font-medium">{tool.name}</p>
-                    <p className="text-muted-foreground text-xs">{tool.description}</p>
-                  </div>
-                </div>
+                  <span className="space-y-1">
+                    <span className="block text-sm leading-none font-medium">{tool.name}</span>
+                    <span className="text-muted-foreground block text-xs">{tool.description}</span>
+                  </span>
+                </label>
               ))}
             </div>
           </div>

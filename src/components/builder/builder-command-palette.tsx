@@ -73,7 +73,7 @@ export function BuilderCommandPalette({
 
         <CommandGroup heading="Actions">
           <CommandItem onSelect={() => runAndClose(onSave)}>
-            Save
+            Save version
             <CommandShortcut>⌘S</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runAndClose(onUndo)} disabled={!canUndo}>

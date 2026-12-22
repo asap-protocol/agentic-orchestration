@@ -1,50 +1,32 @@
 "use client"
 
+import { toast } from "sonner"
 import { useCallback, useEffect, useRef, useState } from "react"
-import type {
-  Connection as ReactFlowConnection,
-  Edge,
-  EdgeChange,
-  Node,
-  NodeChange,
-  XYPosition,
-} from "@xyflow/react"
-import type { NodeType, Position, Workflow } from "@/lib/workflow-types"
-import { reactFlowEdgesToConnections } from "@/lib/builder/workflow-to-reactflow"
+import type { Connection as ReactFlowConnection, Node, XYPosition } from "@xyflow/react"
+import type { NodeType, Position, Workflow, WorkflowNode } from "@/lib/workflow-types"
 import type { WorkflowNodeData } from "../canvas-node"
-import { GRID_SIZE, type SafeFetch } from "../builder-constants"
-
-type ToastFn = (props: {
-  title: string
-  description?: string
-  variant?: "default" | "destructive"
-}) => void
+import { GRID_SIZE } from "../builder-constants"
+import { safeFetch } from "../safe-fetch"
+import { jsonBody } from "@/lib/fetch-json"
+import { mutate } from "swr"
 
 type SaveToHistory = (snapshot?: Workflow) => void
 
 export function useBuilderGraphMutations(options: {
   workflowId: string | null
   workflow: Workflow | null | undefined
-  edges: Edge[]
   saveToHistory: SaveToHistory
   mutateWorkflow: (id: string) => void
-  safeFetch: SafeFetch
-  toast: ToastFn
   screenToFlowPosition: (position: XYPosition) => XYPosition
-  onNodesChange: (changes: NodeChange<Node<WorkflowNodeData, NodeType>>[]) => void
-  onEdgesChange: (changes: EdgeChange[]) => void
+  onNodesAdded: (nodeIds: string[]) => void
 }) {
   const {
     workflowId,
     workflow,
-    edges,
     saveToHistory,
     mutateWorkflow,
-    safeFetch,
-    toast,
     screenToFlowPosition,
-    onNodesChange,
-    onEdgesChange,
+    onNodesAdded,
   } = options
 
   const layoutTransitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -59,59 +41,52 @@ export function useBuilderGraphMutations(options: {
     }
   }, [])
 
-  const handleNodeDeleteById = useCallback(
-    async (nodeId: string) => {
-      if (!workflowId || !workflow) return
-      const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, {
-        method: "DELETE",
-      })
-      if (response.ok) {
-        saveToHistory(previous)
-      }
-      mutateWorkflow(workflowId)
-    },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
-  )
-
   const handleAssignToFrame = useCallback(
     async (nodeId: string, frameId: string) => {
       if (!workflowId || !workflow) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ parentId: frameId }),
-      })
+      const response = await safeFetch(
+        "Could not add the node to the frame",
+        `/api/workflows/${workflowId}/nodes/${nodeId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ parentId: frameId }),
+        },
+      )
       if (!response.ok) {
         mutateWorkflow(workflowId)
         return
       }
       saveToHistory(previous)
       mutateWorkflow(workflowId)
-      toast({ title: "Node added to frame" })
+      toast.success("Node added to frame")
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, toast, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleRemoveFromFrame = useCallback(
     async (nodeId: string) => {
       if (!workflowId || !workflow) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ parentId: null }),
-      })
+      const response = await safeFetch(
+        "Could not remove the node from the frame",
+        `/api/workflows/${workflowId}/nodes/${nodeId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ parentId: null }),
+        },
+      )
       if (!response.ok) {
         mutateWorkflow(workflowId)
         return
       }
       saveToHistory(previous)
       mutateWorkflow(workflowId)
-      toast({ title: "Node removed from frame" })
+      toast.success("Node removed from frame")
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, toast, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleFrameLabelChange = useCallback(
@@ -120,68 +95,47 @@ export function useBuilderGraphMutations(options: {
       const node = workflow.nodes.find((n) => n.id === nodeId)
       if (!node) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: { ...node.data, label: newLabel } }),
-      })
+      const response = await safeFetch(
+        "Could not rename the frame",
+        `/api/workflows/${workflowId}/nodes/${nodeId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: { ...node.data, label: newLabel } }),
+        },
+      )
       if (response.ok) {
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
-  )
-
-  const handleNodesChange = useCallback(
-    (changes: NodeChange<Node<WorkflowNodeData, NodeType>>[]) => {
-      onNodesChange(changes)
-    },
-    [onNodesChange],
-  )
-
-  const handleEdgesChange = useCallback(
-    (changes: EdgeChange[]) => {
-      onEdgesChange(changes)
-      const removeChanges = changes.filter((c) => c.type === "remove") as { id: string }[]
-      if (removeChanges.length > 0 && workflowId && workflow) {
-        const previous = workflow
-        const updatedEdges = edges.filter((e) => !removeChanges.some((r) => r.id === e.id))
-        void safeFetch(`/api/workflows/${workflowId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ connections: reactFlowEdgesToConnections(updatedEdges) }),
-        }).then((response) => {
-          if (response.ok) {
-            saveToHistory(previous)
-          }
-          mutateWorkflow(workflowId)
-        })
-      }
-    },
-    [onEdgesChange, edges, workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleConnect = useCallback(
     async (connection: ReactFlowConnection) => {
       if (!workflowId || !workflow || !connection.source || !connection.target) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/connections`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sourceId: connection.source,
-          targetId: connection.target,
-          sourceHandle: connection.sourceHandle ?? undefined,
-          targetHandle: connection.targetHandle ?? undefined,
-        }),
-      })
+      const response = await safeFetch(
+        "Could not connect the nodes",
+        `/api/workflows/${workflowId}/connections`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sourceId: connection.source,
+            targetId: connection.target,
+            sourceHandle: connection.sourceHandle ?? undefined,
+            targetHandle: connection.targetHandle ?? undefined,
+          }),
+        },
+      )
       if (response.ok) {
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleNodeDragStop = useCallback(
@@ -192,17 +146,21 @@ export function useBuilderGraphMutations(options: {
         x: Math.round(node.position.x / GRID_SIZE) * GRID_SIZE,
         y: Math.round(node.position.y / GRID_SIZE) * GRID_SIZE,
       }
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${node.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ position: snappedPosition }),
-      })
+      const response = await safeFetch(
+        "Could not move the node",
+        `/api/workflows/${workflowId}/nodes/${node.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ position: snappedPosition }),
+        },
+      )
       if (response.ok) {
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleAddNode = useCallback(
@@ -257,17 +215,23 @@ export function useBuilderGraphMutations(options: {
         nodePayload.style = { width: 400, height: 300 }
       }
 
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nodePayload),
-      })
+      const response = await safeFetch(
+        "Could not add the node",
+        `/api/workflows/${workflowId}/nodes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nodePayload),
+        },
+      )
       if (response.ok) {
+        const node: WorkflowNode = await response.json()
+        onNodesAdded([node.id])
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition, onNodesAdded],
   )
 
   const handleAddFrame = useCallback(() => {
@@ -282,65 +246,73 @@ export function useBuilderGraphMutations(options: {
     }
     const previous = workflow
     setIsLayoutTransitioning(true)
-    const response = await safeFetch(`/api/workflows/${workflowId}/auto-layout`, { method: "POST" })
+    const response = await safeFetch(
+      "Could not arrange the nodes",
+      `/api/workflows/${workflowId}/auto-layout`,
+      { method: "POST" },
+    )
     if (response.ok) {
       saveToHistory(previous)
       mutateWorkflow(workflowId)
-      toast({ title: "Layout applied successfully" })
+      toast.success("Nodes arranged")
       layoutTransitionTimeoutRef.current = setTimeout(() => {
         layoutTransitionTimeoutRef.current = null
         setIsLayoutTransitioning(false)
       }, 450)
     } else {
       setIsLayoutTransitioning(false)
-      toast({ title: "Failed to apply layout", variant: "destructive" })
     }
-  }, [workflowId, workflow, saveToHistory, mutateWorkflow, toast, safeFetch])
+  }, [workflowId, workflow, saveToHistory, mutateWorkflow])
 
-  const handleNodeDelete = useCallback(
-    async (nodeIds: string | string[] | null) => {
-      const ids = Array.isArray(nodeIds) ? nodeIds : nodeIds ? [nodeIds] : []
-      if (!ids.length || !workflowId || !workflow) return
+  const handleDelete = useCallback(
+    async (nodeIds: string[], connectionIds: string[] = []) => {
+      if (!workflowId || !workflow || nodeIds.length + connectionIds.length === 0) return
       const previous = workflow
-      const results = await Promise.all(
-        ids.map((nodeId) =>
-          safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, { method: "DELETE" }),
-        ),
+      const remove = (failure: string, path: string) =>
+        safeFetch(failure, `/api/workflows/${workflowId}/${path}`, { method: "DELETE" })
+      // The server deletes the connections of a node together with it.
+      const otherConnections = workflow.connections.filter(
+        ({ id, sourceId, targetId }) =>
+          connectionIds.includes(id) && !nodeIds.includes(sourceId) && !nodeIds.includes(targetId),
       )
-      if (results.every((response) => response.ok)) {
-        saveToHistory(previous)
-      }
+      const results = await Promise.all([
+        ...nodeIds.map((id) => remove("Could not delete the node", `nodes/${id}`)),
+        ...otherConnections.map(({ id }) =>
+          remove("Could not delete the connection", `connections/${id}`),
+        ),
+      ])
+      if (results.some((response) => response.ok)) saveToHistory(previous)
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
-  const handleSaveVersion = useCallback(async () => {
-    if (!workflowId) return
-    const response = await safeFetch(`/api/workflows/${workflowId}/versions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description: "Manual save" }),
-    })
-    if (response.ok) {
-      toast({ title: "Version saved" })
-    }
-  }, [workflowId, safeFetch, toast])
+  /** Resolves to false when the server has no copy. */
+  const handleSaveVersion = useCallback(
+    async (description: string) => {
+      const url = `/api/workflows/${workflowId}/versions`
+      const init = jsonBody("POST", { description })
+      const response = await safeFetch("Could not save the version", url, init)
+      if (response.ok) {
+        toast.success("Version saved")
+        void mutate(url)
+      }
+      return response.ok
+    },
+    [workflowId],
+  )
 
   return {
     isLayoutTransitioning,
-    handleNodeDeleteById,
     handleAssignToFrame,
     handleRemoveFromFrame,
     handleFrameLabelChange,
-    handleNodesChange,
-    handleEdgesChange,
     handleConnect,
     handleNodeDragStop,
     handleAddNode,
     handleAddFrame,
     handleAutoLayout,
-    handleNodeDelete,
+    handleDelete,
     handleSaveVersion,
   }
 }

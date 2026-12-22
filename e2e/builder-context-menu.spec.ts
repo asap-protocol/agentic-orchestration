@@ -1,24 +1,9 @@
 import { test, expect } from "@playwright/test"
+import { openNewWorkflow } from "./open-workflow"
 
 test.describe("Builder Context Menu", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/builder")
-    const toolbar = page.getByTestId("builder-toolbar")
-    const signInPrompt = page.getByText("Sign in to access the workflow builder")
-    const loadingPrompt = page.getByText("Loading workflow")
-    const canvasOrButton = page.locator(".react-flow").or(page.getByRole("button")).first()
-    await expect(toolbar.or(signInPrompt).or(loadingPrompt).or(canvasOrButton).first()).toBeVisible(
-      { timeout: 30_000 },
-    )
-    if (await signInPrompt.isVisible()) {
-      test.skip(true, "Builder context menu tests require authenticated session")
-    }
-    const canvas = page.locator(".react-flow")
-    try {
-      await expect(canvas).toBeVisible({ timeout: 10_000 })
-    } catch {
-      test.skip(true, "Canvas not available (requires workflow data from database)")
-    }
+    await openNewWorkflow(page)
   })
 
   test("should show pane context menu on right-click", async ({ page }) => {
@@ -38,12 +23,9 @@ test.describe("Builder Context Menu", () => {
   })
 
   test("should show node context menu on right-click", async ({ page }) => {
-    let node = page.locator(".react-flow__node").first()
-
-    if (!(await node.isVisible())) {
-      await page.getByText("Agent", { exact: true }).first().click()
-      await expect(node).toBeVisible({ timeout: 10000 })
-    }
+    const node = page.locator(".react-flow__node").first()
+    await page.getByRole("button", { name: /^Agent AI agent/ }).click()
+    await expect(node).toBeVisible()
 
     const nodeBox = await node.boundingBox()
     if (!nodeBox) throw new Error("Node found but no bounding box")
@@ -74,12 +56,11 @@ test.describe("Builder Context Menu", () => {
       }
     })
 
-    await page.locator(".react-flow__pane").click({ button: "right" })
-
-    const node = page.locator(".react-flow__node").first()
-    if (await node.isVisible()) {
-      await node.click({ button: "right" })
-    }
+    await page.getByRole("button", { name: /^Agent AI agent/ }).click()
+    await page.locator(".react-flow__node").first().click({ button: "right" })
+    await page.keyboard.press("Escape")
+    await page.locator(".react-flow__pane").click({ button: "right", position: { x: 80, y: 80 } })
+    await expect(page.getByRole("menuitem", { name: /Paste/i })).toBeVisible()
 
     expect(errors).toEqual([])
   })

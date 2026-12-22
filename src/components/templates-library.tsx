@@ -20,10 +20,12 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import type { WorkflowTemplate } from "@/lib/workflow-templates"
-import useSWR from "swr"
+import useSWR, { mutate as mutateKey } from "swr"
+import { toast } from "sonner"
+import { ErrorState } from "@/components/ui/error-state"
+import { fetchJson, jsonBody } from "@/lib/fetch-json"
+import type { Workflow } from "@/lib/workflow-types"
 import { useRouter } from "next/navigation"
-
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
 
 const categoryIcons: Record<string, LucideIcon> = {
   "customer-support": Users,
@@ -46,10 +48,15 @@ export function TemplatesLibrary() {
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
 
-  const { data: allTemplates, isLoading } = useSWR<WorkflowTemplate[]>("/api/templates", fetcher)
+  const {
+    data: allTemplates,
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<WorkflowTemplate[]>("/api/templates", fetchJson)
   const { data: popularTemplates } = useSWR<WorkflowTemplate[]>(
     "/api/templates?popular=true",
-    fetcher,
+    fetchJson,
   )
 
   const filteredTemplates = allTemplates?.filter((template) => {
@@ -74,19 +81,14 @@ export function TemplatesLibrary() {
 
   const handleUseTemplate = async (templateId: string, templateName: string) => {
     try {
-      const response = await fetch(`/api/templates/${templateId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: `${templateName} (Copy)` }),
-      })
-
-      const workflow = await response.json()
+      const workflow = await fetchJson<Workflow>(
+        `/api/templates/${templateId}`,
+        jsonBody("POST", { name: `${templateName} (Copy)` }),
+      )
+      await mutateKey("/api/workflows")
       router.push(`/builder?workflow=${workflow.id}`)
     } catch (error) {
-      console.error(
-        "Failed to use template:",
-        error instanceof Error ? error.message : String(error),
-      )
+      toast.error(`Could not copy ${templateName}`, { description: (error as Error).message })
     }
   }
 
@@ -143,14 +145,14 @@ export function TemplatesLibrary() {
         </div>
 
         {/* Popular Templates */}
-        {!searchQuery && !selectedCategory && (
+        {!searchQuery && !selectedCategory && popularTemplates && (
           <div className="mb-12">
             <div className="mb-4 flex items-center gap-2">
               <TrendingUp className="text-primary h-5 w-5" />
               <h2 className="text-xl font-semibold">Popular Templates</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {popularTemplates?.map((template) => {
+              {popularTemplates.map((template) => {
                 const Icon = categoryIcons[template.category]
                 return (
                   <div
@@ -202,6 +204,12 @@ export function TemplatesLibrary() {
                 <Skeleton key={i} className="h-[220px] w-full rounded-xl" />
               ))}
             </div>
+          ) : error ? (
+            <ErrorState
+              title="Could not load the templates"
+              error={error}
+              onRetry={() => mutate()}
+            />
           ) : filteredTemplates?.length === 0 ? (
             <EmptyState
               icon={LayoutTemplate}

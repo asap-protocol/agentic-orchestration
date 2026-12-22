@@ -2,8 +2,7 @@
 
 import { useState } from "react"
 import useSWR from "swr"
-import { Plus, Bot, MoreHorizontal, Pencil, Trash2, History, Play } from "lucide-react"
-import Link from "next/link"
+import { Plus, Bot, MoreHorizontal, Pencil, Trash2, History } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -27,22 +26,34 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
+import { ErrorState } from "@/components/ui/error-state"
+import { fetchJson } from "@/lib/fetch-json"
+import { modelName } from "@/lib/models"
 import type { Agent } from "@/lib/types"
+import { toast } from "sonner"
 import { CreateAgentDialog } from "@/components/create-agent-dialog"
 import { EditAgentDialog } from "@/components/edit-agent-dialog"
 import { formatDistanceToNow } from "date-fns"
 
 const FLUID_BADGE = "bg-black/5 dark:bg-white/10 backdrop-blur-sm text-xs"
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
 
 export function AgentsDashboard() {
-  const { data: agents = [], isLoading: loading, mutate } = useSWR<Agent[]>("/api/agents", fetcher)
+  const {
+    data: agents = [],
+    error,
+    isLoading: loading,
+    mutate,
+  } = useSWR<Agent[]>("/api/agents", fetchJson)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null)
   const [deletingAgentId, setDeletingAgentId] = useState<string | null>(null)
 
   const handleDelete = async (id: string) => {
-    await fetch(`/api/agents/${id}`, { method: "DELETE" })
+    try {
+      await fetchJson(`/api/agents/${id}`, { method: "DELETE" })
+    } catch (err) {
+      toast.error("Could not delete the agent", { description: (err as Error).message })
+    }
     mutate()
     setDeletingAgentId(null)
   }
@@ -70,6 +81,8 @@ export function AgentsDashboard() {
             <Skeleton key={i} className="h-[200px] w-full rounded-xl" />
           ))}
         </div>
+      ) : error && agents.length === 0 ? (
+        <ErrorState title="Could not load your agents" error={error} onRetry={() => mutate()} />
       ) : agents.length === 0 ? (
         <EmptyState
           icon={Bot}
@@ -116,15 +129,12 @@ export function AgentsDashboard() {
                       </div>
                       <div>
                         <CardTitle className="text-lg">{agent.name}</CardTitle>
-                        <p className="text-muted-foreground mt-0.5 text-xs">{agent.model}</p>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                          {modelName(agent.model)}
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 opacity-100 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100">
-                      <Button variant="ghost" size="icon" asChild title="Run Agent">
-                        <Link href={`/runs?agentId=${agent.id}`}>
-                          <Play className="h-4 w-4" />
-                        </Link>
-                      </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" aria-label="Agent actions">

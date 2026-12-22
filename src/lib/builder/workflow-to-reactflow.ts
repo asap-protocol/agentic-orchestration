@@ -101,39 +101,8 @@ export function workflowConnectionsToEdges(
       sourceHandle: c.sourceHandle ?? "output",
       targetHandle: c.targetHandle ?? "input",
       type: isRunning ? "animatedFlow" : "gradient",
+      label: c.label,
       data: { sourceColor, targetColor, isRunning },
     }
   })
-}
-
-export function reactFlowNodesToWorkflow(
-  nodes: Node<NodeData, WorkflowNodeType>[],
-): WorkflowNode[] {
-  return (nodes || []).map((n) => {
-    const base: WorkflowNode = {
-      id: n.id,
-      type: n.type as WorkflowNode["type"],
-      position: n.position,
-      data: n.data as NodeData,
-      selected: n.selected,
-    }
-    if (n.parentId) base.parentId = n.parentId
-    if (n.type === "frame" && n.style) {
-      base.style = {
-        width: typeof n.style.width === "number" ? n.style.width : undefined,
-        height: typeof n.style.height === "number" ? n.style.height : undefined,
-      }
-    }
-    return base
-  })
-}
-
-export function reactFlowEdgesToConnections(edges: Edge[]): Connection[] {
-  return (edges || []).map((e) => ({
-    id: e.id,
-    sourceId: e.source,
-    targetId: e.target,
-    sourceHandle: e.sourceHandle ?? undefined,
-    targetHandle: e.targetHandle ?? undefined,
-  }))
 }

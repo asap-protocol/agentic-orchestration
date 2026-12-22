@@ -6,6 +6,6 @@ export async function GET() {
   const result = await withWorkspace()
   if (result.error) return result.error
 
-  const executions = await executionStore.getAllExecutions(result.workspace.id)
+  const executions = await executionStore.getLatestExecutions(result.workspace.id)
   return NextResponse.json(executions)
 }

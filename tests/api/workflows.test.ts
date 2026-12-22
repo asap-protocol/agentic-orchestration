@@ -23,6 +23,7 @@ function createMockChain<T>(result: { data: T; error: Error | null }) {
     eq: () => thenable,
     order: () => thenable,
     single: () => thenable,
+    maybeSingle: () => thenable,
     insert: () => thenable,
     update: () => thenable,
     delete: () => thenable,
@@ -113,6 +114,14 @@ describe("lib/db/workflows", () => {
       const result = await getWorkflow("nonexistent")
 
       expect(result).toBeNull()
+    })
+
+    it("throws when the database fails, instead of saying that there is no workflow", async () => {
+      mockFrom.mockReturnValue(createMockChain({ data: null, error: new Error("DB down") }))
+
+      await expect(getWorkflow(WORKFLOW_ID)).rejects.toThrow(
+        `Failed to load workflow ${WORKFLOW_ID}: DB down`,
+      )
     })
   })
 

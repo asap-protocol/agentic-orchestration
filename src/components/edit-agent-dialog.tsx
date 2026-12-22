@@ -14,14 +14,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { ModelSelect } from "@/components/model-select"
 import { Checkbox } from "@/components/ui/checkbox"
+import { FieldError } from "@/components/ui/field"
+import { fetchJson, jsonBody } from "@/lib/fetch-json"
+import { toGatewayModel } from "@/lib/models"
 import type { Agent, Tool } from "@/lib/types"
 import { toast } from "sonner"
 
@@ -32,16 +29,6 @@ interface EditAgentDialogProps {
   onUpdated: () => void
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
-
-const models = [
-  { id: "gpt-4o", name: "GPT-4o" },
-  { id: "gpt-4o-mini", name: "GPT-4o Mini" },
-  { id: "gpt-4-turbo", name: "GPT-4 Turbo" },
-  { id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4" },
-  { id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku" },
-]
-
 export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAgentDialogProps) {
   const [name, setName] = useState(agent.name)
   const [description, setDescription] = useState(agent.description)
@@ -49,7 +36,10 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
   const [systemPrompt, setSystemPrompt] = useState(agent.systemPrompt)
   const [selectedTools, setSelectedTools] = useState<string[]>(agent.tools)
   const [loading, setLoading] = useState(false)
-  const { data: tools = [] } = useSWR<Tool[]>(open ? "/api/tools" : null, fetcher)
+  const { data: tools = [], error: toolsError } = useSWR<Tool[]>(
+    open ? "/api/tools" : null,
+    fetchJson,
+  )
 
   useEffect(() => {
     setName(agent.name)
@@ -67,25 +57,22 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
 
     setLoading(true)
     try {
-      const res = await fetch(`/api/agents/${agent.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await fetchJson(
+        `/api/agents/${agent.id}`,
+        jsonBody("PATCH", {
           name,
           description,
-          model,
+          model: toGatewayModel(model),
           systemPrompt,
           tools: selectedTools,
         }),
-      })
-
-      if (!res.ok) throw new Error("Failed to update agent")
+      )
 
       toast.success("Agent updated successfully")
       onOpenChange(false)
       onUpdated()
-    } catch (_error) {
-      toast.error("Failed to update agent")
+    } catch (err) {
+      toast.error("Could not save the agent", { description: (err as Error).message })
     } finally {
       setLoading(false)
     }
@@ -128,18 +115,7 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
 
           <div className="space-y-2">
             <Label htmlFor="edit-model">Model</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {models.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ModelSelect id="edit-model" value={model} onChange={setModel} />
           </div>
 
           <div className="space-y-2">
@@ -153,24 +129,24 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
             />
           </div>
 
-          <div className="space-y-3">
-            <Label>Tools</Label>
+          <div className="space-y-3" role="group" aria-label="Tools">
+            <p className="text-sm leading-none font-medium">Tools</p>
+            {toolsError && <FieldError>Could not load the tools: {toolsError.message}</FieldError>}
             <div className="grid gap-3 sm:grid-cols-2">
               {tools.map((tool) => (
-                <div
+                <label
                   key={tool.id}
                   className="border-border hover:border-primary/50 flex cursor-pointer items-start space-x-3 rounded-lg border p-3 transition-colors"
-                  onClick={() => toggleTool(tool.id)}
                 >
                   <Checkbox
                     checked={selectedTools.includes(tool.id)}
                     onCheckedChange={() => toggleTool(tool.id)}
                   />
-                  <div className="space-y-1">
-                    <p className="text-sm leading-none font-medium">{tool.name}</p>
-                    <p className="text-muted-foreground text-xs">{tool.description}</p>
-                  </div>
-                </div>
+                  <span className="space-y-1">
+                    <span className="block text-sm leading-none font-medium">{tool.name}</span>
+                    <span className="text-muted-foreground block text-xs">{tool.description}</span>
+                  </span>
+                </label>
               ))}
             </div>
           </div>

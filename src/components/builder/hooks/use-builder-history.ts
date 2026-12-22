@@ -1,16 +1,11 @@
 "use client"
 
+import { toast } from "sonner"
 import { useCallback, useRef, useState, useSyncExternalStore } from "react"
 import { mutate } from "swr"
 import { getHistoryManager } from "@/lib/history-manager"
 import type { Workflow, WorkflowVersion } from "@/lib/workflow-types"
-import type { SafeFetch } from "../builder-constants"
-
-type ToastFn = (props: {
-  title: string
-  description?: string
-  variant?: "default" | "destructive"
-}) => void
+import { safeFetch } from "../safe-fetch"
 
 function subscribeHistory(workflowId: string | null, onStoreChange: () => void): () => void {
   if (!workflowId) return () => {}
@@ -53,10 +48,8 @@ function rollbackHistoryTransition(
 export function useBuilderHistory(options: {
   workflowId: string | null
   workflow: Workflow | null | undefined
-  safeFetch: SafeFetch
-  toast: ToastFn
 }) {
-  const { workflowId, workflow, safeFetch, toast } = options
+  const { workflowId, workflow } = options
   const transitionInFlightRef = useRef(false)
   const [isHistoryTransitioning, setIsHistoryTransitioning] = useState(false)
   const lastPersistedRef = useRef<Workflow | null>(null)
@@ -125,7 +118,7 @@ export function useBuilderHistory(options: {
       }
 
       try {
-        const response = await safeFetch(`/api/workflows/${workflowId}`, {
+        const response = await safeFetch(`Could not ${direction}`, `/api/workflows/${workflowId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -146,7 +139,7 @@ export function useBuilderHistory(options: {
         setIsHistoryTransitioning(false)
       }
     },
-    [workflowId, workflow, mutateWorkflow, safeFetch],
+    [workflowId, workflow, mutateWorkflow],
   )
 
   const handleUndo = useCallback(() => applyHistoryTransition("undo"), [applyHistoryTransition])
@@ -160,14 +153,18 @@ export function useBuilderHistory(options: {
       setIsHistoryTransitioning(true)
       const previous = workflow
       try {
-        const response = await safeFetch(`/api/workflows/${workflowId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            nodes: version.nodes,
-            connections: version.connections,
-          }),
-        })
+        const response = await safeFetch(
+          "Could not restore the version",
+          `/api/workflows/${workflowId}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              nodes: version.nodes,
+              connections: version.connections,
+            }),
+          },
+        )
         if (!response.ok) return
         getHistoryManager(workflowId).saveState(previous)
         lastPersistedRef.current = {
@@ -176,9 +173,9 @@ export function useBuilderHistory(options: {
           connections: version.connections,
         }
         mutateWorkflow(workflowId)
-        toast({
-          title: "Version restored",
-          description: `Restored ${version.name}`,
+        toast.success(`Restored ${version.name}`, {
+          description: "The version list has a copy of what it replaced.",
+          action: { label: "Undo", onClick: handleUndo },
         })
       } catch {
         // Leave stacks untouched when network fails before a successful persist.
@@ -187,7 +184,7 @@ export function useBuilderHistory(options: {
         setIsHistoryTransitioning(false)
       }
     },
-    [workflowId, workflow, mutateWorkflow, safeFetch, toast],
+    [workflowId, workflow, mutateWorkflow, handleUndo],
   )
 
   return {
