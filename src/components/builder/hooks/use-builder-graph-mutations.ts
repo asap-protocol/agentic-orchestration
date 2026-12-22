@@ -268,28 +268,19 @@ export function useBuilderGraphMutations(options: {
     async (nodeIds: string[], connectionIds: string[] = []) => {
       if (!workflowId || !workflow || nodeIds.length + connectionIds.length === 0) return
       const previous = workflow
-      const results = await Promise.all(
-        nodeIds.map((nodeId) =>
-          safeFetch("Could not delete the node", `/api/workflows/${workflowId}/nodes/${nodeId}`, {
-            method: "DELETE",
-          }),
-        ),
+      const remove = (failure: string, path: string) =>
+        safeFetch(failure, `/api/workflows/${workflowId}/${path}`, { method: "DELETE" })
+      // The server deletes the connections of a node together with it.
+      const otherConnections = workflow.connections.filter(
+        ({ id, sourceId, targetId }) =>
+          connectionIds.includes(id) && !nodeIds.includes(sourceId) && !nodeIds.includes(targetId),
       )
-      if (connectionIds.length > 0) {
-        const gone = (id: string) => nodeIds.includes(id)
-        const connections = workflow.connections.filter(
-          (c) => !connectionIds.includes(c.id) && !gone(c.sourceId) && !gone(c.targetId),
-        )
-        // Show it now: a second delete before the reload must not bring this connection back.
-        mutate(`/api/workflows/${workflowId}`, { ...workflow, connections }, { revalidate: false })
-        results.push(
-          await safeFetch(
-            "Could not delete the connection",
-            `/api/workflows/${workflowId}`,
-            jsonBody("PATCH", { connections }),
-          ),
-        )
-      }
+      const results = await Promise.all([
+        ...nodeIds.map((id) => remove("Could not delete the node", `nodes/${id}`)),
+        ...otherConnections.map(({ id }) =>
+          remove("Could not delete the connection", `connections/${id}`),
+        ),
+      ])
       if (results.some((response) => response.ok)) saveToHistory(previous)
       mutateWorkflow(workflowId)
     },
