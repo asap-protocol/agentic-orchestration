@@ -1,5 +1,10 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { createMemoryRows } from "@/lib/db/memory-rows"
 import type { WorkflowExecution } from "./workflow-types"
+
+/** Without Supabase there is only one workspace. */
+const memoryRows = createMemoryRows<WorkflowExecution>("workflow runs")
+const localRuns = () => memoryRows("local")
 
 type ExecutionClient = NonNullable<Awaited<ReturnType<typeof getSupabaseServerClient>>>
 
@@ -31,7 +36,10 @@ function isProgressDbStatus(status: unknown): boolean {
 class ExecutionStore {
   async addExecution(workspaceId: string, execution: WorkflowExecution) {
     const supabase = await getSupabaseServerClient()
-    if (!supabase) throw new Error("Database connection required")
+    if (!supabase) {
+      localRuns().unshift(structuredClone(execution))
+      return
+    }
 
     const { error } = await supabase.from("workflow_executions").insert({
       id: execution.id,
@@ -59,7 +67,7 @@ class ExecutionStore {
 
   async getExecution(id: string): Promise<WorkflowExecution | undefined> {
     const supabase = await getSupabaseServerClient()
-    if (!supabase) return undefined
+    if (!supabase) return localRuns().find((run) => run.id === id)
 
     const { data } = await supabase.from("workflow_executions").select("*").eq("id", id).single()
 
@@ -69,7 +77,7 @@ class ExecutionStore {
 
   async getExecutionsByWorkflow(workflowId: string): Promise<WorkflowExecution[]> {
     const supabase = await getSupabaseServerClient()
-    if (!supabase) return []
+    if (!supabase) return localRuns().filter((run) => run.workflowId === workflowId)
 
     const { data } = await supabase
       .from("workflow_executions")
@@ -82,7 +90,7 @@ class ExecutionStore {
 
   async getAllExecutions(workspaceId: string): Promise<WorkflowExecution[]> {
     const supabase = await getSupabaseServerClient()
-    if (!supabase) return []
+    if (!supabase) return localRuns()
 
     const { data } = await supabase
       .from("workflow_executions")
@@ -95,7 +103,11 @@ class ExecutionStore {
 
   async updateExecution(id: string, updates: Partial<WorkflowExecution>) {
     const supabase = await getSupabaseServerClient()
-    if (!supabase) throw new Error("Database connection required")
+    if (!supabase) {
+      const run = localRuns().find((row) => row.id === id)
+      if (run) Object.assign(run, structuredClone(updates))
+      return
+    }
 
     const payload = await this.buildUpdatePayload(supabase, id, updates)
     if (Object.keys(payload).length === 0) return
