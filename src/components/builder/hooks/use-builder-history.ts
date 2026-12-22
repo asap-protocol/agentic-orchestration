@@ -173,7 +173,10 @@ export function useBuilderHistory(options: {
           connections: version.connections,
         }
         mutateWorkflow(workflowId)
-        toast.success(`Restored ${version.name}`)
+        toast.success(`Restored ${version.name}`, {
+          description: "The version list has a copy of what it replaced.",
+          action: { label: "Undo", onClick: handleUndo },
+        })
       } catch {
         // Leave stacks untouched when network fails before a successful persist.
       } finally {
@@ -181,7 +184,7 @@ export function useBuilderHistory(options: {
         setIsHistoryTransitioning(false)
       }
     },
-    [workflowId, workflow, mutateWorkflow],
+    [workflowId, workflow, mutateWorkflow, handleUndo],
   )
 
   return {

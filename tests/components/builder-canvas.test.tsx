@@ -597,5 +597,11 @@ describe("BuilderCanvas", () => {
     const body = JSON.parse(String(patchCall?.[1]?.body))
     expect(body.nodes).toEqual(versionNodes)
     expect(body.connections).toEqual([])
+
+    const calls = vi.mocked(global.fetch).mock.calls.map(([url, init]) => [url, init?.method])
+    expect(calls).toEqual([
+      ["/api/workflows/wf-1/versions", "POST"],
+      ["/api/workflows/wf-1", "PATCH"],
+    ])
   })
 })

@@ -1,64 +1,71 @@
 "use client"
 
 import { useState } from "react"
-import { History, X, GitBranch, Tag, Trash2, Eye, Calendar } from "lucide-react"
+import { History, X, Tag, Trash2, Calendar } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
-import type { WorkflowVersion } from "@/lib/workflow-types"
+import type { Workflow, WorkflowVersion } from "@/lib/workflow-types"
 import useSWR from "swr"
+import { toast } from "sonner"
 import { EmptyState } from "@/components/ui/empty-state"
-
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
+import { ErrorState } from "@/components/ui/error-state"
+import { fetchJson, jsonBody } from "@/lib/fetch-json"
+import { safeFetch } from "./safe-fetch"
 
 interface VersionHistoryPanelProps {
-  workflowId: string
+  workflow: Workflow
   isOpen: boolean
-  onToggle: () => void
-  onRestoreVersion?: (version: WorkflowVersion) => void
+  onClose: () => void
+  /** `isCurrentSaved`: some version already has the graph that the restore replaces. */
+  onRestoreVersion: (version: WorkflowVersion, isCurrentSaved: boolean) => void
 }
 
+const graphOf = ({ nodes, connections }: Workflow | WorkflowVersion) =>
+  JSON.stringify([nodes, connections])
+
 export function VersionHistoryPanel({
-  workflowId,
+  workflow,
   isOpen,
-  onToggle,
+  onClose,
   onRestoreVersion,
 }: VersionHistoryPanelProps) {
-  const { data: versions, mutate } = useSWR<WorkflowVersion[]>(
-    `/api/workflows/${workflowId}/versions`,
-    fetcher,
-  )
+  const url = `/api/workflows/${workflow.id}/versions`
+  const {
+    data: versions,
+    error,
+    mutate,
+  } = useSWR<WorkflowVersion[], Error>(isOpen ? url : null, fetchJson)
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null)
+  const [versionToDelete, setVersionToDelete] = useState<WorkflowVersion | null>(null)
   const [tagInput, setTagInput] = useState("")
 
   const handleAddTag = async (versionNumber: number) => {
-    if (!tagInput.trim()) return
-
-    await fetch(`/api/workflows/${workflowId}/versions/${versionNumber}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tag: tagInput }),
-    })
-
-    setTagInput("")
-    mutate()
+    const tag = tagInput.trim()
+    if (!tag) return
+    const init = jsonBody("PATCH", { tag })
+    const response = await safeFetch("Could not add the tag", `${url}/${versionNumber}`, init)
+    if (response.ok) setTagInput("")
+    void mutate()
   }
 
-  const handleDeleteVersion = async (versionNumber: number) => {
-    await fetch(`/api/workflows/${workflowId}/versions/${versionNumber}`, {
+  const handleDeleteVersion = async ({ name, version }: WorkflowVersion) => {
+    const response = await safeFetch("Could not delete the version", `${url}/${version}`, {
       method: "DELETE",
     })
-    mutate()
-  }
-
-  const handleCreateVersion = async () => {
-    await fetch(`/api/workflows/${workflowId}/versions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description: "Manual save point" }),
-    })
-    mutate()
+    if (response.ok) toast.success(`Deleted ${name}`)
+    void mutate()
   }
 
   if (!isOpen) return null
@@ -74,17 +81,10 @@ export function VersionHistoryPanel({
           variant="ghost"
           size="icon"
           className="h-8 w-8"
-          onClick={onToggle}
+          onClick={onClose}
           aria-label="Close version history"
         >
           <X className="h-4 w-4" />
-        </Button>
-      </div>
-
-      <div className="border-border border-b p-4">
-        <Button className="w-full" onClick={handleCreateVersion}>
-          <GitBranch className="mr-2 h-4 w-4" />
-          Save Version
         </Button>
       </div>
 
@@ -108,25 +108,26 @@ export function VersionHistoryPanel({
                 </div>
                 <div className="flex items-center gap-1">
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs"
                     aria-label={`Restore version ${version.name}`}
                     onClick={(e) => {
                       e.stopPropagation()
-                      onRestoreVersion?.(version)
+                      const isCurrentSaved = versions.some((v) => graphOf(v) === graphOf(workflow))
+                      onRestoreVersion(version, isCurrentSaved)
                     }}
                   >
-                    <Eye className="h-3 w-3" />
+                    Restore
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground hover:text-destructive h-6 w-6"
+                    className="text-muted-foreground hover:text-destructive h-7 w-7"
                     aria-label={`Delete version ${version.name}`}
                     onClick={(e) => {
                       e.stopPropagation()
-                      handleDeleteVersion(version.version)
+                      setVersionToDelete(version)
                     }}
                   >
                     <Trash2 className="h-3 w-3" />
@@ -187,17 +188,45 @@ export function VersionHistoryPanel({
             </div>
           ))}
 
-          {(!versions || versions.length === 0) && (
+          {error && !versions && (
+            <ErrorState
+              title="Could not load the versions"
+              error={error}
+              onRetry={() => mutate()}
+            />
+          )}
+          {versions?.length === 0 && (
             <EmptyState
               icon={History}
               title="No versions yet"
-              description="Save your first version to track changes."
-              actionLabel="Save Version"
-              onAction={handleCreateVersion}
+              description="A version is a copy of the workflow that you can restore later."
             />
           )}
         </div>
       </ScrollArea>
+
+      <AlertDialog
+        open={versionToDelete !== null}
+        onOpenChange={(open) => !open && setVersionToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete version {versionToDelete?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The workflow on the canvas does not change. You cannot undo this.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => versionToDelete && handleDeleteVersion(versionToDelete)}
+            >
+              Delete version
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

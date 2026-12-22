@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { fetchJson, jsonBody, type RequestError } from "@/lib/fetch-json"
-import type { NodeType, Workflow } from "@/lib/workflow-types"
+import type { NodeType, Workflow, WorkflowVersion } from "@/lib/workflow-types"
 import { NodeSidebar } from "./node-sidebar"
 import { CanvasNode } from "./canvas-node"
 import { FrameNode } from "./frame-node"
@@ -138,8 +138,15 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   })
 
   const saveVersion = useCallback(async () => {
-    if (await flushDrafts()) await handleSaveVersion()
+    if (await flushDrafts()) await handleSaveVersion("Manual save")
   }, [flushDrafts, handleSaveVersion])
+
+  const restoreVersion = async (version: WorkflowVersion, isCurrentSaved: boolean) => {
+    const isSafe =
+      (await flushDrafts()) &&
+      (isCurrentSaved || (await handleSaveVersion(`Before the restore of ${version.name}`)))
+    if (isSafe) await handleRestoreVersion(version)
+  }
 
   const prepareRun = useCallback(async () => {
     const isSaved = await flushDrafts()
@@ -569,10 +576,10 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         />
 
         <VersionHistoryPanel
-          workflowId={workflowId}
+          workflow={workflow}
           isOpen={showVersionHistory}
-          onToggle={() => setShowVersionHistory(!showVersionHistory)}
-          onRestoreVersion={handleRestoreVersion}
+          onClose={() => setShowVersionHistory(false)}
+          onRestoreVersion={restoreVersion}
         />
 
         <ExecutionMonitor

@@ -296,21 +296,20 @@ export function useBuilderGraphMutations(options: {
     [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
-  const handleSaveVersion = useCallback(async () => {
-    if (!workflowId) return
-    const response = await safeFetch(
-      "Could not save the version",
-      `/api/workflows/${workflowId}/versions`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: "Manual save" }),
-      },
-    )
-    if (response.ok) {
-      toast.success("Version saved")
-    }
-  }, [workflowId])
+  /** Resolves to false when the server has no copy. */
+  const handleSaveVersion = useCallback(
+    async (description: string) => {
+      const url = `/api/workflows/${workflowId}/versions`
+      const init = jsonBody("POST", { description })
+      const response = await safeFetch("Could not save the version", url, init)
+      if (response.ok) {
+        toast.success("Version saved")
+        void mutate(url)
+      }
+      return response.ok
+    },
+    [workflowId],
+  )
 
   return {
     isLayoutTransitioning,
