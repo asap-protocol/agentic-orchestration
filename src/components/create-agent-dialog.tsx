@@ -153,25 +153,24 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
             />
           </div>
 
-          <div className="space-y-3">
-            <Label>Tools</Label>
+          <div className="space-y-3" role="group" aria-label="Tools">
+            <p className="text-sm leading-none font-medium">Tools</p>
             {toolsError && <FieldError>Could not load the tools: {toolsError.message}</FieldError>}
             <div className="grid gap-3 sm:grid-cols-2">
               {tools.map((tool) => (
-                <div
+                <label
                   key={tool.id}
                   className="border-border hover:border-primary/50 flex cursor-pointer items-start space-x-3 rounded-lg border p-3 transition-colors"
-                  onClick={() => toggleTool(tool.id)}
                 >
                   <Checkbox
                     checked={selectedTools.includes(tool.id)}
                     onCheckedChange={() => toggleTool(tool.id)}
                   />
-                  <div className="space-y-1">
-                    <p className="text-sm leading-none font-medium">{tool.name}</p>
-                    <p className="text-muted-foreground text-xs">{tool.description}</p>
-                  </div>
-                </div>
+                  <span className="space-y-1">
+                    <span className="block text-sm leading-none font-medium">{tool.name}</span>
+                    <span className="text-muted-foreground block text-xs">{tool.description}</span>
+                  </span>
+                </label>
               ))}
             </div>
           </div>

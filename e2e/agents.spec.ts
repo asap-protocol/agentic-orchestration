@@ -39,3 +39,15 @@ test.describe("Agents dashboard", () => {
     ).toBeVisible({ timeout: 8_000 })
   })
 })
+
+test("one click on a tool changes it once, on the box and on its text", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "New Agent" }).click()
+  const row = page.getByRole("group", { name: "Tools" }).locator("label").first()
+  const tool = row.getByRole("checkbox")
+
+  await tool.click()
+  await expect(tool).toBeChecked()
+  await row.locator("span").last().click()
+  await expect(tool).not.toBeChecked()
+})
