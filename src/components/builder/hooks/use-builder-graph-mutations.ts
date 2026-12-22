@@ -2,42 +2,24 @@
 
 import { toast } from "sonner"
 import { useCallback, useEffect, useRef, useState } from "react"
-import type {
-  Connection as ReactFlowConnection,
-  Edge,
-  EdgeChange,
-  Node,
-  NodeChange,
-  XYPosition,
-} from "@xyflow/react"
+import type { Connection as ReactFlowConnection, Node, XYPosition } from "@xyflow/react"
 import type { NodeType, Position, Workflow } from "@/lib/workflow-types"
-import { reactFlowEdgesToConnections } from "@/lib/builder/workflow-to-reactflow"
 import type { WorkflowNodeData } from "../canvas-node"
 import { GRID_SIZE } from "../builder-constants"
 import { safeFetch } from "../safe-fetch"
+import { jsonBody } from "@/lib/fetch-json"
+import { mutate } from "swr"
 
 type SaveToHistory = (snapshot?: Workflow) => void
 
 export function useBuilderGraphMutations(options: {
   workflowId: string | null
   workflow: Workflow | null | undefined
-  edges: Edge[]
   saveToHistory: SaveToHistory
   mutateWorkflow: (id: string) => void
   screenToFlowPosition: (position: XYPosition) => XYPosition
-  onNodesChange: (changes: NodeChange<Node<WorkflowNodeData, NodeType>>[]) => void
-  onEdgesChange: (changes: EdgeChange[]) => void
 }) {
-  const {
-    workflowId,
-    workflow,
-    edges,
-    saveToHistory,
-    mutateWorkflow,
-    screenToFlowPosition,
-    onNodesChange,
-    onEdgesChange,
-  } = options
+  const { workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition } = options
 
   const layoutTransitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [isLayoutTransitioning, setIsLayoutTransitioning] = useState(false)
@@ -50,25 +32,6 @@ export function useBuilderGraphMutations(options: {
       }
     }
   }, [])
-
-  const handleNodeDeleteById = useCallback(
-    async (nodeId: string) => {
-      if (!workflowId || !workflow) return
-      const previous = workflow
-      const response = await safeFetch(
-        "Could not delete the node",
-        `/api/workflows/${workflowId}/nodes/${nodeId}`,
-        {
-          method: "DELETE",
-        },
-      )
-      if (response.ok) {
-        saveToHistory(previous)
-      }
-      mutateWorkflow(workflowId)
-    },
-    [workflowId, workflow, saveToHistory, mutateWorkflow],
-  )
 
   const handleAssignToFrame = useCallback(
     async (nodeId: string, frameId: string) => {
@@ -139,35 +102,6 @@ export function useBuilderGraphMutations(options: {
       mutateWorkflow(workflowId)
     },
     [workflowId, workflow, saveToHistory, mutateWorkflow],
-  )
-
-  const handleNodesChange = useCallback(
-    (changes: NodeChange<Node<WorkflowNodeData, NodeType>>[]) => {
-      onNodesChange(changes)
-    },
-    [onNodesChange],
-  )
-
-  const handleEdgesChange = useCallback(
-    (changes: EdgeChange[]) => {
-      onEdgesChange(changes)
-      const removeChanges = changes.filter((c) => c.type === "remove") as { id: string }[]
-      if (removeChanges.length > 0 && workflowId && workflow) {
-        const previous = workflow
-        const updatedEdges = edges.filter((e) => !removeChanges.some((r) => r.id === e.id))
-        void safeFetch("Could not delete the connection", `/api/workflows/${workflowId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ connections: reactFlowEdgesToConnections(updatedEdges) }),
-        }).then((response) => {
-          if (response.ok) {
-            saveToHistory(previous)
-          }
-          mutateWorkflow(workflowId)
-        })
-      }
-    },
-    [onEdgesChange, edges, workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleConnect = useCallback(
@@ -320,21 +254,33 @@ export function useBuilderGraphMutations(options: {
     }
   }, [workflowId, workflow, saveToHistory, mutateWorkflow])
 
-  const handleNodeDelete = useCallback(
-    async (nodeIds: string | string[] | null) => {
-      const ids = Array.isArray(nodeIds) ? nodeIds : nodeIds ? [nodeIds] : []
-      if (!ids.length || !workflowId || !workflow) return
+  const handleDelete = useCallback(
+    async (nodeIds: string[], connectionIds: string[] = []) => {
+      if (!workflowId || !workflow || nodeIds.length + connectionIds.length === 0) return
       const previous = workflow
       const results = await Promise.all(
-        ids.map((nodeId) =>
+        nodeIds.map((nodeId) =>
           safeFetch("Could not delete the node", `/api/workflows/${workflowId}/nodes/${nodeId}`, {
             method: "DELETE",
           }),
         ),
       )
-      if (results.every((response) => response.ok)) {
-        saveToHistory(previous)
+      if (connectionIds.length > 0) {
+        const gone = (id: string) => nodeIds.includes(id)
+        const connections = workflow.connections.filter(
+          (c) => !connectionIds.includes(c.id) && !gone(c.sourceId) && !gone(c.targetId),
+        )
+        // Show it now: a second delete before the reload must not bring this connection back.
+        mutate(`/api/workflows/${workflowId}`, { ...workflow, connections }, { revalidate: false })
+        results.push(
+          await safeFetch(
+            "Could not delete the connection",
+            `/api/workflows/${workflowId}`,
+            jsonBody("PATCH", { connections }),
+          ),
+        )
       }
+      if (results.some((response) => response.ok)) saveToHistory(previous)
       mutateWorkflow(workflowId)
     },
     [workflowId, workflow, saveToHistory, mutateWorkflow],
@@ -358,18 +304,15 @@ export function useBuilderGraphMutations(options: {
 
   return {
     isLayoutTransitioning,
-    handleNodeDeleteById,
     handleAssignToFrame,
     handleRemoveFromFrame,
     handleFrameLabelChange,
-    handleNodesChange,
-    handleEdgesChange,
     handleConnect,
     handleNodeDragStop,
     handleAddNode,
     handleAddFrame,
     handleAutoLayout,
-    handleNodeDelete,
+    handleDelete,
     handleSaveVersion,
   }
 }

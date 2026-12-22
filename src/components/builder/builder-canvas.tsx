@@ -162,32 +162,27 @@ function BuilderCanvasInner() {
 
   const {
     isLayoutTransitioning,
-    handleNodeDeleteById,
     handleAssignToFrame,
     handleRemoveFromFrame,
     handleFrameLabelChange,
-    handleNodesChange,
-    handleEdgesChange,
     handleConnect,
     handleNodeDragStop,
     handleAddNode,
     handleAddFrame,
     handleAutoLayout,
-    handleNodeDelete,
+    handleDelete,
     handleSaveVersion,
   } = useBuilderGraphMutations({
     workflowId,
     workflow,
-    edges,
     saveToHistory,
     mutateWorkflow,
     screenToFlowPosition,
-    onNodesChange,
-    onEdgesChange,
   })
 
   const selectedNodeIds = nodes.filter((n) => n.selected).map((n) => n.id)
   const selectedNodeId = selectedNodeIds[0] ?? null
+  const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
   const selectedNode = workflow?.nodes?.find((n) => n.id === selectedNodeId)
 
   const { handleCopy, handlePaste, handleDuplicate, handleDuplicateById, handleCopyById } =
@@ -206,7 +201,7 @@ function BuilderCanvasInner() {
       data: {
         ...n.data,
         isHighlighted: n.id === highlightedNodeId,
-        customOnDelete: () => handleNodeDeleteById(n.id),
+        customOnDelete: () => handleDelete([n.id]),
         ...(n.type === "frame" && {
           customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
         }),
@@ -229,14 +224,17 @@ function BuilderCanvasInner() {
       workflowConnectionsToEdges(workflow.connections, {
         nodes: workflow.nodes,
         runningEdgeIds: highlightedEdgeIds,
-      }),
+      }).map((edge) => ({
+        ...edge,
+        data: { ...edge.data, onDelete: () => handleDelete([], [edge.id]) },
+      })),
     )
   }, [
     workflow,
     highlightedNodeId,
     highlightedEdgeIds,
     isLayoutTransitioning,
-    handleNodeDeleteById,
+    handleDelete,
     handleFrameLabelChange,
     setNodes,
     setEdges,
@@ -341,9 +339,12 @@ function BuilderCanvasInner() {
       } else if ((e.ctrlKey || e.metaKey) && e.key === "a") {
         e.preventDefault()
         handleSelectAll()
-      } else if ((e.key === "Delete" || e.key === "Backspace") && selectedNodeIds.length > 0) {
+      } else if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        selectedNodeIds.length + selectedEdgeIds.length > 0
+      ) {
         e.preventDefault()
-        void handleNodeDelete(selectedNodeIds)
+        void handleDelete(selectedNodeIds, selectedEdgeIds)
       } else if ((e.ctrlKey || e.metaKey) && e.key === "s") {
         e.preventDefault()
         void handleSaveVersion()
@@ -370,13 +371,14 @@ function BuilderCanvasInner() {
     handlePaste,
     handleDuplicate,
     handleSelectAll,
-    handleNodeDelete,
+    handleDelete,
     handleSaveVersion,
     handleZoomIn,
     handleZoomOut,
     handleResetView,
     handleAutoLayout,
     selectedNodeIds,
+    selectedEdgeIds,
   ])
 
   if (isUnauthorized) {
@@ -590,8 +592,8 @@ function BuilderCanvasInner() {
             nodes={nodes}
             edges={edges}
             edgeTypes={edgeTypes}
-            onNodesChange={handleNodesChange}
-            onEdgesChange={handleEdgesChange}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
             onConnect={handleConnect}
             onNodeDragStop={handleNodeDragStop}
             onPaneContextMenu={handlePaneContextMenu}
@@ -669,7 +671,7 @@ function BuilderCanvasInner() {
                     handleCloseMenu()
                   }}
                   onDelete={() => {
-                    void handleNodeDeleteById(menuNodeId)
+                    void handleDelete([menuNodeId])
                     handleCloseMenu()
                   }}
                   onAssignToFrame={(nodeId, frameId) => {
