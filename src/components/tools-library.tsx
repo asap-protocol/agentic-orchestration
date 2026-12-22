@@ -8,9 +8,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ErrorState } from "@/components/ui/error-state"
+import { fetchJson } from "@/lib/fetch-json"
 import type { Tool } from "@/lib/types"
-
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
 
 const categoryIcons: Record<string, ReactNode> = {
   web: <Globe className="h-5 w-5" />,
@@ -27,7 +27,12 @@ const categoryColors: Record<string, string> = {
 }
 
 export function ToolsLibrary() {
-  const { data: tools = [], isLoading: loading } = useSWR<Tool[]>("/api/tools", fetcher)
+  const {
+    data: tools = [],
+    error,
+    isLoading: loading,
+    mutate,
+  } = useSWR<Tool[]>("/api/tools", fetchJson)
   const [search, setSearch] = useState("")
 
   const filteredTools = tools.filter(
@@ -74,6 +79,8 @@ export function ToolsLibrary() {
                   <Skeleton key={i} className="h-[180px] w-full rounded-xl" />
                 ))}
               </div>
+            ) : error ? (
+              <ErrorState title="Could not load the tools" error={error} onRetry={() => mutate()} />
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {filteredTools

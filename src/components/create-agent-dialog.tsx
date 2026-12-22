@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
+import { FieldError } from "@/components/ui/field"
+import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import type { Tool } from "@/lib/types"
 import { toast } from "sonner"
 
@@ -30,8 +32,6 @@ interface CreateAgentDialogProps {
   onOpenChange: (open: boolean) => void
   onCreated: () => void
 }
-
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
 
 const models = [
   { id: "gpt-4o", name: "GPT-4o" },
@@ -48,7 +48,10 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
   const [systemPrompt, setSystemPrompt] = useState("")
   const [selectedTools, setSelectedTools] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
-  const { data: tools = [] } = useSWR<Tool[]>(open ? "/api/tools" : null, fetcher)
+  const { data: tools = [], error: toolsError } = useSWR<Tool[]>(
+    open ? "/api/tools" : null,
+    fetchJson,
+  )
 
   const handleSubmit = async () => {
     if (!name.trim()) {
@@ -58,19 +61,16 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
 
     setLoading(true)
     try {
-      const res = await fetch("/api/agents", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await fetchJson(
+        "/api/agents",
+        jsonBody("POST", {
           name,
           description,
           model,
           systemPrompt: systemPrompt || `You are a helpful AI assistant called ${name}.`,
           tools: selectedTools,
         }),
-      })
-
-      if (!res.ok) throw new Error("Failed to create agent")
+      )
 
       toast.success("Agent created successfully")
       onOpenChange(false)
@@ -81,8 +81,8 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
       setModel("gpt-4o")
       setSystemPrompt("")
       setSelectedTools([])
-    } catch (_error) {
-      toast.error("Failed to create agent")
+    } catch (err) {
+      toast.error("Could not create the agent", { description: (err as Error).message })
     } finally {
       setLoading(false)
     }
@@ -155,6 +155,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
 
           <div className="space-y-3">
             <Label>Tools</Label>
+            {toolsError && <FieldError>Could not load the tools: {toolsError.message}</FieldError>}
             <div className="grid gap-3 sm:grid-cols-2">
               {tools.map((tool) => (
                 <div

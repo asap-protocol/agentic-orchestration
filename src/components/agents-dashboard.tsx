@@ -27,22 +27,33 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
+import { ErrorState } from "@/components/ui/error-state"
+import { fetchJson } from "@/lib/fetch-json"
 import type { Agent } from "@/lib/types"
+import { toast } from "sonner"
 import { CreateAgentDialog } from "@/components/create-agent-dialog"
 import { EditAgentDialog } from "@/components/edit-agent-dialog"
 import { formatDistanceToNow } from "date-fns"
 
 const FLUID_BADGE = "bg-black/5 dark:bg-white/10 backdrop-blur-sm text-xs"
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
 
 export function AgentsDashboard() {
-  const { data: agents = [], isLoading: loading, mutate } = useSWR<Agent[]>("/api/agents", fetcher)
+  const {
+    data: agents = [],
+    error,
+    isLoading: loading,
+    mutate,
+  } = useSWR<Agent[]>("/api/agents", fetchJson)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null)
   const [deletingAgentId, setDeletingAgentId] = useState<string | null>(null)
 
   const handleDelete = async (id: string) => {
-    await fetch(`/api/agents/${id}`, { method: "DELETE" })
+    try {
+      await fetchJson(`/api/agents/${id}`, { method: "DELETE" })
+    } catch (err) {
+      toast.error("Could not delete the agent", { description: (err as Error).message })
+    }
     mutate()
     setDeletingAgentId(null)
   }
@@ -70,6 +81,8 @@ export function AgentsDashboard() {
             <Skeleton key={i} className="h-[200px] w-full rounded-xl" />
           ))}
         </div>
+      ) : error && agents.length === 0 ? (
+        <ErrorState title="Could not load your agents" error={error} onRetry={() => mutate()} />
       ) : agents.length === 0 ? (
         <EmptyState
           icon={Bot}

@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
+import { FieldError } from "@/components/ui/field"
+import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import type { Agent, Tool } from "@/lib/types"
 import { toast } from "sonner"
 
@@ -31,8 +33,6 @@ interface EditAgentDialogProps {
   onOpenChange: (open: boolean) => void
   onUpdated: () => void
 }
-
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
 
 const models = [
   { id: "gpt-4o", name: "GPT-4o" },
@@ -49,7 +49,10 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
   const [systemPrompt, setSystemPrompt] = useState(agent.systemPrompt)
   const [selectedTools, setSelectedTools] = useState<string[]>(agent.tools)
   const [loading, setLoading] = useState(false)
-  const { data: tools = [] } = useSWR<Tool[]>(open ? "/api/tools" : null, fetcher)
+  const { data: tools = [], error: toolsError } = useSWR<Tool[]>(
+    open ? "/api/tools" : null,
+    fetchJson,
+  )
 
   useEffect(() => {
     setName(agent.name)
@@ -67,25 +70,22 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
 
     setLoading(true)
     try {
-      const res = await fetch(`/api/agents/${agent.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await fetchJson(
+        `/api/agents/${agent.id}`,
+        jsonBody("PATCH", {
           name,
           description,
           model,
           systemPrompt,
           tools: selectedTools,
         }),
-      })
-
-      if (!res.ok) throw new Error("Failed to update agent")
+      )
 
       toast.success("Agent updated successfully")
       onOpenChange(false)
       onUpdated()
-    } catch (_error) {
-      toast.error("Failed to update agent")
+    } catch (err) {
+      toast.error("Could not save the agent", { description: (err as Error).message })
     } finally {
       setLoading(false)
     }
@@ -155,6 +155,7 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
 
           <div className="space-y-3">
             <Label>Tools</Label>
+            {toolsError && <FieldError>Could not load the tools: {toolsError.message}</FieldError>}
             <div className="grid gap-3 sm:grid-cols-2">
               {tools.map((tool) => (
                 <div
