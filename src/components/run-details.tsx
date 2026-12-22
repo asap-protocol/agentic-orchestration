@@ -89,7 +89,7 @@ export function RunLogs({ logs, currentNodeId, onSelectNode }: RunLogsProps) {
                 <div className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
                   {log.simulated && <SimulatedTag />}
                   <span>{log.nodeId}</span>
-                  {log.duration && <span>• {log.duration}ms</span>}
+                  {log.duration !== undefined && <span>• {log.duration}ms</span>}
                 </div>
                 {log.data ? <JsonViewer data={log.data} /> : null}
               </div>
