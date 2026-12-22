@@ -2,8 +2,7 @@
 
 import { useState } from "react"
 import useSWR from "swr"
-import { Plus, Bot, MoreHorizontal, Pencil, Trash2, History, Play } from "lucide-react"
-import Link from "next/link"
+import { Plus, Bot, MoreHorizontal, Pencil, Trash2, History } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -133,11 +132,6 @@ export function AgentsDashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1 opacity-100 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100">
-                      <Button variant="ghost" size="icon" asChild title="Run Agent">
-                        <Link href={`/runs?agentId=${agent.id}`}>
-                          <Play className="h-4 w-4" />
-                        </Link>
-                      </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" aria-label="Agent actions">

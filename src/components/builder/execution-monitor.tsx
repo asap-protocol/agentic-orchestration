@@ -1,21 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import {
-  Play,
-  X,
-  ChevronRight,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Pause,
-  Loader2,
-  Copy,
-} from "lucide-react"
+import { Play, X, Clock, Loader2 } from "lucide-react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
-import { durationMs } from "@/lib/execution-duration"
+import { RunLogs, RunStatusBadge, formatRunDuration } from "@/components/run-details"
 import type { WorkflowExecution, ExecutionLog } from "@/lib/workflow-types"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -28,37 +18,6 @@ interface ExecutionMonitorProps {
   prepareRun: () => Promise<boolean>
   onNodeHighlight?: (nodeId: string | null) => void
   onExecutionPath?: (nodeIds: string[]) => void
-}
-
-function JsonViewer({ data }: { data: unknown }) {
-  const [copied, setCopied] = useState(false)
-  const jsonStr = JSON.stringify(data, null, 2)
-  const handleCopy = () => {
-    navigator.clipboard.writeText(jsonStr)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-  return (
-    <div className="group relative mt-2">
-      <Button
-        variant="secondary"
-        size="icon"
-        className="absolute top-2 right-2 h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
-        onClick={(e) => {
-          e.stopPropagation()
-          handleCopy()
-        }}
-        title="Copy JSON"
-      >
-        {copied ? (
-          <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-        ) : (
-          <Copy className="h-3 w-3" />
-        )}
-      </Button>
-      <pre className="bg-muted text-foreground overflow-x-auto rounded p-2 text-xs">{jsonStr}</pre>
-    </div>
-  )
 }
 
 export function ExecutionMonitor({
@@ -118,57 +77,7 @@ export function ExecutionMonitor({
     }
   }
 
-  const getLogIcon = (type: ExecutionLog["type"]) => {
-    switch (type) {
-      case "success":
-        return <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-      case "error":
-        return <XCircle className="h-4 w-4 text-rose-500" />
-      case "info":
-        return <ChevronRight className="text-primary h-4 w-4" />
-      case "tool-call":
-        return <Play className="text-accent-foreground h-4 w-4" />
-      case "tool-result":
-        return <CheckCircle2 className="text-primary h-4 w-4" />
-    }
-  }
-
-  const getStatusBadge = (status: WorkflowExecution["status"]) => {
-    switch (status) {
-      case "running":
-        return (
-          <div className="border-accent-foreground/20 bg-accent text-accent-foreground flex items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            Running
-          </div>
-        )
-      case "completed":
-        return (
-          <div className="border-primary/20 bg-primary/10 text-primary flex items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium">
-            <CheckCircle2 className="h-3 w-3" />
-            Completed
-          </div>
-        )
-      case "failed":
-        return (
-          <div className="border-destructive/20 bg-destructive/10 text-destructive flex items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium">
-            <XCircle className="h-3 w-3" />
-            Failed
-          </div>
-        )
-      case "paused":
-        return (
-          <div className="border-accent-foreground/20 bg-accent text-accent-foreground flex items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium">
-            <Pause className="h-3 w-3" />
-            Paused
-          </div>
-        )
-    }
-  }
-
   if (!isOpen) return null
-
-  const elapsedMs = execution ? durationMs(execution.startedAt, execution.completedAt) : null
 
   return (
     <div className="bg-card/95 border-border absolute inset-y-0 right-0 z-50 flex w-96 flex-col border-l backdrop-blur-md">
@@ -211,6 +120,12 @@ export function ExecutionMonitor({
           )}
         </Button>
         {runError ? <p className="text-destructive text-sm">{runError}</p> : null}
+        <Link
+          href={`/runs?workflowId=${workflowId}`}
+          className="text-muted-foreground hover:text-foreground block text-center text-xs underline underline-offset-4"
+        >
+          See all runs of this workflow
+        </Link>
       </div>
 
       {/* Execution Results */}
@@ -220,12 +135,12 @@ export function ExecutionMonitor({
           <div className="border-border space-y-2 border-b p-4">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-sm">Status</span>
-              {getStatusBadge(execution.status)}
+              <RunStatusBadge status={execution.status} />
             </div>
             <div className="text-muted-foreground flex items-center gap-4 text-xs">
               <div className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                {elapsedMs != null ? `${Math.round(elapsedMs / 1000)}s` : "In progress..."}
+                {formatRunDuration(execution) ?? "In progress..."}
               </div>
               <div>{execution.logs.length} logs</div>
             </div>
@@ -233,29 +148,12 @@ export function ExecutionMonitor({
 
           {/* Logs */}
           <ScrollArea className="flex-1">
-            <div className="space-y-2 p-4">
-              {execution.logs.map((log) => (
-                <div
-                  key={log.id}
-                  className={cn(
-                    "border-border hover:bg-accent/50 cursor-pointer space-y-1 rounded-lg border p-3 transition-colors",
-                    execution.currentNodeId === log.nodeId && "ring-primary ring-2",
-                  )}
-                  onClick={() => onNodeHighlight?.(log.nodeId)}
-                >
-                  <div className="flex items-start gap-2">
-                    {getLogIcon(log.type)}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{log.message}</p>
-                      <div className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
-                        <span>{log.nodeId}</span>
-                        {log.duration && <span>• {log.duration}ms</span>}
-                      </div>
-                      {log.data ? <JsonViewer data={log.data} /> : null}
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className="p-4">
+              <RunLogs
+                logs={execution.logs}
+                currentNodeId={execution.currentNodeId}
+                onSelectNode={onNodeHighlight}
+              />
             </div>
           </ScrollArea>
         </div>

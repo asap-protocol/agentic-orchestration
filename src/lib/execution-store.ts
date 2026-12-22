@@ -8,6 +8,7 @@ const localRuns = () => memoryRows("local")
 
 type ExecutionClient = NonNullable<Awaited<ReturnType<typeof getSupabaseServerClient>>>
 
+const LATEST_RUNS = 100
 const PROGRESS_DB_STATUSES = ["running", "pending"] as const
 
 function toDbExecutionStatus(
@@ -88,16 +89,23 @@ class ExecutionStore {
     return (data || []).map(this.mapRow)
   }
 
-  async getAllExecutions(workspaceId: string): Promise<WorkflowExecution[]> {
+  /** The newest runs first, at most 100: each row carries its whole log. */
+  async getLatestExecutions(workspaceId: string): Promise<WorkflowExecution[]> {
     const supabase = await getSupabaseServerClient()
-    if (!supabase) return localRuns()
+    if (!supabase) return localRuns().slice(0, LATEST_RUNS)
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("workflow_executions")
       .select("*")
       .eq("workspace_id", workspaceId)
       .order("started_at", { ascending: false })
+      .limit(LATEST_RUNS)
 
+    if (error) {
+      throw new Error(
+        `Failed to list workflow_executions workspaceId=${workspaceId}: ${error.message}`,
+      )
+    }
     return (data || []).map(this.mapRow)
   }
 

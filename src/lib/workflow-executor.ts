@@ -52,6 +52,7 @@ export class WorkflowExecutor {
 
         if (!result.success) {
           this.execution.status = "failed"
+          this.execution.completedAt = new Date()
           this.addLog(currentNode.id, "error", result.error || "Node execution failed")
           this.notifyUpdate()
           return this.execution
