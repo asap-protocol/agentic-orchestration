@@ -86,7 +86,6 @@ export const NODE_COLORS: Record<NodeType, string> = {
   frame: "zinc",
 }
 
-/** Hex colors for SVG gradients (edges) */
 /**
  * Steps that do no real work yet: a run writes this message and goes on. When a step gets a real
  * implementation in the executor, remove it from this list.
@@ -98,6 +97,7 @@ export const SIMULATED_STEPS: Partial<Record<NodeType, string>> = {
   "file-search": "No file was searched.",
 }
 
+/** Hex colors for SVG gradients (edges) */
 export const NODE_COLORS_HEX: Record<NodeType, string> = {
   start: "#10b981",
   end: "#f43f5e",
