@@ -11,5 +11,3 @@ export const NODE_TYPES = [
   "file-search",
   "frame",
 ] as const
-
-export type SafeFetch = (url: string, options?: RequestInit) => Promise<Response>

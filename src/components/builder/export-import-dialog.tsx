@@ -5,7 +5,8 @@ import { Download, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "sonner"
+import { safeFetch } from "./safe-fetch"
 import type { Workflow } from "@/lib/workflow-types"
 
 interface ExportImportDialogProps {
@@ -16,10 +17,12 @@ interface ExportImportDialogProps {
 export function ExportImportDialog({ workflowId, onImportSuccess }: ExportImportDialogProps) {
   const [showImport, setShowImport] = useState(false)
   const [importData, setImportData] = useState("")
-  const { toast } = useToast()
 
   const handleExport = async () => {
-    const response = await fetch(`/api/workflows/${workflowId}/export`)
+    const response = await safeFetch(
+      "Could not export the workflow",
+      `/api/workflows/${workflowId}/export`,
+    )
     if (response.ok) {
       const blob = await response.blob()
       const url = window.URL.createObjectURL(blob)
@@ -30,26 +33,22 @@ export function ExportImportDialog({ workflowId, onImportSuccess }: ExportImport
         "workflow.json"
       a.click()
       window.URL.revokeObjectURL(url)
-      toast({ title: "Workflow exported successfully" })
-    } else {
-      toast({ title: "Failed to export workflow", variant: "destructive" })
+      toast.success("Workflow exported")
     }
   }
 
   const handleImport = async () => {
-    const response = await fetch("/api/workflows/import", {
+    const response = await safeFetch("Could not import the workflow", "/api/workflows/import", {
       method: "POST",
       body: importData,
     })
 
     if (response.ok) {
       const newWorkflow = await response.json()
-      toast({ title: "Workflow imported successfully" })
+      toast.success("Workflow imported")
       setShowImport(false)
       setImportData("")
       onImportSuccess(newWorkflow)
-    } else {
-      toast({ title: "Failed to import workflow", variant: "destructive" })
     }
   }
 

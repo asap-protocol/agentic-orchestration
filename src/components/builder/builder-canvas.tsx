@@ -41,12 +41,12 @@ import { ExportImportDialog } from "./export-import-dialog"
 import { BuilderCommandPalette } from "./builder-command-palette"
 import { NodeContextMenu, PaneContextMenu } from "./builder-context-menu"
 import { GlassContainer } from "@/components/ui/glass-container"
-import { useToast } from "@/hooks/use-toast"
 import {
   workflowNodesToReactFlow,
   workflowConnectionsToEdges,
 } from "@/lib/builder/workflow-to-reactflow"
 import { edgeTypes } from "./edges"
+import { safeFetch } from "./safe-fetch"
 import type { WorkflowNodeData, WorkflowNodeProps } from "./canvas-node"
 import type { FrameNodeData } from "./frame-node"
 import { GRID_SIZE, NODE_TYPES } from "./builder-constants"
@@ -63,26 +63,8 @@ const fetcher = async (url: string) => {
 }
 
 function BuilderCanvasInner() {
-  const { toast } = useToast()
   const { screenToFlowPosition, zoomIn, zoomOut, fitView } = useReactFlow()
   const viewport = useViewport()
-
-  const safeFetch = useCallback(
-    async (url: string, options?: RequestInit) => {
-      const res = await fetch(url, options)
-      if (!res.ok) {
-        let msg = "Operation failed"
-        try {
-          msg = (await res.clone().json()).error || msg
-        } catch {
-          /* ignore JSON parsing errors */
-        }
-        toast({ title: "Database Error", description: msg, variant: "destructive" })
-      }
-      return res
-    },
-    [toast],
-  )
 
   const [workflowId, setWorkflowId] = useState<string | null>(null)
   const [creationFailed, setCreationFailed] = useState(false)
@@ -107,7 +89,7 @@ function BuilderCanvasInner() {
     if (isLoadingWorkflows || isUnauthorized) return
     if (workflows && Array.isArray(workflows)) {
       if (workflows.length === 0 && !workflowId && !creationFailed) {
-        safeFetch("/api/workflows", {
+        safeFetch("Could not create a workflow", "/api/workflows", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -134,7 +116,7 @@ function BuilderCanvasInner() {
         setWorkflowId(workflows[0].id)
       }
     }
-  }, [workflows, isLoadingWorkflows, isUnauthorized, workflowId, creationFailed, safeFetch])
+  }, [workflows, isLoadingWorkflows, isUnauthorized, workflowId, creationFailed])
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const { data: workflow, isLoading } = useSWR<Workflow | null>(
@@ -155,7 +137,7 @@ function BuilderCanvasInner() {
     handleUndo,
     handleRedo,
     handleRestoreVersion,
-  } = useBuilderHistory({ workflowId, workflow, safeFetch, toast })
+  } = useBuilderHistory({ workflowId, workflow })
 
   const {
     showExecutionMonitor,
@@ -199,8 +181,6 @@ function BuilderCanvasInner() {
     edges,
     saveToHistory,
     mutateWorkflow,
-    safeFetch,
-    toast,
     screenToFlowPosition,
     onNodesChange,
     onEdgesChange,
@@ -217,8 +197,6 @@ function BuilderCanvasInner() {
       workflow,
       saveToHistory,
       mutateWorkflow,
-      safeFetch,
-      toast,
     })
 
   useEffect(() => {

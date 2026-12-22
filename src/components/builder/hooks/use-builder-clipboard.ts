@@ -1,14 +1,9 @@
 "use client"
 
+import { toast } from "sonner"
 import { useCallback, useRef } from "react"
 import type { Connection, Workflow, WorkflowNode } from "@/lib/workflow-types"
-import type { SafeFetch } from "../builder-constants"
-
-type ToastFn = (props: {
-  title: string
-  description?: string
-  variant?: "default" | "destructive"
-}) => void
+import { safeFetch } from "../safe-fetch"
 
 type ClipboardPayload = {
   nodes: WorkflowNode[]
@@ -23,17 +18,14 @@ export function useBuilderClipboard(options: {
   workflow: Workflow | null | undefined
   saveToHistory: SaveToHistory
   mutateWorkflow: (id: string) => void
-  safeFetch: SafeFetch
-  toast: ToastFn
 }) {
-  const { workflowId, selectedNodeIds, workflow, saveToHistory, mutateWorkflow, safeFetch, toast } =
-    options
+  const { workflowId, selectedNodeIds, workflow, saveToHistory, mutateWorkflow } = options
   const clipboardRef = useRef<ClipboardPayload | null>(null)
 
   const copyNodeIds = useCallback(
     async (nodeIds: string[]) => {
       if (!nodeIds.length || !workflowId) return false
-      const response = await safeFetch(`/api/workflows/${workflowId}/copy`, {
+      const response = await safeFetch("Could not copy", `/api/workflows/${workflowId}/copy`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nodeIds }),
@@ -43,31 +35,30 @@ export function useBuilderClipboard(options: {
       clipboardRef.current = { nodes: result.nodes ?? [], connections: result.connections ?? [] }
       return true
     },
-    [workflowId, safeFetch],
+    [workflowId],
   )
 
   const handleCopy = useCallback(async () => {
     if (!selectedNodeIds.length) return
     const ok = await copyNodeIds(selectedNodeIds)
     if (ok) {
-      toast({
-        title:
-          selectedNodeIds.length === 1
-            ? "Node copied to clipboard"
-            : `${selectedNodeIds.length} nodes copied to clipboard`,
-      })
+      toast.success(
+        selectedNodeIds.length === 1
+          ? "Node copied to clipboard"
+          : `${selectedNodeIds.length} nodes copied to clipboard`,
+      )
     }
-  }, [selectedNodeIds, copyNodeIds, toast])
+  }, [selectedNodeIds, copyNodeIds])
 
   const handlePaste = useCallback(async () => {
     if (!workflowId || !workflow) return
     const clipboard = clipboardRef.current
     if (!clipboard?.nodes?.length) {
-      toast({ title: "Nothing to paste", variant: "destructive" })
+      toast.error("Nothing to paste")
       return
     }
     const previous = workflow
-    const response = await safeFetch(`/api/workflows/${workflowId}/paste`, {
+    const response = await safeFetch("Could not paste", `/api/workflows/${workflowId}/paste`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ nodes: clipboard.nodes, connections: clipboard.connections }),
@@ -76,11 +67,9 @@ export function useBuilderClipboard(options: {
       const result = await response.json()
       saveToHistory(previous)
       mutateWorkflow(workflowId)
-      toast({ title: `Pasted ${result.nodeIds?.length ?? 0} node(s)` })
-    } else {
-      toast({ title: "Nothing to paste", variant: "destructive" })
+      toast.success(`Pasted ${result.nodeIds?.length ?? 0} node(s)`)
     }
-  }, [workflowId, workflow, saveToHistory, mutateWorkflow, toast, safeFetch])
+  }, [workflowId, workflow, saveToHistory, mutateWorkflow])
 
   const duplicateNodeIds = useCallback(
     async (nodeIds: string[], successTitle: string) => {
@@ -88,21 +77,25 @@ export function useBuilderClipboard(options: {
       const previous = workflow
       const copied = await copyNodeIds(nodeIds)
       if (!copied || !clipboardRef.current) return
-      const pasteRes = await safeFetch(`/api/workflows/${workflowId}/paste`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nodes: clipboardRef.current.nodes,
-          connections: clipboardRef.current.connections,
-        }),
-      })
+      const pasteRes = await safeFetch(
+        "Could not duplicate",
+        `/api/workflows/${workflowId}/paste`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nodes: clipboardRef.current.nodes,
+            connections: clipboardRef.current.connections,
+          }),
+        },
+      )
       if (pasteRes.ok) {
         saveToHistory(previous)
         mutateWorkflow(workflowId)
-        toast({ title: successTitle })
+        toast.success(successTitle)
       }
     },
-    [workflowId, workflow, copyNodeIds, saveToHistory, mutateWorkflow, toast, safeFetch],
+    [workflowId, workflow, copyNodeIds, saveToHistory, mutateWorkflow],
   )
 
   const handleDuplicate = useCallback(async () => {
@@ -125,10 +118,10 @@ export function useBuilderClipboard(options: {
     async (nodeId: string) => {
       const ok = await copyNodeIds([nodeId])
       if (ok) {
-        toast({ title: "Node copied to clipboard" })
+        toast.success("Node copied to clipboard")
       }
     },
-    [copyNodeIds, toast],
+    [copyNodeIds],
   )
 
   return {

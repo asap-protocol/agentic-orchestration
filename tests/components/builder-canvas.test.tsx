@@ -53,10 +53,6 @@ vi.mock("swr", () => ({
   mutate: vi.fn(),
 }))
 
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}))
-
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>

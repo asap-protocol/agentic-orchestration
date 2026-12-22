@@ -87,7 +87,7 @@ export default async function RootLayout({
               <Sidebar />
               <main className="flex-1 overflow-auto pt-14 lg:pt-0">{children}</main>
             </div>
-            <Toaster position="top-right" richColors />
+            <Toaster position="bottom-right" richColors />
             <Analytics />
             <SpeedInsights />
           </AuthProvider>

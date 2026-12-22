@@ -1,5 +1,6 @@
 "use client"
 
+import { toast } from "sonner"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type {
   Connection as ReactFlowConnection,
@@ -12,13 +13,8 @@ import type {
 import type { NodeType, Position, Workflow } from "@/lib/workflow-types"
 import { reactFlowEdgesToConnections } from "@/lib/builder/workflow-to-reactflow"
 import type { WorkflowNodeData } from "../canvas-node"
-import { GRID_SIZE, type SafeFetch } from "../builder-constants"
-
-type ToastFn = (props: {
-  title: string
-  description?: string
-  variant?: "default" | "destructive"
-}) => void
+import { GRID_SIZE } from "../builder-constants"
+import { safeFetch } from "../safe-fetch"
 
 type SaveToHistory = (snapshot?: Workflow) => void
 
@@ -28,8 +24,6 @@ export function useBuilderGraphMutations(options: {
   edges: Edge[]
   saveToHistory: SaveToHistory
   mutateWorkflow: (id: string) => void
-  safeFetch: SafeFetch
-  toast: ToastFn
   screenToFlowPosition: (position: XYPosition) => XYPosition
   onNodesChange: (changes: NodeChange<Node<WorkflowNodeData, NodeType>>[]) => void
   onEdgesChange: (changes: EdgeChange[]) => void
@@ -40,8 +34,6 @@ export function useBuilderGraphMutations(options: {
     edges,
     saveToHistory,
     mutateWorkflow,
-    safeFetch,
-    toast,
     screenToFlowPosition,
     onNodesChange,
     onEdgesChange,
@@ -63,55 +55,67 @@ export function useBuilderGraphMutations(options: {
     async (nodeId: string) => {
       if (!workflowId || !workflow) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, {
-        method: "DELETE",
-      })
+      const response = await safeFetch(
+        "Could not delete the node",
+        `/api/workflows/${workflowId}/nodes/${nodeId}`,
+        {
+          method: "DELETE",
+        },
+      )
       if (response.ok) {
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleAssignToFrame = useCallback(
     async (nodeId: string, frameId: string) => {
       if (!workflowId || !workflow) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ parentId: frameId }),
-      })
+      const response = await safeFetch(
+        "Could not add the node to the frame",
+        `/api/workflows/${workflowId}/nodes/${nodeId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ parentId: frameId }),
+        },
+      )
       if (!response.ok) {
         mutateWorkflow(workflowId)
         return
       }
       saveToHistory(previous)
       mutateWorkflow(workflowId)
-      toast({ title: "Node added to frame" })
+      toast.success("Node added to frame")
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, toast, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleRemoveFromFrame = useCallback(
     async (nodeId: string) => {
       if (!workflowId || !workflow) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ parentId: null }),
-      })
+      const response = await safeFetch(
+        "Could not remove the node from the frame",
+        `/api/workflows/${workflowId}/nodes/${nodeId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ parentId: null }),
+        },
+      )
       if (!response.ok) {
         mutateWorkflow(workflowId)
         return
       }
       saveToHistory(previous)
       mutateWorkflow(workflowId)
-      toast({ title: "Node removed from frame" })
+      toast.success("Node removed from frame")
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, toast, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleFrameLabelChange = useCallback(
@@ -120,17 +124,21 @@ export function useBuilderGraphMutations(options: {
       const node = workflow.nodes.find((n) => n.id === nodeId)
       if (!node) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: { ...node.data, label: newLabel } }),
-      })
+      const response = await safeFetch(
+        "Could not rename the frame",
+        `/api/workflows/${workflowId}/nodes/${nodeId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: { ...node.data, label: newLabel } }),
+        },
+      )
       if (response.ok) {
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleNodesChange = useCallback(
@@ -147,7 +155,7 @@ export function useBuilderGraphMutations(options: {
       if (removeChanges.length > 0 && workflowId && workflow) {
         const previous = workflow
         const updatedEdges = edges.filter((e) => !removeChanges.some((r) => r.id === e.id))
-        void safeFetch(`/api/workflows/${workflowId}`, {
+        void safeFetch("Could not delete the connection", `/api/workflows/${workflowId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ connections: reactFlowEdgesToConnections(updatedEdges) }),
@@ -159,29 +167,33 @@ export function useBuilderGraphMutations(options: {
         })
       }
     },
-    [onEdgesChange, edges, workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [onEdgesChange, edges, workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleConnect = useCallback(
     async (connection: ReactFlowConnection) => {
       if (!workflowId || !workflow || !connection.source || !connection.target) return
       const previous = workflow
-      const response = await safeFetch(`/api/workflows/${workflowId}/connections`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sourceId: connection.source,
-          targetId: connection.target,
-          sourceHandle: connection.sourceHandle ?? undefined,
-          targetHandle: connection.targetHandle ?? undefined,
-        }),
-      })
+      const response = await safeFetch(
+        "Could not connect the nodes",
+        `/api/workflows/${workflowId}/connections`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sourceId: connection.source,
+            targetId: connection.target,
+            sourceHandle: connection.sourceHandle ?? undefined,
+            targetHandle: connection.targetHandle ?? undefined,
+          }),
+        },
+      )
       if (response.ok) {
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleNodeDragStop = useCallback(
@@ -192,17 +204,21 @@ export function useBuilderGraphMutations(options: {
         x: Math.round(node.position.x / GRID_SIZE) * GRID_SIZE,
         y: Math.round(node.position.y / GRID_SIZE) * GRID_SIZE,
       }
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes/${node.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ position: snappedPosition }),
-      })
+      const response = await safeFetch(
+        "Could not move the node",
+        `/api/workflows/${workflowId}/nodes/${node.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ position: snappedPosition }),
+        },
+      )
       if (response.ok) {
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleAddNode = useCallback(
@@ -257,17 +273,21 @@ export function useBuilderGraphMutations(options: {
         nodePayload.style = { width: 400, height: 300 }
       }
 
-      const response = await safeFetch(`/api/workflows/${workflowId}/nodes`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(nodePayload),
-      })
+      const response = await safeFetch(
+        "Could not add the node",
+        `/api/workflows/${workflowId}/nodes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nodePayload),
+        },
+      )
       if (response.ok) {
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition],
   )
 
   const handleAddFrame = useCallback(() => {
@@ -282,20 +302,23 @@ export function useBuilderGraphMutations(options: {
     }
     const previous = workflow
     setIsLayoutTransitioning(true)
-    const response = await safeFetch(`/api/workflows/${workflowId}/auto-layout`, { method: "POST" })
+    const response = await safeFetch(
+      "Could not arrange the nodes",
+      `/api/workflows/${workflowId}/auto-layout`,
+      { method: "POST" },
+    )
     if (response.ok) {
       saveToHistory(previous)
       mutateWorkflow(workflowId)
-      toast({ title: "Layout applied successfully" })
+      toast.success("Nodes arranged")
       layoutTransitionTimeoutRef.current = setTimeout(() => {
         layoutTransitionTimeoutRef.current = null
         setIsLayoutTransitioning(false)
       }, 450)
     } else {
       setIsLayoutTransitioning(false)
-      toast({ title: "Failed to apply layout", variant: "destructive" })
     }
-  }, [workflowId, workflow, saveToHistory, mutateWorkflow, toast, safeFetch])
+  }, [workflowId, workflow, saveToHistory, mutateWorkflow])
 
   const handleNodeDelete = useCallback(
     async (nodeIds: string | string[] | null) => {
@@ -304,7 +327,9 @@ export function useBuilderGraphMutations(options: {
       const previous = workflow
       const results = await Promise.all(
         ids.map((nodeId) =>
-          safeFetch(`/api/workflows/${workflowId}/nodes/${nodeId}`, { method: "DELETE" }),
+          safeFetch("Could not delete the node", `/api/workflows/${workflowId}/nodes/${nodeId}`, {
+            method: "DELETE",
+          }),
         ),
       )
       if (results.every((response) => response.ok)) {
@@ -312,20 +337,24 @@ export function useBuilderGraphMutations(options: {
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, safeFetch],
+    [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
   const handleSaveVersion = useCallback(async () => {
     if (!workflowId) return
-    const response = await safeFetch(`/api/workflows/${workflowId}/versions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description: "Manual save" }),
-    })
+    const response = await safeFetch(
+      "Could not save the version",
+      `/api/workflows/${workflowId}/versions`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: "Manual save" }),
+      },
+    )
     if (response.ok) {
-      toast({ title: "Version saved" })
+      toast.success("Version saved")
     }
-  }, [workflowId, safeFetch, toast])
+  }, [workflowId])
 
   return {
     isLayoutTransitioning,
