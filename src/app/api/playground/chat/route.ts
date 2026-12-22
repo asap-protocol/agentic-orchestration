@@ -1,6 +1,7 @@
 import { streamText, tool, convertToModelMessages, type UIMessage } from "ai"
 import { z } from "zod"
 import { withWorkspace } from "@/lib/api/with-workspace"
+import { toGatewayModel } from "@/lib/models"
 import { getAgent } from "@/lib/db/agents"
 
 export const maxDuration = 60
@@ -182,15 +183,8 @@ export async function POST(req: Request) {
     }
   })
 
-  let modelString = agent.model
-  if (agent.model.startsWith("gpt")) {
-    modelString = `openai/${agent.model}`
-  } else if (agent.model.startsWith("claude")) {
-    modelString = `anthropic/${agent.model}`
-  }
-
   const result = streamText({
-    model: modelString,
+    model: toGatewayModel(agent.model),
     system: agent.systemPrompt,
     messages: await convertToModelMessages(messages),
     tools: agentTools,

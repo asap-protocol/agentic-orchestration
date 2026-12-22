@@ -6,6 +6,7 @@ import {
   type ExecutionLog,
   type NodeExecutionResult,
 } from "./workflow-types"
+import { toGatewayModel } from "./models"
 import { generateText, type ModelMessage } from "ai"
 
 export class WorkflowExecutor {
@@ -152,7 +153,7 @@ export class WorkflowExecutor {
       message: `Executing agent: ${node.data.label}`,
     })
 
-    const model = node.data.model || "openai/gpt-4o"
+    const model = toGatewayModel(node.data.model)
     const systemPrompt = node.data.systemPrompt || "You are a helpful assistant."
 
     try {

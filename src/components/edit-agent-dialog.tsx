@@ -14,16 +14,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { ModelSelect } from "@/components/model-select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { FieldError } from "@/components/ui/field"
 import { fetchJson, jsonBody } from "@/lib/fetch-json"
+import { toGatewayModel } from "@/lib/models"
 import type { Agent, Tool } from "@/lib/types"
 import { toast } from "sonner"
 
@@ -33,14 +28,6 @@ interface EditAgentDialogProps {
   onOpenChange: (open: boolean) => void
   onUpdated: () => void
 }
-
-const models = [
-  { id: "gpt-4o", name: "GPT-4o" },
-  { id: "gpt-4o-mini", name: "GPT-4o Mini" },
-  { id: "gpt-4-turbo", name: "GPT-4 Turbo" },
-  { id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4" },
-  { id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku" },
-]
 
 export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAgentDialogProps) {
   const [name, setName] = useState(agent.name)
@@ -75,7 +62,7 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
         jsonBody("PATCH", {
           name,
           description,
-          model,
+          model: toGatewayModel(model),
           systemPrompt,
           tools: selectedTools,
         }),
@@ -128,18 +115,7 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
 
           <div className="space-y-2">
             <Label htmlFor="edit-model">Model</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {models.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ModelSelect id="edit-model" value={model} onChange={setModel} />
           </div>
 
           <div className="space-y-2">

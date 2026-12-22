@@ -14,16 +14,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { ModelSelect } from "@/components/model-select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { FieldError } from "@/components/ui/field"
 import { fetchJson, jsonBody } from "@/lib/fetch-json"
+import { DEFAULT_MODEL } from "@/lib/models"
 import type { Tool } from "@/lib/types"
 import { toast } from "sonner"
 
@@ -33,18 +28,10 @@ interface CreateAgentDialogProps {
   onCreated: () => void
 }
 
-const models = [
-  { id: "gpt-4o", name: "GPT-4o" },
-  { id: "gpt-4o-mini", name: "GPT-4o Mini" },
-  { id: "gpt-4-turbo", name: "GPT-4 Turbo" },
-  { id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4" },
-  { id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku" },
-]
-
 export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgentDialogProps) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
-  const [model, setModel] = useState("gpt-4o")
+  const [model, setModel] = useState(DEFAULT_MODEL)
   const [systemPrompt, setSystemPrompt] = useState("")
   const [selectedTools, setSelectedTools] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
@@ -78,7 +65,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
 
       setName("")
       setDescription("")
-      setModel("gpt-4o")
+      setModel(DEFAULT_MODEL)
       setSystemPrompt("")
       setSelectedTools([])
     } catch (err) {
@@ -128,18 +115,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
 
           <div className="space-y-2">
             <Label htmlFor="model">Model</Label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {models.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ModelSelect id="model" value={model} onChange={setModel} />
           </div>
 
           <div className="space-y-2">

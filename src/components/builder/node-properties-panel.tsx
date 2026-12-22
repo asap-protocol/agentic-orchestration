@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Settings2,
 } from "lucide-react"
+import { ModelSelect } from "@/components/model-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -49,13 +50,6 @@ const NODE_ICONS: Record<NodeType, LucideIcon> = {
   "file-search": FileSearch,
   frame: Frame,
 }
-
-const MODELS = [
-  { value: "gpt-4o", label: "GPT-4o" },
-  { value: "gpt-4o-mini", label: "GPT-4o Mini" },
-  { value: "claude-sonnet-4-20250514", label: "Claude Sonnet 4" },
-  { value: "claude-3-5-haiku-20241022", label: "Claude 3.5 Haiku" },
-]
 
 const GUARDRAIL_TYPES = [
   { value: "jailbreak", label: "Jailbreak Detection" },
@@ -156,37 +150,18 @@ export function NodePropertiesPanel({
                     <div className="space-y-2">
                       <Label
                         htmlFor="model"
-                        id="model-label"
                         className="text-muted-foreground/80 text-xs font-semibold tracking-wider uppercase"
                       >
                         Model
                       </Label>
-                      <Select
-                        value={formData.model || "gpt-4o"}
-                        onValueChange={(value) => {
-                          onChange({ ...formData, model: value })
+                      <ModelSelect
+                        id="model"
+                        value={formData.model}
+                        onChange={(model) => {
+                          onChange({ ...formData, model })
                           onCommit()
                         }}
-                      >
-                        <SelectTrigger
-                          id="model"
-                          aria-labelledby="model-label"
-                          className="border-border/80 bg-background/70 rounded-xl text-sm"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="border-border/80 bg-popover rounded-xl">
-                          {MODELS.map((model) => (
-                            <SelectItem
-                              key={model.value}
-                              value={model.value}
-                              className="cursor-pointer rounded-lg"
-                            >
-                              {model.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      />
                     </div>
 
                     <div className="space-y-2">

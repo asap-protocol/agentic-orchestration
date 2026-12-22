@@ -1,5 +1,6 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import type { AgentInput } from "@/lib/agent-schema"
+import { DEFAULT_MODEL } from "@/lib/models"
 import type { Agent } from "@/lib/types"
 import { createMemoryRows } from "./memory-rows"
 
@@ -41,7 +42,7 @@ const sampleAgents = (): Agent[] => [
     id: "research-agent",
     name: "Research Assistant",
     description: "An agent that helps with web research and data gathering",
-    model: "gpt-4o",
+    model: DEFAULT_MODEL,
     systemPrompt:
       "You are a helpful research assistant. Use the available tools to find and analyze information for the user.",
     tools: ["web-search", "file-search"],
@@ -52,7 +53,7 @@ const sampleAgents = (): Agent[] => [
     id: "code-agent",
     name: "Code Helper",
     description: "An agent for coding assistance and code execution",
-    model: "gpt-4o",
+    model: DEFAULT_MODEL,
     systemPrompt: "You are a coding assistant. Help users write, debug, and execute code.",
     tools: ["code-interpreter", "calculate"],
     createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),

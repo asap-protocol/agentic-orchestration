@@ -28,6 +28,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { ErrorState } from "@/components/ui/error-state"
 import { fetchJson } from "@/lib/fetch-json"
+import { modelName } from "@/lib/models"
 import type { Agent } from "@/lib/types"
 import { toast } from "sonner"
 import { CreateAgentDialog } from "@/components/create-agent-dialog"
@@ -128,7 +129,9 @@ export function AgentsDashboard() {
                       </div>
                       <div>
                         <CardTitle className="text-lg">{agent.name}</CardTitle>
-                        <p className="text-muted-foreground mt-0.5 text-xs">{agent.model}</p>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                          {modelName(agent.model)}
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 opacity-100 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100">
