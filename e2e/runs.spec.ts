@@ -36,3 +36,27 @@ test("a workspace without runs of a workflow does not show invented ones", async
   await expect(page.getByText("No runs found")).toBeVisible()
   await expect(page.getByText("Research Assistant")).toHaveCount(0)
 })
+
+test("a run says which steps are simulated", async ({ page }) => {
+  await openNewWorkflow(page, {
+    nodes: (["start", "guardrail", "end"] as const).map((type, i) => ({
+      id: type,
+      type,
+      position: { x: i * 400, y: 0 },
+      data: { label: type },
+    })),
+    connections: [
+      { id: "c1", sourceId: "start", targetId: "guardrail" },
+      { id: "c2", sourceId: "guardrail", targetId: "end" },
+    ],
+  })
+  const tagOn = (id: string) =>
+    page.locator(`.react-flow__node[data-id="${id}"]`).getByText("Simulated")
+  await expect(tagOn("guardrail")).toBeVisible()
+  await expect(tagOn("end")).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Run", exact: true }).click()
+  await page.getByPlaceholder("Enter your message...").fill("Hello there")
+  await page.getByRole("button", { name: "Run Workflow" }).click()
+  await expect(page.getByText("This run has simulated steps.")).toBeVisible()
+})

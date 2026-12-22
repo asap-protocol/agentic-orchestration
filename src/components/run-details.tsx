@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { CheckCircle2, ChevronRight, Copy, Loader2, Pause, Play, XCircle } from "lucide-react"
+import { SimulatedTag } from "@/components/simulated-tag"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { durationMs } from "@/lib/execution-duration"
@@ -64,6 +65,11 @@ interface RunLogsProps {
 export function RunLogs({ logs, currentNodeId, onSelectNode }: RunLogsProps) {
   return (
     <div className="space-y-2">
+      {logs.some((log) => log.simulated) && (
+        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+          This run has simulated steps. They did no real work, so do not trust their result.
+        </p>
+      )}
       {logs.map((log) => {
         const { icon: Icon, className } = LOG_ICONS[log.type]
         return (
@@ -81,6 +87,7 @@ export function RunLogs({ logs, currentNodeId, onSelectNode }: RunLogsProps) {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{log.message}</p>
                 <div className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
+                  {log.simulated && <SimulatedTag />}
                   <span>{log.nodeId}</span>
                   {log.duration && <span>• {log.duration}ms</span>}
                 </div>

@@ -1,9 +1,10 @@
-import type {
-  Workflow,
-  WorkflowNode,
-  WorkflowExecution,
-  ExecutionLog,
-  NodeExecutionResult,
+import {
+  SIMULATED_STEPS,
+  type Workflow,
+  type WorkflowNode,
+  type WorkflowExecution,
+  type ExecutionLog,
+  type NodeExecutionResult,
 } from "./workflow-types"
 import { generateText, type ModelMessage } from "ai"
 
@@ -92,20 +93,25 @@ export class WorkflowExecutor {
     const startTime = Date.now()
     const logs: ExecutionLog[] = []
 
+    const simulatedMessage = SIMULATED_STEPS[node.type]
+    if (simulatedMessage) {
+      logs.push({
+        id: crypto.randomUUID(),
+        nodeId: node.id,
+        timestamp: new Date(),
+        type: "info",
+        message: `${node.data.label}: ${simulatedMessage}`,
+        simulated: true,
+      })
+      return { success: true, logs }
+    }
+
     try {
       switch (node.type) {
         case "agent":
           return await this.executeAgentNode(node, logs, startTime)
-        case "guardrail":
-          return await this.executeGuardrailNode(node, logs, startTime)
         case "condition":
           return await this.executeConditionNode(node, logs, startTime)
-        case "user-approval":
-          return await this.executeUserApprovalNode(node, logs, startTime)
-        case "mcp":
-          return await this.executeMCPNode(node, logs, startTime)
-        case "file-search":
-          return await this.executeFileSearchNode(node, logs, startTime)
         default:
           logs.push({
             id: crypto.randomUUID(),
@@ -189,33 +195,6 @@ export class WorkflowExecutor {
     }
   }
 
-  private async executeGuardrailNode(
-    node: WorkflowNode,
-    logs: ExecutionLog[],
-    startTime: number,
-  ): Promise<NodeExecutionResult> {
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: "info",
-      message: `Checking guardrail: ${node.data.guardrailType}`,
-    })
-
-    const passed = true
-
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: passed ? "success" : "error",
-      message: passed ? "Guardrail check passed" : "Guardrail check failed",
-      duration: Date.now() - startTime,
-    })
-
-    return { success: passed, logs }
-  }
-
   private async executeConditionNode(
     node: WorkflowNode,
     logs: ExecutionLog[],
@@ -261,86 +240,6 @@ export class WorkflowExecutor {
     })
 
     return { success: true, logs, nextNodeId: nextConnection?.targetId }
-  }
-
-  private async executeUserApprovalNode(
-    node: WorkflowNode,
-    logs: ExecutionLog[],
-    startTime: number,
-  ): Promise<NodeExecutionResult> {
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: "info",
-      message: "Pausing for user approval",
-    })
-
-    this.execution.status = "paused"
-    this.notifyUpdate()
-
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: "success",
-      message: "User approval received (simulated)",
-      duration: Date.now() - startTime,
-    })
-
-    this.execution.status = "running"
-    return { success: true, logs }
-  }
-
-  private async executeMCPNode(
-    node: WorkflowNode,
-    logs: ExecutionLog[],
-    startTime: number,
-  ): Promise<NodeExecutionResult> {
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: "info",
-      message: `Calling MCP server: ${node.data.mcpServer}`,
-    })
-
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: "success",
-      message: "MCP server call completed (simulated)",
-      duration: Date.now() - startTime,
-    })
-
-    return { success: true, logs }
-  }
-
-  private async executeFileSearchNode(
-    node: WorkflowNode,
-    logs: ExecutionLog[],
-    startTime: number,
-  ): Promise<NodeExecutionResult> {
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: "info",
-      message: "Searching files",
-    })
-
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: "success",
-      message: "File search completed (simulated)",
-      data: { filesFound: 5 },
-      duration: Date.now() - startTime,
-    })
-
-    return { success: true, logs }
   }
 
   private getNextNode(currentNodeId: string): WorkflowNode | undefined {

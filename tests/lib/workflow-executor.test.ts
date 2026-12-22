@@ -33,4 +33,13 @@ describe("WorkflowExecutor", () => {
     expect(run.status).toBe("failed")
     expect(run.completedAt).toBeInstanceOf(Date)
   })
+
+  it("marks the steps that did no real work", async () => {
+    const steps: NodeType[] = ["guardrail", "user-approval", "mcp", "file-search"]
+    const run = await new WorkflowExecutor(workflowOf(...steps), "hi").execute()
+
+    expect(run.status).toBe("completed")
+    expect(run.logs.filter((log) => log.simulated).map((log) => log.nodeId)).toEqual(steps)
+    expect(run.logs.some((log) => log.data)).toBe(false)
+  })
 })

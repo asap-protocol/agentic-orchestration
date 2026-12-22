@@ -87,6 +87,17 @@ export const NODE_COLORS: Record<NodeType, string> = {
 }
 
 /** Hex colors for SVG gradients (edges) */
+/**
+ * Steps that do no real work yet: a run writes this message and goes on. When a step gets a real
+ * implementation in the executor, remove it from this list.
+ */
+export const SIMULATED_STEPS: Partial<Record<NodeType, string>> = {
+  guardrail: "Not checked. The message went on as it is.",
+  "user-approval": "Nobody was asked. The step approved itself.",
+  mcp: "The MCP server was not called.",
+  "file-search": "No file was searched.",
+}
+
 export const NODE_COLORS_HEX: Record<NodeType, string> = {
   start: "#10b981",
   end: "#f43f5e",
@@ -140,6 +151,8 @@ export interface ExecutionLog {
   message: string
   data?: unknown
   duration?: number
+  /** The step did no real work. */
+  simulated?: boolean
 }
 
 export interface NodeExecutionResult {
