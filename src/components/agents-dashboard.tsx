@@ -3,11 +3,11 @@
 import { useState } from "react"
 import useSWR from "swr"
 import { Plus, Bot, MoreHorizontal, Pencil, Trash2, History } from "lucide-react"
+import { PageFrame } from "@/components/page-frame"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/ui/empty-state"
-import { AnimatedText } from "@/components/ui/animated-text"
 import { BentoGrid, BentoCard } from "@/components/ui/bento-grid"
 import {
   AlertDialog,
@@ -59,22 +59,16 @@ export function AgentsDashboard() {
   }
 
   return (
-    <div className="p-8">
-      <div className="mb-8 flex items-center justify-between">
-        <div>
-          <AnimatedText
-            text="Agents"
-            as="h1"
-            className="text-3xl leading-snug font-bold tracking-tight"
-          />
-          <p className="text-muted-foreground mt-1">Create and manage your AI agents</p>
-        </div>
+    <PageFrame
+      title="Agents"
+      description="Create and manage your AI agents"
+      actions={
         <Button onClick={() => setCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus />
           New Agent
         </Button>
-      </div>
-
+      }
+    >
       {loading ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -93,7 +87,7 @@ export function AgentsDashboard() {
         />
       ) : (
         <>
-          <BentoGrid className="mb-8">
+          <BentoGrid>
             <BentoCard
               icon={Bot}
               title="Total Agents"
@@ -125,7 +119,7 @@ export function AgentsDashboard() {
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="border-primary/20 bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg border">
-                        <Bot className="text-primary h-5 w-5" />
+                        <Bot className="text-primary-text h-5 w-5" />
                       </div>
                       <div>
                         <CardTitle className="text-lg">{agent.name}</CardTitle>
@@ -148,7 +142,7 @@ export function AgentsDashboard() {
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => setDeletingAgentId(agent.id)}
-                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                            className="text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete
@@ -224,6 +218,6 @@ export function AgentsDashboard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PageFrame>
   )
 }

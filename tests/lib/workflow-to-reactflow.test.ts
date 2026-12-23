@@ -67,6 +67,14 @@ describe("workflowConnectionsToEdges runningEdgeIds", () => {
     expect(edges.every((e) => e.data?.isRunning === false)).toBe(true)
   })
 
+  it("colors a connection with the node types at its two ends", () => {
+    const [edge] = workflowConnectionsToEdges(connections, { nodes })
+    expect(edge?.data).toMatchObject({
+      sourceColor: "var(--node-flow)",
+      targetColor: "var(--node-agent)",
+    })
+  })
+
   it("carries the label of a condition branch", () => {
     const branch = { id: "e4", sourceId: "n2", targetId: "n3", label: "true" }
     expect(workflowConnectionsToEdges([branch], { nodes })[0]?.label).toBe("true")

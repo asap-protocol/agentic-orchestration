@@ -1,20 +1,6 @@
 "use client"
 
-import {
-  type LucideIcon,
-  Bot,
-  Shield,
-  GitBranch,
-  Plug,
-  UserCheck,
-  FileSearch,
-  Play,
-  Square,
-  Frame,
-  ChevronLeft,
-  ChevronRight,
-  Settings2,
-} from "lucide-react"
+import { ChevronLeft, ChevronRight, Settings2 } from "lucide-react"
 import { ModelSelect } from "@/components/model-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,7 +14,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-import type { WorkflowNode, NodeType } from "@/lib/workflow-types"
+import type { WorkflowNode } from "@/lib/workflow-types"
+import { NodeIcon } from "./node-icon"
+import { NODE_TYPES } from "./node-types"
 
 interface NodePropertiesPanelProps {
   isOpen: boolean
@@ -37,18 +25,6 @@ interface NodePropertiesPanelProps {
   onChange: (data: WorkflowNode["data"]) => void
   /** The user finished with a field. */
   onCommit: () => void
-}
-
-const NODE_ICONS: Record<NodeType, LucideIcon> = {
-  start: Play,
-  end: Square,
-  agent: Bot,
-  guardrail: Shield,
-  condition: GitBranch,
-  mcp: Plug,
-  "user-approval": UserCheck,
-  "file-search": FileSearch,
-  frame: Frame,
 }
 
 const GUARDRAIL_TYPES = [
@@ -65,7 +41,6 @@ export function NodePropertiesPanel({
   onCommit,
 }: NodePropertiesPanelProps) {
   const formData = node?.data ?? { label: "" }
-  const Icon = node ? NODE_ICONS[node.type] : Settings2
 
   return (
     <div
@@ -95,15 +70,13 @@ export function NodePropertiesPanel({
               {/* Header */}
               <div className="border-border/80 border-b p-5">
                 <div className="flex items-center gap-3">
-                  <div className="bg-muted/40 ring-border/80 rounded-xl p-2.5 ring-1 ring-inset">
-                    {Icon && <Icon className="text-foreground h-5 w-5" />}
-                  </div>
+                  <NodeIcon type={node.type} />
                   <div>
                     <h2 className="text-foreground leading-snug font-semibold tracking-tight">
                       {node.data.label}
                     </h2>
                     <p className="text-muted-foreground/70 mt-0.5 text-[11px] font-medium tracking-widest uppercase">
-                      {node.type} Node
+                      {NODE_TYPES[node.type].label} Node
                     </p>
                   </div>
                 </div>

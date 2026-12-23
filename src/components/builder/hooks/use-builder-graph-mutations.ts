@@ -6,6 +6,7 @@ import type { Connection as ReactFlowConnection, Node, XYPosition } from "@xyflo
 import type { NodeType, Position, Workflow, WorkflowNode } from "@/lib/workflow-types"
 import type { WorkflowNodeData } from "../canvas-node"
 import { GRID_SIZE } from "../builder-constants"
+import { NODE_TYPES } from "../node-types"
 import { safeFetch } from "../safe-fetch"
 import { jsonBody } from "@/lib/fetch-json"
 import { mutate } from "swr"
@@ -193,25 +194,16 @@ export function useBuilderGraphMutations(options: {
       }
 
       const finalPosition = { x: posX, y: posY }
-      const labels: Record<NodeType, string> = {
-        start: "Start",
-        end: "End",
-        agent: "New Agent",
-        guardrail: "Guardrail",
-        condition: "Condition",
-        mcp: "MCP Server",
-        "user-approval": "User Approval",
-        "file-search": "File Search",
-        frame: "New Frame",
-      }
+      const typeLabel = NODE_TYPES[type].label
+      const label = type === "agent" || type === "frame" ? `New ${typeLabel}` : typeLabel
 
       const nodePayload: Record<string, unknown> = {
         type,
         position: finalPosition,
-        data: { label: labels[type] },
+        data: { label },
       }
       if (type === "frame") {
-        nodePayload.data = { label: labels[type], width: 400, height: 300 }
+        nodePayload.data = { label, width: 400, height: 300 }
         nodePayload.style = { width: 400, height: 300 }
       }
 

@@ -61,7 +61,7 @@ export function SignupForm() {
           <CardFooter className="flex flex-col gap-4">
             <p className="text-muted-foreground text-center text-sm">
               Already have an account?{" "}
-              <Link href="/login" className="text-primary hover:underline">
+              <Link href="/login" className="text-primary-text hover:underline">
                 Sign in
               </Link>
             </p>

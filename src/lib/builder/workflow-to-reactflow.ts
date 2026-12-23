@@ -1,25 +1,11 @@
 import type { Node, Edge } from "@xyflow/react"
-import type { WorkflowNode, Connection, NodeData, NodeType } from "@/lib/workflow-types"
-import { NODE_COLORS_HEX } from "@/lib/workflow-types"
+import { NODE_TYPES } from "@/components/builder/node-types"
+import type { WorkflowNode, Connection, NodeData } from "@/lib/workflow-types"
 
 export type WorkflowNodeType = WorkflowNode["type"]
 
-const NODE_TYPES: NodeType[] = [
-  "agent",
-  "start",
-  "end",
-  "guardrail",
-  "condition",
-  "mcp",
-  "user-approval",
-  "file-search",
-  "frame",
-]
-
-function toNodeType(value: string | undefined): NodeType {
-  if (value != null && NODE_TYPES.includes(value as NodeType)) return value as NodeType
-  return "agent"
-}
+const edgeColor = (node: WorkflowNode | undefined) =>
+  `var(--${(NODE_TYPES[node?.type ?? "agent"] ?? NODE_TYPES.agent).colorToken})`
 
 export function workflowNodesToReactFlow(
   nodes: WorkflowNode[],
@@ -86,12 +72,8 @@ export function workflowConnectionsToEdges(
   const nodeMap = new Map(nodes.map((n) => [n.id, n]))
 
   return (connections || []).map((c) => {
-    const sourceNode = nodeMap.get(c.sourceId)
-    const targetNode = nodeMap.get(c.targetId)
-    const sourceType = toNodeType(sourceNode?.type)
-    const targetType = toNodeType(targetNode?.type)
-    const sourceColor = NODE_COLORS_HEX[sourceType] ?? "#3b82f6"
-    const targetColor = NODE_COLORS_HEX[targetType] ?? "#94a3b8"
+    const sourceColor = edgeColor(nodeMap.get(c.sourceId))
+    const targetColor = edgeColor(nodeMap.get(c.targetId))
     const isRunning = runningEdgeIds.includes(c.id)
 
     return {

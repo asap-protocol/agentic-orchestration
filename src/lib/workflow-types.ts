@@ -74,18 +74,6 @@ export interface CanvasState {
   connectionStart: { nodeId: string; handle: string } | null
 }
 
-export const NODE_COLORS: Record<NodeType, string> = {
-  start: "emerald",
-  end: "rose",
-  agent: "blue",
-  guardrail: "amber",
-  condition: "purple",
-  mcp: "cyan",
-  "user-approval": "orange",
-  "file-search": "teal",
-  frame: "zinc",
-}
-
 /**
  * Steps that do no real work yet: a run writes this message and goes on. When a step gets a real
  * implementation in the executor, remove it from this list.
@@ -95,31 +83,6 @@ export const SIMULATED_STEPS: Partial<Record<NodeType, string>> = {
   "user-approval": "Nobody was asked. The step approved itself.",
   mcp: "The MCP server was not called.",
   "file-search": "No file was searched.",
-}
-
-/** Hex colors for SVG gradients (edges) */
-export const NODE_COLORS_HEX: Record<NodeType, string> = {
-  start: "#10b981",
-  end: "#f43f5e",
-  agent: "#3b82f6",
-  guardrail: "#f59e0b",
-  condition: "#a855f7",
-  mcp: "#06b6d4",
-  "user-approval": "#f97316",
-  "file-search": "#14b8a6",
-  frame: "#71717a",
-}
-
-export const NODE_ICONS: Record<NodeType, string> = {
-  start: "Play",
-  end: "Square",
-  agent: "Bot",
-  guardrail: "Shield",
-  condition: "GitBranch",
-  mcp: "Plug",
-  "user-approval": "UserCheck",
-  "file-search": "FileSearch",
-  frame: "Frame",
 }
 
 export interface WorkflowExecution {

@@ -18,8 +18,8 @@ test.describe("Connector Registry", () => {
     await expect(page.getByPlaceholder(/Search connectors/i)).toBeVisible()
   })
 
-  test("has category tabs", async ({ page }) => {
-    await expect(page.getByRole("tab", { name: /All|AI|Storage|MCP/i }).first()).toBeVisible()
+  test("has a category filter", async ({ page }) => {
+    await expect(page.getByRole("combobox", { name: "Filter by category" })).toBeVisible()
   })
 
   test("shows connector grid or empty state", async ({ page }) => {

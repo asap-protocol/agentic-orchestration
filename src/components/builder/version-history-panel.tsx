@@ -123,7 +123,7 @@ export function VersionHistoryPanel({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground hover:text-destructive h-7 w-7"
+                    className="text-muted-foreground hover:text-destructive-text h-7 w-7"
                     aria-label={`Delete version ${version.name}`}
                     onClick={(e) => {
                       e.stopPropagation()
@@ -154,7 +154,7 @@ export function VersionHistoryPanel({
                   {version.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="bg-primary/10 text-primary flex items-center gap-1 rounded px-2 py-0.5 text-xs"
+                      className="bg-primary/10 text-primary-text flex items-center gap-1 rounded px-2 py-0.5 text-xs"
                     >
                       <Tag className="h-3 w-3" />
                       {tag}

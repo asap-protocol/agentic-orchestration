@@ -39,7 +39,8 @@ import { edgeTypes } from "./edges"
 import { WorkflowSwitcher } from "./workflow-switcher"
 import type { WorkflowNodeData, WorkflowNodeProps } from "./canvas-node"
 import type { FrameNodeData } from "./frame-node"
-import { GRID_SIZE, NODE_TYPES } from "./builder-constants"
+import { GRID_SIZE } from "./builder-constants"
+import { NODE_TYPES } from "./node-types"
 import { useBuilderHistory } from "./hooks/use-builder-history"
 import { useBuilderExecutionHighlight } from "./hooks/use-builder-execution-highlight"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
@@ -264,9 +265,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   const nodeTypes = useMemo(() => {
     return Object.fromEntries(
-      NODE_TYPES.map((t) => [t, t === "frame" ? FrameNode : CanvasNode]),
+      Object.keys(NODE_TYPES).map((t) => [t, t === "frame" ? FrameNode : CanvasNode]),
     ) as Record<
-      (typeof NODE_TYPES)[number],
+      NodeType,
       React.ComponentType<WorkflowNodeProps | NodeProps<Node<FrameNodeData, "frame">>>
     >
   }, [])
@@ -448,7 +449,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               if (!raw) return
               try {
                 const { type } = JSON.parse(raw) as { type: NodeType; label: string }
-                if (!type || !NODE_TYPES.includes(type)) return
+                if (!Object.hasOwn(NODE_TYPES, type)) return
                 const flowPos = screenToFlowPosition({ x: e.clientX, y: e.clientY })
                 const snapped = {
                   x: Math.round(flowPos.x / GRID_SIZE) * GRID_SIZE,
@@ -460,8 +461,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               }
             }}
           >
-            <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_50%,rgba(99,102,241,0.04)_0%,transparent_75%)]" />
-
             <ReactFlow
               nodes={nodes}
               edges={edges}
@@ -489,7 +488,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               deleteKeyCode={null}
               proOptions={{ hideAttribution: true }}
             >
-              <Background gap={GRID_SIZE} size={1} color="rgba(255,255,255,0.03)" />
+              <Background gap={GRID_SIZE} size={1} color="var(--border)" />
               <CanvasControls onAutoLayout={handleAutoLayout} />
               <Button
                 variant="ghost"
@@ -621,7 +620,7 @@ function DraftStatusText({ status, onRetry }: { status: DraftStatus; onRetry: ()
       {status === "saving" && "Saving..."}
       {status === "saved" && "Saved"}
       {status === "failed" && (
-        <span className="text-destructive">
+        <span className="text-destructive-text">
           Not saved.{" "}
           <button type="button" className="underline underline-offset-4" onClick={onRetry}>
             Try again

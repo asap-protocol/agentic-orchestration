@@ -37,7 +37,7 @@
     },
     {
       "id": "no-hex-in-classname",
-      "description": "No raw hex colors (#xxx) in className — use CSS variables or design-tokens.ts",
+      "description": "No raw hex colors (#xxx) in className — use CSS variables",
       "patterns": ["#[0-9a-fA-F]{3,8}"],
       "severity": "error",
       "reference": "design-system-agent-builder.md §8 item 3"
@@ -51,14 +51,6 @@
     {
       "glob": "src/components/builder/edges/*.test.tsx",
       "reason": "Test files may assert resolved color values"
-    },
-    {
-      "glob": "src/components/ui/background-paths.tsx",
-      "reason": "Decorative SVG — approved exception per §8 item 4"
-    },
-    {
-      "glob": "src/lib/design-tokens.ts",
-      "reason": "Central token definitions — source of truth for runtime colors"
     },
     {
       "glob": "src/lib/auth-styles.ts",

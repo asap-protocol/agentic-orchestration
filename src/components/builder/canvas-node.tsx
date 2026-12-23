@@ -1,100 +1,18 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import {
-  type LucideIcon,
-  Bot,
-  Shield,
-  GitBranch,
-  Plug,
-  UserCheck,
-  FileSearch,
-  Play,
-  Square,
-  Frame,
-  Trash2,
-  GripVertical,
-} from "lucide-react"
+import { GripVertical, Trash2 } from "lucide-react"
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react"
 import { cn } from "@/lib/utils"
 import { SIMULATED_STEPS, type NodeType, type NodeData } from "@/lib/workflow-types"
 import { modelName } from "@/lib/models"
-import { SimulatedTag } from "@/components/simulated-tag"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import { motion } from "framer-motion"
+import { NodeIcon } from "./node-icon"
 
 export type WorkflowNodeData = NodeData & { isHighlighted?: boolean; customOnDelete?: () => void }
 export type WorkflowNodeType = Node<WorkflowNodeData, NodeType>
-
-const NODE_ICONS: Record<NodeType, LucideIcon> = {
-  start: Play,
-  end: Square,
-  agent: Bot,
-  guardrail: Shield,
-  condition: GitBranch,
-  mcp: Plug,
-  "user-approval": UserCheck,
-  "file-search": FileSearch,
-  frame: Frame,
-}
-
-const NODE_COLORS: Record<NodeType, { bg: string; iconBg: string; border: string; icon: string }> =
-  {
-    start: {
-      bg: "bg-card/95",
-      iconBg: "bg-primary/10",
-      border: "border-border/80",
-      icon: "text-primary",
-    },
-    end: {
-      bg: "bg-card/95",
-      iconBg: "bg-accent",
-      border: "border-border/80",
-      icon: "text-accent-foreground",
-    },
-    agent: {
-      bg: "bg-card/95",
-      iconBg: "bg-primary/15",
-      border: "border-border/80",
-      icon: "text-primary",
-    },
-    guardrail: {
-      bg: "bg-card/95",
-      iconBg: "bg-muted",
-      border: "border-border/80",
-      icon: "text-muted-foreground",
-    },
-    condition: {
-      bg: "bg-card/95",
-      iconBg: "bg-accent",
-      border: "border-border/80",
-      icon: "text-accent-foreground",
-    },
-    mcp: {
-      bg: "bg-card/95",
-      iconBg: "bg-accent",
-      border: "border-border/80",
-      icon: "text-accent-foreground",
-    },
-    "user-approval": {
-      bg: "bg-card/95",
-      iconBg: "bg-muted",
-      border: "border-border/80",
-      icon: "text-muted-foreground",
-    },
-    "file-search": {
-      bg: "bg-card/95",
-      iconBg: "bg-primary/15",
-      border: "border-border/80",
-      icon: "text-primary",
-    },
-    frame: {
-      bg: "bg-card/95",
-      iconBg: "bg-muted",
-      border: "border-border/80",
-      icon: "text-muted-foreground",
-    },
-  }
 
 export type WorkflowNodeProps = NodeProps<WorkflowNodeType>
 
@@ -109,8 +27,6 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
   const nodeType = (nodeTypeProp ?? "agent") as NodeType
 
   const handleDelete = () => data?.customOnDelete?.()
-  const Icon = NODE_ICONS[nodeType]
-  const colors = NODE_COLORS[nodeType]
   const isHighlighted = data?.isHighlighted ?? false
 
   return (
@@ -121,9 +37,7 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
       transition={{ type: "spring", stiffness: 300, damping: 24 }}
       className={cn(
         "w-[320px] rounded-2xl transition-shadow duration-300 ease-out",
-        "border",
-        colors.bg,
-        colors.border,
+        "border-border/80 bg-card/95 border",
         "hover:border-primary/40",
         selected ? "ring-primary/40 z-10 ring-2" : "",
         isHighlighted && "ring-primary/60 ring-2",
@@ -146,31 +60,14 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
 
       <div className="relative overflow-hidden rounded-2xl p-4">
         <div className="group flex items-start gap-4">
-          <div
-            className={cn(
-              "relative flex-shrink-0 rounded-xl p-2.5 transition-all duration-500 ease-out",
-              colors.iconBg,
-              "ring-border/80 ring-1 ring-inset",
-              selected ? "scale-105" : "group-hover:scale-105",
-            )}
-          >
-            {Icon && (
-              <Icon
-                className={cn(
-                  "h-5 w-5 transition-transform duration-500",
-                  colors.icon,
-                  selected ? "scale-110" : "group-hover:scale-110",
-                )}
-              />
-            )}
-          </div>
+          <NodeIcon type={nodeType} />
 
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="mb-1 flex items-center gap-2">
               <h3 className="text-foreground truncate text-sm font-medium tracking-tight">
                 {data?.label ?? "Node"}
               </h3>
-              {SIMULATED_STEPS[nodeType] && <SimulatedTag className="shrink-0" />}
+              {SIMULATED_STEPS[nodeType] && <StatusBadge status="simulated" />}
               {isHovered && (
                 <GripVertical className="text-muted-foreground/40 hover:text-foreground/80 ml-auto h-4 w-4 flex-shrink-0 transition-colors" />
               )}
@@ -203,7 +100,7 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
 
         {nodeType === "agent" && data?.model && (
           <div className="mt-4 flex items-center gap-2 pt-1">
-            <span className="border-primary/20 bg-primary/10 text-primary rounded-xl border px-2.5 py-1 text-[11px] font-medium">
+            <span className="border-primary/20 bg-primary/10 text-primary-text rounded-xl border px-2.5 py-1 text-[11px] font-medium">
               {modelName(data.model)}
             </span>
             {data.tools && data.tools.length > 0 && (

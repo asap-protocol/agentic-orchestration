@@ -68,10 +68,10 @@ describe("GradientEdge", () => {
     const stops = container.querySelectorAll("stop")
     expect(stops).toHaveLength(2)
     expect(stops[0].getAttribute("stop-color") ?? stops[0].getAttribute("stopColor")).toBe(
-      "var(--workflow-edge-source)",
+      "var(--node-flow)",
     )
     expect(stops[1].getAttribute("stop-color") ?? stops[1].getAttribute("stopColor")).toBe(
-      "var(--workflow-edge-target)",
+      "var(--node-flow)",
     )
   })
 

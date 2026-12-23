@@ -1,46 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, ChevronRight, Copy, Loader2, Pause, Play, XCircle } from "lucide-react"
-import { SimulatedTag } from "@/components/simulated-tag"
-import { Badge } from "@/components/ui/badge"
+import { CheckCircle2, ChevronRight, Copy, Play, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { durationMs } from "@/lib/execution-duration"
 import { cn } from "@/lib/utils"
 import type { ExecutionLog, WorkflowExecution } from "@/lib/workflow-types"
-
-const RUN_STATUS = {
-  running: {
-    label: "Running",
-    icon: Loader2,
-    className: "border-accent-foreground/20 bg-accent text-accent-foreground [&>svg]:animate-spin",
-  },
-  completed: {
-    label: "Completed",
-    icon: CheckCircle2,
-    className: "border-primary/20 bg-primary/10 text-primary",
-  },
-  failed: {
-    label: "Failed",
-    icon: XCircle,
-    className: "border-destructive/20 bg-destructive/10 text-destructive",
-  },
-  paused: {
-    label: "Paused",
-    icon: Pause,
-    className: "border-accent-foreground/20 bg-accent text-accent-foreground",
-  },
-}
-
-export function RunStatusBadge({ status }: { status: WorkflowExecution["status"] }) {
-  const { label, icon: Icon, className } = RUN_STATUS[status]
-  return (
-    <Badge variant="outline" className={className}>
-      <Icon />
-      {label}
-    </Badge>
-  )
-}
 
 /** Null while the run is not finished. */
 export function formatRunDuration({ startedAt, completedAt }: WorkflowExecution): string | null {
@@ -49,11 +15,11 @@ export function formatRunDuration({ startedAt, completedAt }: WorkflowExecution)
 }
 
 const LOG_ICONS: Record<ExecutionLog["type"], { icon: typeof Play; className: string }> = {
-  success: { icon: CheckCircle2, className: "text-emerald-500" },
-  error: { icon: XCircle, className: "text-rose-500" },
-  info: { icon: ChevronRight, className: "text-primary" },
-  "tool-call": { icon: Play, className: "text-accent-foreground" },
-  "tool-result": { icon: CheckCircle2, className: "text-primary" },
+  success: { icon: CheckCircle2, className: "text-success" },
+  error: { icon: XCircle, className: "text-destructive-text" },
+  info: { icon: ChevronRight, className: "text-muted-foreground" },
+  "tool-call": { icon: Play, className: "text-muted-foreground" },
+  "tool-result": { icon: CheckCircle2, className: "text-success" },
 }
 
 interface RunLogsProps {
@@ -66,7 +32,7 @@ export function RunLogs({ logs, currentNodeId, onSelectNode }: RunLogsProps) {
   return (
     <div className="space-y-2">
       {logs.some((log) => log.simulated) && (
-        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+        <p className="bg-warning/12 text-warning rounded-lg p-3 text-sm">
           This run has simulated steps. They did no real work, so do not trust their result.
         </p>
       )}
@@ -87,7 +53,7 @@ export function RunLogs({ logs, currentNodeId, onSelectNode }: RunLogsProps) {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{log.message}</p>
                 <div className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
-                  {log.simulated && <SimulatedTag />}
+                  {log.simulated && <StatusBadge status="simulated" />}
                   <span>{log.nodeId}</span>
                   {log.duration !== undefined && <span>• {log.duration}ms</span>}
                 </div>
@@ -121,11 +87,7 @@ function JsonViewer({ data }: { data: unknown }) {
         }}
         title="Copy JSON"
       >
-        {copied ? (
-          <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-        ) : (
-          <Copy className="h-3 w-3" />
-        )}
+        {copied ? <CheckCircle2 className="text-success h-3 w-3" /> : <Copy className="h-3 w-3" />}
       </Button>
       <pre className="bg-muted text-foreground overflow-x-auto rounded p-2 text-xs">{jsonStr}</pre>
     </div>

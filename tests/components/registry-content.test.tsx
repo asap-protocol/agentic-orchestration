@@ -1,9 +1,28 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest"
-import { render, screen, fireEvent, waitFor } from "@testing-library/react"
+import { beforeEach, describe, it, expect, vi } from "vitest"
+import { act, render, screen, fireEvent } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { RegistryContent } from "@/components/registry/registry-content"
 import type { RegistryAgent } from "@/types/registry"
+
+/** The address bar of jsdom, with the `replaceState` patch that Next.js has. */
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react")
+  const listeners = new Set<() => void>()
+  const replaceState = window.history.replaceState.bind(window.history)
+  window.history.replaceState = (...args) => {
+    replaceState(...args)
+    listeners.forEach((notify) => notify())
+  }
+  const subscribe = (notify: () => void) => {
+    listeners.add(notify)
+    return () => listeners.delete(notify)
+  }
+  return {
+    useSearchParams: () =>
+      new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search)),
+  }
+})
 
 const mockAgents: RegistryAgent[] = [
   {
@@ -34,7 +53,12 @@ const mockAgents: RegistryAgent[] = [
 
 const categories = ["analytics", "automation"]
 
+// jsdom does not have it, and the Radix select calls it.
+Element.prototype.scrollIntoView = vi.fn()
+
 describe("RegistryContent", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/marketplace"))
+
   it("renders all agents when no search query", () => {
     render(<RegistryContent agents={mockAgents} categories={categories} />)
     expect(screen.getByText("Alpha Bot")).toBeInTheDocument()
@@ -70,24 +94,41 @@ describe("RegistryContent", () => {
     expect(screen.getByText("Showing 1 agent")).toBeInTheDocument()
   })
 
-  it("filters agents by category tab", async () => {
+  it("filters agents by category and keeps it in the URL", async () => {
     const user = userEvent.setup()
     render(<RegistryContent agents={mockAgents} categories={categories} />)
-    const automationTab = screen.getByRole("tab", { name: "automation" })
-    await user.click(automationTab)
-    await waitFor(() => {
-      expect(screen.getByText("Alpha Bot")).toBeInTheDocument()
-      expect(screen.getByText("Gamma Worker")).toBeInTheDocument()
-      expect(screen.queryByText("Beta Analyzer")).not.toBeInTheDocument()
-    })
+    await user.click(screen.getByRole("combobox", { name: "Filter by category" }))
+    await user.click(screen.getByRole("option", { name: "Automation" }))
+    expect(screen.getByText("Showing 2 agents")).toBeInTheDocument()
+    expect(screen.queryByText("Beta Analyzer")).not.toBeInTheDocument()
+    expect(window.location.search).toBe("?category=automation")
+
+    await user.click(screen.getByRole("combobox", { name: "Filter by category" }))
+    await user.click(screen.getByRole("option", { name: "All categories" }))
+    expect(screen.getByText("Showing 3 agents")).toBeInTheDocument()
+    expect(window.location.search).toBe("")
   })
 
-  it("shows all agents when 'All' tab is selected", async () => {
-    const user = userEvent.setup()
+  it("opens with the search and the category of the URL", () => {
+    window.history.replaceState(null, "", "/marketplace?q=worker&category=automation")
     render(<RegistryContent agents={mockAgents} categories={categories} />)
-    await user.click(screen.getByRole("tab", { name: /automation/i }))
-    await user.click(screen.getByRole("tab", { name: /all/i }))
+    expect(screen.getByPlaceholderText(/search agents/i)).toHaveValue("worker")
+    expect(screen.getByText("Gamma Worker")).toBeInTheDocument()
+    expect(screen.getByText("Showing 1 agent")).toBeInTheDocument()
+  })
+
+  it("shows all agents for a category that does not exist", () => {
+    window.history.replaceState(null, "", "/marketplace?category=nope")
+    render(<RegistryContent agents={mockAgents} categories={categories} />)
     expect(screen.getByText("Showing 3 agents")).toBeInTheDocument()
+  })
+
+  it("empties the search field when a link clears the URL", () => {
+    render(<RegistryContent agents={mockAgents} categories={categories} />)
+    const input = screen.getByPlaceholderText(/search agents/i)
+    fireEvent.change(input, { target: { value: "alpha" } })
+    act(() => window.history.replaceState(null, "", "/marketplace"))
+    expect(input).toHaveValue("")
   })
 
   it("shows empty state when search yields no results", () => {
@@ -95,7 +136,7 @@ describe("RegistryContent", () => {
     const input = screen.getByPlaceholderText(/search agents/i)
     fireEvent.change(input, { target: { value: "nonexistent agent xyz" } })
     expect(screen.getByText("No agents found")).toBeInTheDocument()
-    expect(screen.getByText("Try adjusting your search or filters")).toBeInTheDocument()
+    expect(screen.getByText("Try adjusting your search or filters.")).toBeInTheDocument()
   })
 
   it("renders empty state when agents array is empty", () => {

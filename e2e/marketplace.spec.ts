@@ -30,8 +30,8 @@ test.describe("ASAP Agent Registry", () => {
     ).toBeVisible({ timeout: 15_000 })
   })
 
-  test("has category tabs with All tab", async ({ page }) => {
-    await expect(page.getByRole("tab", { name: /All/i })).toBeVisible()
+  test("has a category filter", async ({ page }) => {
+    await expect(page.getByRole("combobox", { name: "Filter by category" })).toBeVisible()
   })
 })
 

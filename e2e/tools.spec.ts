@@ -16,10 +16,21 @@ test.describe("Tools library", () => {
     await expect(page.getByPlaceholder(/Search tools/i)).toBeVisible({ timeout: 8_000 })
   })
 
-  test("has category tabs", async ({ page }) => {
-    await expect(
-      page.getByRole("tab", { name: /all|web|data|code|utility/i }).first(),
-    ).toBeVisible()
+  test("keeps the search and the category in the URL", async ({ page }) => {
+    await page.getByRole("combobox", { name: "Filter by category" }).click()
+    await page.getByRole("option", { name: "Web" }).click()
+    await expect(page).toHaveURL("/tools?category=web")
+    await page.getByPlaceholder("Search tools...").fill("no such tool")
+    await expect(page.getByText("No tools found")).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByPlaceholder("Search tools...")).toHaveValue("no such tool")
+    await expect(page.getByText("Showing 0 tools")).toBeVisible()
+
+    await page.getByRole("link", { name: "Tools" }).click()
+    await expect(page).toHaveURL("/tools")
+    await expect(page.getByPlaceholder("Search tools...")).toHaveValue("")
+    await expect(page.getByText("No tools found")).toHaveCount(0)
   })
 
   test("shows tools list or loading state", async ({ page }) => {
