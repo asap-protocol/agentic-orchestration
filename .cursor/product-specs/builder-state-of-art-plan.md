@@ -2,24 +2,29 @@
 
 > **Goal**: Elevate `/builder` to Figma/Linear/Vercel Canvas level with world-class Developer Experience (DX) and User Experience (UX).
 
-**Branch**: `feature/builder-state-of-art`  
-**Status**: Planning  
-**Created**: 2025-03-02
+> **Branch**: historical SoA on `main` via [#2](https://github.com/asap-protocol/agentic-orchestration/pull/2); P0 hardening **0 + 0.5 on `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)  
+**Status**: Partial — many SoA features landed; **Hardening Sprint 0 + 0.5 shipped to `main`** (2026-07-27, #39). Next: ASAP Sprint 2 on **`integration/asap-runtime-s2-s3`**. MiniMap still not implemented (P1).  
+**Created**: 2025-03-02  
+**Last Updated**: 2026-07-27  
+**Tasks**: [tasks-builder-state-of-art-plan.md](../dev-planning/tasks/tasks-builder-state-of-art-plan.md) · [builder-hardening](../dev-planning/tasks/builder-hardening/) · [HANDOFF git strategy](../dev-planning/HANDOFF.md)
 
 ---
 
-## Current State Summary
+## Current State Summary (updated 2026-07-27)
 
-| Area             | Current                                | Gap                                           |
-| ---------------- | -------------------------------------- | --------------------------------------------- |
-| **Edges**        | Static default ReactFlow edges         | No animation, no gradient, no flow indication |
-| **Auto Layout**  | Instant jump to new positions          | No spring/transition animation                |
-| **Add Node**     | Click sidebar → node appears at center | No drag-and-drop from sidebar                 |
-| **Organization** | Flat canvas only                       | No frames/groups/sub-workflows                |
-| **Navigation**   | No minimap                             | Hard to navigate large flows                  |
-| **Context Menu** | None                                   | No right-click actions                        |
-| **Shortcuts**    | Fixed panel bottom-right               | No CMD+K command palette                      |
-| **Keyboard**     | Full shortcuts exist                   | Could surface via CMD+K                       |
+| Area             | Delivered on `main`                         | Remaining gap                                      |
+| ---------------- | ------------------------------------------- | -------------------------------------------------- |
+| **Edges**        | Gradient + animated edge components (#2); run path highlight (#39) | —                                                  |
+| **Auto Layout**  | API + CSS transition on layout              | —                                                  |
+| **Add Node**     | Sidebar DnD + click-to-add                  | Custom drag ghost (P1)                             |
+| **Organization** | Frames (create/assign/label)                | Resize / NodeResizer; Frame in sidebar (P1)        |
+| **Navigation**   | —                                           | **MiniMap not implemented** (was false ✅ in tasks) |
+| **Context Menu** | Pane/node menus                             | “Add Comment” still Coming soon                    |
+| **Shortcuts**    | CMD+K command palette                       | —                                                  |
+| **Keyboard**     | Broad shortcuts; select-all (#39)           | —                                                  |
+| **Persistence**  | Workflow CRUD + executions → Supabase; undo/versions/canvas hooks (#39) | P1 polish deferred |
+
+**Train status:** Hardening 0 + **0.5** **on `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). Next: ASAP Sprint 2 on **`integration/asap-runtime-s2-s3`** ([HANDOFF](../dev-planning/HANDOFF.md)). Historical SoA delivery: PR [#2](https://github.com/asap-protocol/agentic-orchestration/pull/2).
 
 ---
 
