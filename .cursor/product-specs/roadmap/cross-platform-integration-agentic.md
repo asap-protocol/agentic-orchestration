@@ -3,7 +3,11 @@
 > **Source PRD**: [prd-cross-platform-integration-agentic.md](../prd-cross-platform-integration-agentic.md)
 > **Sprint docs**: [.cursor/dev-planning/tasks/cross-platform-integration-agentic/](../../dev-planning/tasks/cross-platform-integration-agentic/)
 > **Generated**: 2026-03-06
+> **Last Updated**: 2026-07-19
+> **Status**: **Shipped** (Agent Builder Step 1 — Registry UI + SSO path)
 > **Execution Context**: Step 1 of cross-repo integration (this repo deploys BEFORE asap-protocol)
+> **Successor**: [ASAP Runtime Integration roadmap](./asap-runtime-integration-agentic.md) · [HANDOFF.md](../../dev-planning/HANDOFF.md)
+> **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)
 
 ---
 

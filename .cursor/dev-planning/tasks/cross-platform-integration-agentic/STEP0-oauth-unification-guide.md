@@ -1,7 +1,10 @@
 # Step 0: Unificação do OAuth App — Guia Passo a Passo
 
-> **Objetivo**: Escolher 1 OAuth App e configurá-lo em **asap-protocol** e **agentic-orchestration** para SSO contínuo.
-> **Pré-requisito**: Acesso a `github.com/settings/developers` e aos projetos Vercel de ambos os apps.
+> **Objetivo**: Escolher 1 OAuth App e configurá-lo em **asap-protocol** e **agentic-orchestration** para SSO contínuo.  
+> **Pré-requisito**: Acesso a `github.com/settings/developers` e aos projetos Vercel de ambos os apps.  
+> **Last Updated**: 2026-07-19  
+> **Repos**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration) · sibling [asap-protocol/asap-protocol](https://github.com/asap-protocol/asap-protocol)  
+> **Related**: [prd-cross-platform-integration-agentic.md](../../../product-specs/prd-cross-platform-integration-agentic.md) (Builder — shipped) · [HANDOFF.md](../../HANDOFF.md)
 
 ---
 
@@ -147,15 +150,15 @@ Após unificar:
 
 ### Checklist
 
-- [ ] App configurado no GitHub (OAuth App ou GitHub App)
-- [ ] Callback URL(s): ambas as URLs se GitHub App; 1 URL se OAuth App
-- [ ] Client ID e Client Secret copiados
-- [ ] ASAP Protocol (Vercel): `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET` configurados
-- [ ] Agent Builder (Vercel): mesmas credenciais configuradas
-- [ ] Ambos os projetos redeployados
-- [ ] Teste: login no ASAP Protocol → funciona
-- [ ] Teste: login no Agent Builder → funciona
-- [ ] Teste: login no ASAP → clicar "Agent Builder" → SSO (sem novo consent no GitHub)
+- [x] App configurado no GitHub (OAuth App ou GitHub App)
+- [x] Callback URL(s): ambas as URLs se GitHub App; 1 URL se OAuth App
+- [x] Client ID e Client Secret copiados
+- [x] ASAP Protocol (Vercel): `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET` configurados
+- [x] Agent Builder (Vercel): mesmas credenciais configuradas
+- [x] Ambos os projetos redeployados
+- [x] Teste: login no ASAP Protocol → funciona
+- [x] Teste: login no Agent Builder → funciona
+- [x] Teste: login no ASAP → clicar "Agent Builder" → SSO (sem novo consent no GitHub)
 
 ---
 
@@ -261,5 +264,3 @@ Se o GitHub permitir apenas 1 URL, use a de produção e teste login apenas em s
 - PRD ASAP: `prd-cross-platform-integration-asap.md`
 - PRD Agentic: `prd-cross-platform-integration-agentic.md` (§11, Step 0)
 - Tasks: `tasks-cross-platform-integration-asap.md`
-
-80370da46a01328ccfd99fad7e62bc85200103a7

@@ -2,11 +2,14 @@
 
 > **Product Requirements Document**
 >
-> **Version**: 1.0
+> **Version**: 1.1
 > **Created**: 2026-03-05
-> **Last Updated**: 2026-03-05
-> **Target Repo**: `agentic-orchestration`
-> **Companion PRD**: `prd-cross-platform-integration-asap.md` (for `asap-protocol`)
+> **Last Updated**: 2026-07-19
+> **Status**: **Shipped** (Agent Builder side — Registry UI + SSO navigation)
+> **Target Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)
+> **Companion PRD**: [prd-cross-platform-integration-asap.md](./prd-cross-platform-integration-asap.md) (for `asap-protocol`)
+> **Successor**: [prd-asap-runtime-integration-agentic.md](./prd-asap-runtime-integration-agentic.md) · [HANDOFF.md](../dev-planning/HANDOFF.md)
+> **Roadmap**: [roadmap/cross-platform-integration-agentic.md](./roadmap/cross-platform-integration-agentic.md)
 
 ---
 
