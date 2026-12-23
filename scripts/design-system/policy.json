@@ -51,10 +51,6 @@
     {
       "glob": "src/components/builder/edges/*.test.tsx",
       "reason": "Test files may assert resolved color values"
-    },
-    {
-      "glob": "src/lib/auth-styles.ts",
-      "reason": "Auth ghost input styles use translucent white by design"
     }
   ],
   "roundedFullAllowlist": [

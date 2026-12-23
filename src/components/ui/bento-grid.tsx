@@ -31,12 +31,9 @@ const BentoCard = forwardRef<HTMLDivElement, BentoCardProps>(
     <div
       ref={ref}
       data-slot="bento-card"
-      className={cn(
-        "border-border bg-card hover-lift rounded-xl border p-6 transition-all duration-300 hover:shadow-sm",
-        className,
-      )}
+      className={cn("bg-card rounded-lg border p-6", className)}
     >
-      <div className="bg-muted mb-3 w-fit rounded-lg p-2">
+      <div className="bg-muted text-muted-foreground mb-3 w-fit rounded-md p-2">
         <Icon className="h-5 w-5" />
       </div>
       <h3 className="text-lg font-semibold">{title}</h3>

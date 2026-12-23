@@ -36,7 +36,7 @@ export function UserMenu({ user }: UserMenuProps) {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="relative h-10 w-10 rounded-xl"
+          className="relative h-10 w-10"
           aria-label={`Account of ${displayName}`}
         >
           <Avatar className="h-10 w-10">

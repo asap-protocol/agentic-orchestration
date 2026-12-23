@@ -48,7 +48,7 @@ See "Components" in [`DESIGN.md`](../../DESIGN.md).
 
 - `/login` and `/signup` have a WebGL background (React Three Fiber with a fragment shader).
 - The canvas uses `frameloop="demand"` and a pixel ratio of 1 on phones. It stops when it is not on the screen.
-- The inputs on the canvas use the styles in `src/lib/auth-styles.ts`.
+- Without WebGL, the page keeps its plain background.
 
 ## 7. The Builder
 

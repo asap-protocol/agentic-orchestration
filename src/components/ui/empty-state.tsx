@@ -32,7 +32,7 @@ function EmptyState({
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Icon className="text-muted-foreground h-5 w-5 opacity-50" />
+          <Icon className="text-muted-foreground h-5 w-5" />
         </EmptyMedia>
         <EmptyTitle>
           <h2 className="text-lg font-semibold">{title}</h2>

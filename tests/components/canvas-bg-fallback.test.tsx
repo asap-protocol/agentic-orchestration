@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { render } from "@testing-library/react"
 import { CanvasBg } from "@/components/ui/canvas-bg"
 
 vi.mock("@react-three/fiber", () => ({
@@ -11,13 +11,13 @@ vi.mock("@react-three/fiber", () => ({
   useFrame: () => {},
 }))
 
-describe("CanvasBg WebGLErrorBoundary fallback", () => {
+describe("CanvasBg without WebGL", () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it("renders CSS gradient fallback when Canvas/WebGL fails", () => {
-    render(<CanvasBg />)
-    expect(screen.getByTestId("canvas-bg-fallback")).toBeInTheDocument()
+  it("shows the plain page background", () => {
+    const { container } = render(<CanvasBg />)
+    expect(container).toBeEmptyDOMElement()
   })
 })
