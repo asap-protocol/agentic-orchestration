@@ -460,8 +460,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               }
             }}
           >
-            <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_50%,rgba(99,102,241,0.04)_0%,transparent_75%)]" />
-
             <ReactFlow
               nodes={nodes}
               edges={edges}
@@ -489,7 +487,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               deleteKeyCode={null}
               proOptions={{ hideAttribution: true }}
             >
-              <Background gap={GRID_SIZE} size={1} color="rgba(255,255,255,0.03)" />
+              <Background gap={GRID_SIZE} size={1} color="var(--border)" />
               <CanvasControls onAutoLayout={handleAutoLayout} />
               <Button
                 variant="ghost"

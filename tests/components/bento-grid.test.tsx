@@ -39,15 +39,6 @@ describe("BentoCard", () => {
     expect(screen.queryByText("42")).not.toBeInTheDocument()
   })
 
-  it("renders radial grid reveal div with opacity-0 by default", () => {
-    const { container } = render(
-      <BentoCard icon={Bot} title="Test" description="Test description" />,
-    )
-    const radialDiv = container.querySelector('[data-slot="bento-card-radial"]')
-    expect(radialDiv).toBeInTheDocument()
-    expect(radialDiv).toHaveClass("reveal-on-hover")
-  })
-
   it("applies custom className (e.g. md:col-span-2)", () => {
     const { container } = render(
       <BentoCard

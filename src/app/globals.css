@@ -212,17 +212,6 @@
     transform: scale(0.98);
   }
 
-  /* Touch-safe opacity reveal for decorative layers (Bento radial/gleam) */
-  @media (hover: hover) {
-    .group:hover .reveal-on-hover {
-      opacity: 1;
-    }
-  }
-  .reveal-on-hover {
-    opacity: 0;
-    transition: opacity 0.5s ease;
-  }
-
   /* Smooth node dragging */
   .node-drag-active {
     transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
