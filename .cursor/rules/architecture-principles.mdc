@@ -5,31 +5,31 @@ alwaysApply: false
 
 # Architecture & Principles (SOLID/DRY)
 
+For App Router layout, RSC defaults, and `src/` folder roles, follow `.cursor/rules/frontend-best-practices.mdc` — do not restate that stack here.
+
 ## Project structure
 
-- **Stack atual:** Next.js (App Router) + React 19 + TypeScript, com frontend em `src/` (não há backend Python dentro deste repositório).
-- **Camadas principais:** `src/app`, `src/components`, `src/lib`, `src/hooks`, `src/test`.
-- **Estado e dados:** usar Server Components como padrão; empurrar estado de UI para componentes client com `"use client"` apenas quando necessário.
-- **Serviços externos:** preferir wrappers em `src/lib` para integração com APIs e serviços (Supabase, etc.), com validação explícita de contratos.
+- **Stack:** Next.js (App Router) + React 19 + TypeScript in `src/` (no Python backend in this repository).
+- **Layers:** `src/app`, `src/components`, `src/lib`, `src/hooks`, `src/test`.
+- **External services:** prefer wrappers in `src/lib` (Supabase, ASAP client, etc.) with explicit contract validation (Zod).
 
 ## Code Quality Standards
 
 ### SOLID
 
 1. **Single Responsibility**: each module should have one reason to change.
-2. **Open/Closed**: extend behavior sem precisar reescrever fluxos estáveis.
-3. **Liskov Substitution**: componentes/serviços devem ser substituíveis por versões compatíveis.
-4. **Interface Segregation**: expor interfaces pequenas e específicas por consumidor.
-5. **Dependency Inversion**: depender de abstrações (`types`, `interfaces`, adapters`) em vez de acoplamento direto.
+2. **Open/Closed**: extend behavior without rewriting stable flows.
+3. **Liskov Substitution**: components/services must be replaceable by compatible versions.
+4. **Interface Segregation**: expose small, consumer-specific interfaces.
+5. **Dependency Inversion**: depend on abstractions (`types`, `interfaces`, adapters) instead of direct coupling.
 
 ### DRY
 
-- Se uma regra de negócio, transformação ou layout for reaproveitada 2+ vezes, extrair para utilitário, hook, componente ou service.
-- Evitar duplicar mapeamentos de tipos e schemas; centralizar em camadas de domínio.
+- If a business rule, transform, or layout is reused 2+ times, extract a util, hook, component, or lib module.
+- Avoid duplicating type mappings and schemas; centralize in domain layers.
 
 ### Clean code
 
-- **Nomeação semântica:** variáveis, funções e componentes devem comunicar intenção.
-- **Funções pequenas:** cada função testa/aplica uma responsabilidade bem definida.
-- **Baixa aninhamento:** preferir `guard clauses` e extração de etapas.
-
+- **Semantic naming:** variables, functions, and components must communicate intent.
+- **Small functions:** each function tests/applies one well-defined responsibility.
+- **Low nesting:** prefer guard clauses and step extraction.

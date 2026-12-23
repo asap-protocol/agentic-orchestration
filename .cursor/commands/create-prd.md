@@ -9,7 +9,8 @@ To guide an AI assistant in creating a detailed Product Requirements Document (P
 1.  **Receive Initial Prompt:** The user provides a brief description or request for a new feature or functionality.
 2.  **Ask Clarifying Questions:** Before writing the PRD, the AI _must_ ask clarifying questions to gather sufficient detail. The goal is to understand the "what" and "why" of the feature, not necessarily the "how" (which the developer will figure out).
 3.  **Generate PRD:** Based on the initial prompt and the user's answers to the clarifying questions, generate a PRD using the structure outlined below.
-4.  **Save PRD:** Save the generated document as `prd-[feature-name].md` inside the `/.cursor/product-specs/prd` directory.
+4.  **Save PRD:** Save the generated document as `prd-[feature-name].md` inside `.cursor/product-specs/` (flat — no `prd/` subfolder).
+5.  **Index:** Add a row to [`.cursor/product-specs/README.md`](../product-specs/README.md) when creating a new active PRD.
 
 ## Clarifying Questions (Examples)
 
@@ -24,7 +25,7 @@ The AI should adapt its questions based on the prompt, but here are some common 
 - **Data Requirements:** "What kind of data does this feature need to display or manipulate?"
 - **Design/UI:** "Are there any existing design mockups or UI guidelines to follow?" or "Can you describe the desired look and feel?"
 - **Edge Cases:** "Are there any potential edge cases or error conditions we should consider?"
-- **Tech Stack:** "Does this feature require specific Frontend (e.g., Shadcn component) or Backend (e.g., Worker task) implementation?"
+- **Tech Stack:** "Does this feature require specific Frontend (e.g., Shadcn in `src/components/ui`) or API/route work?"
 
 ## PRD Structure
 
@@ -37,20 +38,21 @@ The generated PRD should include the following sections:
 5.  **Non-Goals (Out of Scope):** Clearly state what this feature will _not_ include to manage scope.
 6.  **Design Considerations (Optional):** Link to mockups, describe UI/UX requirements, or mention relevant components/styles if applicable.
 7.  **Technical Considerations (Optional):**
-    - Mention any known technical constraints, dependencies, or suggestions.
-    - **Consult**: `.cursor/dev-planning/architecture/tech-stack-decisions.md` for approved stack choices (e.g., Next.js 15, Pydantic v2).
+    - Mention known technical constraints, dependencies, or suggestions.
     - **Consult**: `.cursor/rules/frontend-best-practices.mdc` if UI is involved.
-8.  **Success Metrics:** How will the success of this feature be measured? (e.g., "Increase user engagement by 10%", "Reduce support tickets related to X").
+    - **Consult**: `.cursor/rules/security-standards.mdc` for auth, secrets, and Zod boundaries.
+    - Stack baseline: Next.js 16 (App Router), React 19, TypeScript, Tailwind v4, Vitest, Playwright, pnpm.
+8.  **Success Metrics:** How will the success of this feature be measured?
 9.  **Open Questions:** List any remaining questions or areas needing further clarification.
 
 ## Target Audience
 
-Assume the primary reader of the PRD is a **junior developer**. Therefore, requirements should be explicit, unambiguous, and avoid jargon where possible. Provide enough detail for them to understand the feature's purpose and core logic.
+Assume the primary reader of the PRD is a **junior developer**. Therefore, requirements should be explicit, unambiguous, and avoid jargon where possible.
 
 ## Output
 
 - **Format:** Markdown (`.md`)
-- **Location:** `/.cursor/product-specs/prd/`
+- **Location:** `.cursor/product-specs/`
 - **Filename:** `prd-[feature-name].md`
 
 ## Final instructions

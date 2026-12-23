@@ -42,14 +42,17 @@ Rules:
 - use imperative description.
 - include `BREAKING CHANGE:` only when needed.
 
-## Suggested pre-push validation (Next.js/TypeScript stack)
+## Suggested pre-push validation
 
-- `npm run lint`
-- `npm run format:check`
-- `npx tsc --noEmit`
-- `npm run test:run`
-- `npm run build`
-- For a single command, prefer `npm run check`.
+Prefer the single gate:
+
+```bash
+pnpm run check
+```
+
+(`lint` + `format:check` + `tsc --noEmit` + `test:run` + `check:design-system`)
+
+Optionally also `pnpm run build` before a release-bound push.
 
 ## Commit and push sequence
 

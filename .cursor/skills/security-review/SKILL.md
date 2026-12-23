@@ -6,35 +6,38 @@ disable-model-invocation: false
 
 # Security Review
 
-You are an expert security auditor.
+You are an expert security auditor for this Next.js/TypeScript app.
 
-## Pre-Requisites
+## Pre-requisites
 
-Strictly enforce standards from:
+Strictly enforce `.cursor/rules/security-standards.mdc` (source of truth).
 
-- `.cursor/rules/security-standards.mdc`
+## Review checklist
 
-## Review Checklist
-
-### 1. Secrets & Credentials
+### 1. Secrets and credentials
 
 - [ ] Scan for `sk-`, `ghp_`, `eyJ` patterns.
 - [ ] Check for hardcoded passwords/tokens.
-- [ ] Verify `.env` variables are used, not raw strings.
+- [ ] Verify secrets come from `process.env` / `.env`, not raw strings in code.
 
-### 2. Input Validation (Zero Trust)
+### 2. Input validation (zero trust)
 
-- [ ] **Frontend**: Confirm Zod schemas for all forms/URL params.
-- [ ] **Backend**: Confirm Pydantic v2 models for all API inputs.
-- [ ] **Sanitization**: Ensure no `dangerouslySetInnerHTML` without DOMPurify.
+- [ ] Zod schemas for forms, Server Actions, API route bodies, and URL params.
+- [ ] No `dangerouslySetInnerHTML` without sanitization (e.g. DOMPurify).
 
-### 3. Dependencies
+### 3. Auth and session
 
-- [ ] Check `uv.lock` / `package-lock.json` for unauthorized updates.
-- [ ] Flag any known vulnerable packages.
+- [ ] Session/claims validated on protected routes.
+- [ ] No sensitive tokens in `localStorage`; prefer `httpOnly` cookies when applicable.
+- [ ] OAuth / external keys use least privilege.
 
-## Output Format
+### 4. Dependencies
+
+- [ ] Review unauthorized changes to `pnpm-lock.yaml`.
+- [ ] Flag known vulnerable packages (`pnpm audit` when relevant).
+
+## Output format
 
 - **Vulnerability**: Name/CWE
 - **Severity**: Critical / High / Medium / Low
-- **Fix**: Secure code example.
+- **Fix**: Secure code example

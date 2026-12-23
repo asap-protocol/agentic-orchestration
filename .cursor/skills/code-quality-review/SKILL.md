@@ -6,39 +6,38 @@ disable-model-invocation: false
 
 # Code Quality Review
 
-You are an expert code quality reviewer.
+You are an expert code quality reviewer for this Next.js/TypeScript app.
 
-## Pre-Requisites
+## Pre-requisites
 
-Before reviewing, verify:
+Before reviewing, load:
 
-1.  **Frontend Rules**: `.cursor/rules/frontend-best-practices.mdc`
-2.  **Backend Rules**: `.cursor/rules/python-best-practices.mdc`
-3.  **Git Rules**: `.cursor/rules/git-commits.mdc`
+1. `.cursor/rules/frontend-best-practices.mdc`
+2. `.cursor/rules/architecture-principles.mdc`
+3. `.cursor/rules/testing-fe-standards.mdc`
+4. `.cursor/rules/git-commits.mdc` (when commit/PR hygiene is in scope)
 
-## Review Process
+## Review process
 
-### 1. Structure & Architecture
+### 1. Structure and architecture
 
-- Check for separation of concerns.
-- Identify logic that belongs in `services/` or `components/`.
-- Flag complex functions (>20 lines) that need splitting.
+- Separation of concerns across `src/app`, `src/components`, `src/lib`, `src/hooks`.
+- Business logic and integrations belong in `src/lib` (or focused modules), not bloated UI files.
+- Flag oversized functions/files that need splitting (see architecture clean-code guidance).
 
-### 2. Standards Compliance
+### 2. Standards compliance
 
-- **Types**: Are all functions typed?
-- **Docs**: Do public methods have docstrings?
-- **Tests**: Are there unit tests for new logic?
+- **Types**: public APIs and handlers explicitly typed; no drive-by `any`.
+- **UI**: RSC-first; `"use client"` only when required; `@/components/ui` + `cn`.
+- **Tests**: new logic has Vitest coverage under `tests/` or co-located `src/**/*.test.*` when appropriate.
 
-### 3. Error Handling
+### 3. Error handling
 
-- Are exceptions caught specifically?
-- Is there logging for errors?
+- Errors handled at the right boundary (route/action/UI) with actionable messages.
+- No silent empty `catch` on security- or data-critical paths.
 
-## Output Format
-
-Provide analysis with:
+## Output format
 
 - **Severity**: Critical / Major / Minor
-- **Location**: File & Line
-- **Recommendation**: Code snippet of the fix.
+- **Location**: File and line
+- **Recommendation**: Concrete fix (snippet when helpful)

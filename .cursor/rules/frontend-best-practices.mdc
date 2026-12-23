@@ -1,19 +1,15 @@
 ---
-description: "Standards for modern Frontend development using Next.js 16 (App Router), React 19, Tailwind CSS v4, and Shadcn/UI. Apply when working on `src/app` or `src/components`."
-globs:
-  - "src/app/**/*.ts"
-  - "src/app/**/*.tsx"
-  - "src/components/**/*.tsx"
+description: "Standards for modern Frontend development using Next.js 16 (App Router), React 19, Tailwind CSS v4, and Shadcn/UI."
 alwaysApply: true
 ---
 
 # Frontend Best Practices (Next.js 16 + Tailwind)
 
 ## 1. Core Stack
-- **Framework**: Next.js 15 (App Router). Do NOT use `pages/`.
+- **Framework**: Next.js 16 (App Router). Do NOT use `pages/`.
 - **Language**: TypeScript (Strict).
 - **Styling**: Tailwind CSS v4. No CSS-in-JS.
-- **Components**: Shadcn/UI (Radix Primitives).
+- **Components**: Shadcn/UI (Radix Primitives) under `src/components/ui/`.
 - **Icons**: Lucide React.
 
 ## 2. Server Components (RSC) First
@@ -31,7 +27,7 @@ alwaysApply: true
 
 ## 4. Styling (Tailwind v4)
 - **Utility First**: Use utility classes directly.
-- **CN Helper**: ALWAYS use `cntl` or `cn` (clsx + tailwind-merge) for conditional classes.
+- **CN Helper**: ALWAYS use `cn` (clsx + tailwind-merge) for conditional classes.
   ```tsx
   <div className={cn("p-4", isActive && "bg-blue-500")}>
   ```
@@ -43,16 +39,16 @@ alwaysApply: true
   - Strictly **NO** heavy neon glows or excessive gradients. Functional minimalism is key.
 
 ## 5. Component Architecture
-- **Shadcn**: Use `packages/ui` components (e.g., `<Button>`, `<Card>`) instead of HTML tags.
+- **Shadcn**: Prefer `@/components/ui` primitives (e.g., `<Button>`, `<Card>`) over raw HTML for interactive controls.
 - **Composition**: Build complex UIs by composing small, single-responsibility components.
 - **Accessibility**: Use semantic HTML (`<main>`, `<article>`, `<button>`) and ARIA roles where Shadcn doesn't cover it.
 
 ## 6. Project Structure `src/`
 - `src/app/`: Routes and layouts.
 - `src/components/`: Feature-specific components.
+- `src/components/ui/`: Shared Shadcn/Radix primitives.
 - `src/lib/`: Utilities and generic helpers.
 - `src/hooks/`: Custom React hooks.
-- Aligned with [ASAP Protocol Lean Marketplace](https://github.com/asap-protocol/asap-protocol) for future integration.
 
 ## 7. State Management
 1. **URL State**: Query params (`?search=foo`) for shareable state.
