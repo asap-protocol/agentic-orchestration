@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react"
 import useSWR from "swr"
 import type { ConnectorCategory, ConnectorWithStatus } from "@/lib/connector-types"
+import { PageFrame } from "@/components/page-frame"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -103,7 +104,10 @@ export function ConnectorRegistry() {
   const totalCount = connectors.length
 
   return (
-    <div className="space-y-6">
+    <PageFrame
+      title="Connector Registry"
+      description="Manage all your data and tool connections in one place"
+    >
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-6">
           <div className="flex items-center gap-3">
@@ -214,6 +218,6 @@ export function ConnectorRegistry() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PageFrame>
   )
 }

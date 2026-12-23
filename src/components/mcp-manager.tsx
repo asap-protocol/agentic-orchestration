@@ -5,6 +5,7 @@ import useSWR from "swr"
 import { toast } from "sonner"
 import { fetchJson } from "@/lib/fetch-json"
 import type { MCPServer } from "@/lib/mcp-types"
+import { PageFrame } from "@/components/page-frame"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -38,20 +39,22 @@ export function MCPManager() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button onClick={() => setDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add MCP Server
-          </Button>
+    <PageFrame
+      title="MCP Servers"
+      description="Manage Model Context Protocol servers and their capabilities"
+      actions={
+        <>
           <Button variant="outline" onClick={() => mutateServers()}>
-            <RefreshCw className="mr-2 h-4 w-4" />
+            <RefreshCw />
             Refresh
           </Button>
-        </div>
-      </div>
-
+          <Button onClick={() => setDialogOpen(true)}>
+            <Plus />
+            Add MCP Server
+          </Button>
+        </>
+      }
+    >
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <h2 className="text-lg font-semibold">Connected Servers</h2>
@@ -138,6 +141,6 @@ export function MCPManager() {
         onOpenChange={setDialogOpen}
         onAdded={() => mutateServers()}
       />
-    </div>
+    </PageFrame>
   )
 }

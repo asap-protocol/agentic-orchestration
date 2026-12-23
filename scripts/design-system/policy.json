@@ -53,10 +53,6 @@
       "reason": "Test files may assert resolved color values"
     },
     {
-      "glob": "src/components/ui/background-paths.tsx",
-      "reason": "Decorative SVG — approved exception per §8 item 4"
-    },
-    {
       "glob": "src/lib/auth-styles.ts",
       "reason": "Auth ghost input styles use translucent white by design"
     }

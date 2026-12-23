@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useTheme } from "next-themes"
+import { PageFrame } from "@/components/page-frame"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import {
@@ -36,13 +37,8 @@ export function SettingsPanel() {
   }
 
   return (
-    <div className="max-w-4xl p-8">
-      <div className="mb-8">
-        <h1 className="mb-2 text-3xl leading-snug font-bold">Settings</h1>
-        <p className="text-muted-foreground">Change how Agent Builder looks</p>
-      </div>
-
-      <Card className="border-border/80">
+    <PageFrame title="Settings" description="Change how Agent Builder looks">
+      <Card className="max-w-4xl">
         <CardHeader>
           <CardTitle className="leading-snug">Appearance</CardTitle>
           <CardDescription>Saved in this browser</CardDescription>
@@ -78,6 +74,6 @@ export function SettingsPanel() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </PageFrame>
   )
 }

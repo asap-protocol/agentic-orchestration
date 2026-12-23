@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react"
 import useSWR from "swr"
 import { Search, Wrench, Globe, Database, Code, Sparkles } from "lucide-react"
+import { PageFrame } from "@/components/page-frame"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -44,12 +45,10 @@ export function ToolsLibrary() {
   const categories = ["all", "web", "data", "code", "utility"]
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <h1 className="mb-2 text-3xl leading-snug font-bold">Tools Library</h1>
-        <p className="text-muted-foreground">Browse and explore available tools for your agents</p>
-      </div>
-
+    <PageFrame
+      title="Tools Library"
+      description="Browse and explore available tools for your agents"
+    >
       <div className="mb-6">
         <div className="relative max-w-md">
           <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform" />
@@ -119,6 +118,6 @@ export function ToolsLibrary() {
           </TabsContent>
         ))}
       </Tabs>
-    </div>
+    </PageFrame>
   )
 }

@@ -7,6 +7,7 @@ import { format, formatDistanceToNow } from "date-fns"
 import useSWR from "swr"
 import { ChevronRight, History, Search } from "lucide-react"
 import { RunLogs, formatRunDuration } from "@/components/run-details"
+import { PageFrame } from "@/components/page-frame"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -48,24 +49,22 @@ export function RunsHistory() {
   )
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <h1 className="mb-2 text-3xl leading-snug font-bold">Run History</h1>
-        <p className="text-muted-foreground">
-          {onlyWorkflowId && workflows ? (
-            <>
-              The last runs of {nameOf(onlyWorkflowId)}.{" "}
-              <Link href="/runs" className="text-foreground underline underline-offset-4">
-                Show all workflows
-              </Link>
-            </>
-          ) : (
-            "The last 100 runs of your workflows, with their logs"
-          )}
-        </p>
-      </div>
-
-      <div className="mb-6 flex items-center gap-4">
+    <PageFrame
+      title="Run History"
+      description={
+        onlyWorkflowId && workflows ? (
+          <>
+            The last runs of {nameOf(onlyWorkflowId)}.{" "}
+            <Link href="/runs" className="text-foreground underline underline-offset-4">
+              Show all workflows
+            </Link>
+          </>
+        ) : (
+          "The last 100 runs of your workflows, with their logs"
+        )
+      }
+    >
+      <div className="flex items-center gap-4">
         <div className="relative max-w-md flex-1">
           <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform" />
           <Input
@@ -194,6 +193,6 @@ export function RunsHistory() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </PageFrame>
   )
 }
