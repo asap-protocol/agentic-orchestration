@@ -1,70 +1,52 @@
 {
-  "$schema": "Design System Policy v1 — see .cursor/product-specs/design-system-agent-builder.md §8",
+  "$comment": "The rules of DESIGN.md that a pattern can find. check.mjs reads each .ts and .tsx file in src/, without the tests. A path in allowedIn starts with one of the entries.",
   "rules": [
     {
-      "id": "no-generic-palette",
-      "description": "Forbid generic Tailwind palette colors in feature code (use semantic tokens instead)",
-      "patterns": [
-        "text-zinc-",
-        "bg-zinc-",
-        "border-zinc-",
-        "text-gray-",
-        "bg-gray-",
-        "border-gray-",
-        "text-indigo-",
-        "bg-indigo-",
-        "border-indigo-",
-        "text-violet-",
-        "bg-violet-",
-        "border-violet-"
-      ],
-      "severity": "error",
-      "reference": "design-system-agent-builder.md §8.2"
+      "id": "no-tailwind-palette",
+      "pattern": "\\b(?:text|bg|border(?:-[trblxyse])?|from|via|to|ring|ring-offset|outline|fill|stroke|divide|shadow|decoration|accent|caret|placeholder)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d+",
+      "message": "Use a token, for example text-success or bg-muted."
     },
     {
-      "id": "no-heavy-shadows",
-      "description": "shadow-lg and shadow-xl only allowed in overlays (modals, dropdowns, sheets, toasts, dialogs)",
-      "patterns": ["shadow-lg", "shadow-xl", "shadow-2xl"],
-      "severity": "error",
-      "reference": "design-system-agent-builder.md §8 item 1"
+      "id": "no-black-or-white",
+      "pattern": "\\b(?:text|bg|border(?:-[trblxyse])?|from|via|to|ring|ring-offset|outline|fill|stroke|divide|shadow|decoration)-(?:black|white)\\b",
+      "message": "Use a token, for example text-primary-foreground or bg-overlay."
     },
     {
-      "id": "no-rounded-full-buttons",
-      "description": "rounded-full forbidden on Buttons, Badges, and inputs (max rounded-xl)",
-      "patterns": ["rounded-full"],
-      "severity": "warning",
-      "reference": "design-system-agent-builder.md §8 item 2"
+      "id": "no-raw-color",
+      "pattern": "(?<![a-zA-Z])(?:rgb|hsl)a?\\(|[\"'`\\[_]#[0-9a-fA-F]{3,8}\\b",
+      "message": "Define the color as a token in src/app/globals.css."
     },
     {
-      "id": "no-hex-in-classname",
-      "description": "No raw hex colors (#xxx) in className — use CSS variables",
-      "patterns": ["#[0-9a-fA-F]{3,8}"],
-      "severity": "error",
-      "reference": "design-system-agent-builder.md §8 item 3"
+      "id": "no-text-or-border-opacity",
+      "pattern": "\\b(?:text|border(?:-[trblxyse])?)-(?!(?:xs|sm|base|lg|xl)/)[a-z][a-z-]*/[\\d\\[(]",
+      "message": "Use the token at full strength. Text has two levels: foreground and muted-foreground."
+    },
+    {
+      "id": "no-transition-all",
+      "pattern": "\\btransition-all\\b",
+      "message": "Name the property, for example transition-colors."
+    },
+    {
+      "id": "no-raw-duration",
+      "pattern": "\\bduration-[\\d\\[(]",
+      "message": "Use duration-fast, duration-base or duration-slow."
+    },
+    {
+      "id": "no-heavy-shadow",
+      "pattern": "\\bshadow-(?:lg|xl|2xl)\\b",
+      "message": "A layer above the page uses shadow-md. A resting surface has no shadow."
+    },
+    {
+      "id": "no-rounded-full",
+      "pattern": "\\brounded-full\\b",
+      "message": "Controls use rounded-md. A full circle is for avatars, handles and round icon buttons.",
+      "allowedIn": [
+        "src/components/ui/avatar.tsx",
+        "src/components/ui/scroll-area.tsx",
+        "src/components/builder/canvas-node.tsx",
+        "src/components/builder/node-sidebar.tsx",
+        "src/components/builder/node-properties-panel.tsx"
+      ]
     }
-  ],
-  "excludedPaths": [
-    {
-      "glob": "src/components/ui/**",
-      "reason": "Shadcn/Radix upstream primitives — managed by component library"
-    },
-    {
-      "glob": "src/components/builder/edges/*.test.tsx",
-      "reason": "Test files may assert resolved color values"
-    }
-  ],
-  "roundedFullAllowlist": [
-    "src/components/ui/switch.tsx",
-    "src/components/ui/slider.tsx",
-    "src/components/ui/radio-group.tsx",
-    "src/components/ui/avatar.tsx",
-    "src/components/ui/progress.tsx",
-    "src/components/ui/drawer.tsx",
-    "src/components/ui/carousel.tsx",
-    "src/components/ui/scroll-area.tsx",
-    "src/components/builder/canvas-node.tsx — React Flow handles only",
-    "src/components/builder/node-sidebar.tsx — toggle button (circular icon control)",
-    "src/components/builder/node-properties-panel.tsx — toggle button (circular icon control)",
-    "src/components/builder/canvas-node.tsx — delete button (small circular icon control)"
   ]
 }
