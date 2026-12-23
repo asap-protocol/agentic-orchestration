@@ -5,11 +5,12 @@ import { Play, X, Clock, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { RunLogs, RunStatusBadge, formatRunDuration } from "@/components/run-details"
+import { RunLogs, formatRunDuration } from "@/components/run-details"
 import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import type { WorkflowExecution } from "@/lib/workflow-types"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { EmptyState } from "@/components/ui/empty-state"
+import { StatusBadge } from "@/components/ui/status-badge"
 
 interface ExecutionMonitorProps {
   workflowId: string
@@ -123,7 +124,7 @@ export function ExecutionMonitor({
           <div className="border-border space-y-2 border-b p-4">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-sm">Status</span>
-              <RunStatusBadge status={execution.status} />
+              <StatusBadge status={execution.status} />
             </div>
             <div className="text-muted-foreground flex items-center gap-4 text-xs">
               <div className="flex items-center gap-1">

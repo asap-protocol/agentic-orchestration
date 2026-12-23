@@ -19,7 +19,7 @@ import { Handle, Position, type NodeProps, type Node } from "@xyflow/react"
 import { cn } from "@/lib/utils"
 import { SIMULATED_STEPS, type NodeType, type NodeData } from "@/lib/workflow-types"
 import { modelName } from "@/lib/models"
-import { SimulatedTag } from "@/components/simulated-tag"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
 import { motion } from "framer-motion"
 
@@ -170,7 +170,7 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
               <h3 className="text-foreground truncate text-sm font-medium tracking-tight">
                 {data?.label ?? "Node"}
               </h3>
-              {SIMULATED_STEPS[nodeType] && <SimulatedTag className="shrink-0" />}
+              {SIMULATED_STEPS[nodeType] && <StatusBadge status="simulated" />}
               {isHovered && (
                 <GripVertical className="text-muted-foreground/40 hover:text-foreground/80 ml-auto h-4 w-4 flex-shrink-0 transition-colors" />
               )}

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { SIMULATED_STEPS, type NodeType } from "@/lib/workflow-types"
-import { SimulatedTag } from "@/components/simulated-tag"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { useState, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 
@@ -267,7 +267,7 @@ export function NodeSidebar({ isOpen, onToggle, onAddNode }: NodeSidebarProps) {
                             <div className="min-w-0 flex-1 text-left">
                               <span className="text-foreground flex items-center gap-2 text-sm font-medium tracking-tight">
                                 {node.label}
-                                {SIMULATED_STEPS[node.type] && <SimulatedTag />}
+                                {SIMULATED_STEPS[node.type] && <StatusBadge status="simulated" />}
                               </span>
                               {node.description && (
                                 <span className="text-muted-foreground/70 mt-0.5 block truncate text-[11px]">

@@ -5,7 +5,8 @@ import type { ConnectorWithStatus } from "@/lib/connector-types"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { ExternalLink, Plug, CheckCircle2, XCircle } from "lucide-react"
+import { StatusBadge } from "@/components/ui/status-badge"
+import { ExternalLink, Plug } from "lucide-react"
 
 interface ConnectorCardProps {
   connector: ConnectorWithStatus
@@ -14,9 +15,6 @@ interface ConnectorCardProps {
 }
 
 export function ConnectorCard({ connector, onConnect, onDisconnect }: ConnectorCardProps) {
-  const StatusIcon = connector.connected ? CheckCircle2 : XCircle
-  const statusColor = connector.connected ? "text-primary" : "text-muted-foreground"
-
   return (
     <Card className="border-border/80 hover:border-primary/20 hover-lift p-6 transition-all duration-300">
       <div className="mb-4 flex items-start justify-between">
@@ -28,13 +26,8 @@ export function ConnectorCard({ connector, onConnect, onDisconnect }: ConnectorC
             {connector.icon}
           </div>
           <div>
-            <h3 className="font-semibold">{connector.name}</h3>
-            <div className="mt-1 flex items-center gap-2">
-              <StatusIcon className={`h-3 w-3 ${statusColor}`} />
-              <span className={`text-xs ${statusColor}`}>
-                {connector.connected ? "Connected" : "Not connected"}
-              </span>
-            </div>
+            <h3 className="mb-1 font-semibold">{connector.name}</h3>
+            <StatusBadge status={connector.connected ? "connected" : "disconnected"} />
           </div>
         </div>
       </div>

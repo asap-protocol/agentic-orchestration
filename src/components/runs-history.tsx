@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { format, formatDistanceToNow } from "date-fns"
 import useSWR from "swr"
 import { ChevronRight, History, Search } from "lucide-react"
-import { RunLogs, RunStatusBadge, formatRunDuration } from "@/components/run-details"
+import { RunLogs, formatRunDuration } from "@/components/run-details"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { fetchJson } from "@/lib/fetch-json"
 import type { Workflow, WorkflowExecution } from "@/lib/workflow-types"
 
@@ -132,7 +133,7 @@ export function RunsHistory() {
                 <span className="text-muted-foreground text-sm tabular-nums">
                   {formatRunDuration(run)}
                 </span>
-                <RunStatusBadge status={run.status} />
+                <StatusBadge status={run.status} />
                 <ChevronRight className="text-muted-foreground h-5 w-5 shrink-0" />
               </button>
             </li>
@@ -153,7 +154,7 @@ export function RunsHistory() {
                     <div>
                       <dt className="text-muted-foreground mb-1">Status</dt>
                       <dd>
-                        <RunStatusBadge status={selectedRun.status} />
+                        <StatusBadge status={selectedRun.status} />
                       </dd>
                     </div>
                     <div>
