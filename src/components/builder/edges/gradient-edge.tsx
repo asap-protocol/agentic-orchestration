@@ -3,10 +3,8 @@
 import { EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyflow/react"
 import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { WORKFLOW_EDGE_SOURCE, WORKFLOW_EDGE_TARGET } from "@/lib/design-tokens"
 
-const DEFAULT_SOURCE_COLOR = WORKFLOW_EDGE_SOURCE
-const DEFAULT_TARGET_COLOR = WORKFLOW_EDGE_TARGET
+export const DEFAULT_EDGE_COLOR = "var(--node-flow)"
 const INTERACTION_WIDTH = 20
 
 export function GradientEdge({
@@ -30,8 +28,8 @@ export function GradientEdge({
     targetPosition,
   })
 
-  const sourceColor = (data?.sourceColor as string) ?? DEFAULT_SOURCE_COLOR
-  const targetColor = (data?.targetColor as string) ?? DEFAULT_TARGET_COLOR
+  const sourceColor = (data?.sourceColor as string) ?? DEFAULT_EDGE_COLOR
+  const targetColor = (data?.targetColor as string) ?? DEFAULT_EDGE_COLOR
   const gradientId = `gradient-${id}`
   const onDelete = data?.onDelete as (() => void) | undefined
 

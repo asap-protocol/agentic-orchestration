@@ -1,8 +1,7 @@
 "use client"
 
 import { getBezierPath, type EdgeProps } from "@xyflow/react"
-import { WORKFLOW_EDGE_SOURCE, WORKFLOW_EDGE_TARGET } from "@/lib/design-tokens"
-import { GradientEdge } from "./gradient-edge"
+import { DEFAULT_EDGE_COLOR, GradientEdge } from "./gradient-edge"
 
 const INTERACTION_WIDTH = 20
 
@@ -22,8 +21,8 @@ export function AnimatedFlowEdge(props: EdgeProps) {
   }
 
   const gradientId = `gradient-${props.id}`
-  const sourceColor = (props.data?.sourceColor as string) ?? WORKFLOW_EDGE_SOURCE
-  const targetColor = (props.data?.targetColor as string) ?? WORKFLOW_EDGE_TARGET
+  const sourceColor = (props.data?.sourceColor as string) ?? DEFAULT_EDGE_COLOR
+  const targetColor = (props.data?.targetColor as string) ?? DEFAULT_EDGE_COLOR
 
   return (
     <>

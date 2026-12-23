@@ -39,7 +39,8 @@ import { edgeTypes } from "./edges"
 import { WorkflowSwitcher } from "./workflow-switcher"
 import type { WorkflowNodeData, WorkflowNodeProps } from "./canvas-node"
 import type { FrameNodeData } from "./frame-node"
-import { GRID_SIZE, NODE_TYPES } from "./builder-constants"
+import { GRID_SIZE } from "./builder-constants"
+import { NODE_TYPES } from "./node-types"
 import { useBuilderHistory } from "./hooks/use-builder-history"
 import { useBuilderExecutionHighlight } from "./hooks/use-builder-execution-highlight"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
@@ -264,9 +265,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   const nodeTypes = useMemo(() => {
     return Object.fromEntries(
-      NODE_TYPES.map((t) => [t, t === "frame" ? FrameNode : CanvasNode]),
+      Object.keys(NODE_TYPES).map((t) => [t, t === "frame" ? FrameNode : CanvasNode]),
     ) as Record<
-      (typeof NODE_TYPES)[number],
+      NodeType,
       React.ComponentType<WorkflowNodeProps | NodeProps<Node<FrameNodeData, "frame">>>
     >
   }, [])
@@ -448,7 +449,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               if (!raw) return
               try {
                 const { type } = JSON.parse(raw) as { type: NodeType; label: string }
-                if (!type || !NODE_TYPES.includes(type)) return
+                if (!Object.hasOwn(NODE_TYPES, type)) return
                 const flowPos = screenToFlowPosition({ x: e.clientX, y: e.clientY })
                 const snapped = {
                   x: Math.round(flowPos.x / GRID_SIZE) * GRID_SIZE,

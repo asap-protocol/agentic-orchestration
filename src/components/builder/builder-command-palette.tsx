@@ -11,6 +11,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command"
 import type { NodeType } from "@/lib/workflow-types"
+import { NODE_TYPES } from "./node-types"
 
 export interface BuilderCommandPaletteProps {
   open: boolean
@@ -27,17 +28,6 @@ export interface BuilderCommandPaletteProps {
   canUndo?: boolean
   canRedo?: boolean
 }
-
-const NODE_TYPES: { type: NodeType; label: string }[] = [
-  { type: "agent", label: "Agent" },
-  { type: "start", label: "Start" },
-  { type: "end", label: "End" },
-  { type: "guardrail", label: "Guardrail" },
-  { type: "condition", label: "Condition" },
-  { type: "mcp", label: "MCP Server" },
-  { type: "user-approval", label: "User Approval" },
-  { type: "file-search", label: "File Search" },
-]
 
 export function BuilderCommandPalette({
   open,
@@ -113,11 +103,13 @@ export function BuilderCommandPalette({
           {onAddFrame && (
             <CommandItem onSelect={() => runAndClose(onAddFrame)}>Add Frame</CommandItem>
           )}
-          {NODE_TYPES.filter(({ type }) => type !== "frame").map(({ type, label }) => (
-            <CommandItem key={type} onSelect={() => runAndClose(() => onAddNode(type))}>
-              Add {label}
-            </CommandItem>
-          ))}
+          {(Object.keys(NODE_TYPES) as NodeType[])
+            .filter((type) => type !== "frame")
+            .map((type) => (
+              <CommandItem key={type} onSelect={() => runAndClose(() => onAddNode(type))}>
+                Add {NODE_TYPES[type].label}
+              </CommandItem>
+            ))}
         </CommandGroup>
       </CommandList>
     </CommandDialog>
