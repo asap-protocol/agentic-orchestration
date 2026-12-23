@@ -1,28 +1,110 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
+import { openNewWorkflow } from "./open-workflow"
 
-const visualPins = [
-  { name: "home", path: "/" },
-  { name: "connectors", path: "/connectors" },
-  { name: "tools", path: "/tools" },
-  { name: "templates", path: "/templates" },
-  { name: "builder", path: "/builder" },
-] as const
+// The images come from Linux, as in CI, because text looks different on each system.
+// After an intended change of the look, make them again with Docker, in the root of the repo:
+//   docker run --rm --ipc=host -v "$PWD:/repo" mcr.microsoft.com/playwright:v1.58.2-noble bash -ec '
+//     mkdir /app; cd /app
+//     tar -C /repo --exclude=./node_modules --exclude=./.next --exclude=./.env* -c . | tar -x
+//     corepack enable
+//     pnpm install --frozen-lockfile
+//     pnpm run build
+//     pnpm run test:e2e:ci design-system-vrt --update-snapshots
+//     cp -r e2e/design-system-vrt.spec.ts-snapshots /repo/e2e/'
+test.skip(process.platform !== "linux", "The images are from Linux")
+
+const NOW = new Date("2026-01-15T12:00:00Z")
+const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString()
+
+const agents = [
+  {
+    id: "a1",
+    name: "Research Assistant",
+    description: "Finds sources and writes a short summary.",
+    model: "openai/gpt-4o",
+    systemPrompt: "Find sources.",
+    tools: ["web-search", "calculator"],
+    createdAt: minutesAgo(900),
+    updatedAt: minutesAgo(30),
+  },
+]
+const workflow = {
+  id: "w1",
+  name: "Support Routing",
+  description: "",
+  nodes: [],
+  connections: [],
+  version: 1,
+  createdAt: minutesAgo(900),
+  updatedAt: minutesAgo(9),
+}
+const runs = ["completed", "running", "failed", "paused"].map((status, i) => ({
+  id: `r${i}`,
+  workflowId: workflow.id,
+  status,
+  startedAt: minutesAgo(5 + i * 50),
+  completedAt: minutesAgo(4 + i * 50),
+  context: { input: "Hi", variables: {}, messages: [] },
+  logs: [],
+}))
+
+const pages: Record<string, (page: Page) => Promise<unknown>> = {
+  home: async (page) => {
+    await page.goto("/")
+    await expect(page.getByText("Research Assistant")).toBeVisible()
+  },
+  connectors: async (page) => {
+    await page.goto("/connectors")
+    await expect(page.getByText("Showing 10 connectors")).toBeVisible()
+  },
+  tools: async (page) => {
+    await page.goto("/tools")
+    await expect(page.getByText("Showing 5 tools")).toBeVisible()
+  },
+  templates: async (page) => {
+    await page.goto("/templates")
+    await expect(page.getByRole("heading", { name: "Popular Templates" })).toBeVisible()
+  },
+  runs: async (page) => {
+    await page.route("**/api/workflows", (route) => route.fulfill({ json: [workflow] }))
+    await page.goto("/runs")
+    await expect(page.getByText("Showing 4 runs")).toBeVisible()
+  },
+  settings: async (page) => {
+    await page.goto("/settings")
+    await expect(page.getByRole("button", { name: "Emerald" })).toBeVisible()
+  },
+  builder: async (page) => {
+    await openNewWorkflow(page, {
+      name: "Visual test",
+      nodes: (["start", "agent", "guardrail", "mcp", "end"] as const).map((type, i) => ({
+        id: type,
+        type,
+        position: { x: (i % 3) * 320, y: Math.floor(i / 3) * 200 },
+        data: { label: type },
+      })),
+      connections: [{ id: "c1", sourceId: "start", targetId: "agent" }],
+    })
+    await page.locator('.react-flow__node[data-id="agent"]').click()
+    await expect(page.getByLabel("Label")).toHaveValue("agent")
+  },
+}
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`Design System VRT — ${theme} mode`, () => {
-    test.beforeEach(async ({ page }) => {
-      await page.emulateMedia({ colorScheme: theme })
-    })
+    test.use({ viewport: { width: 1440, height: 900 } })
 
-    for (const pin of visualPins) {
-      test(`${pin.name} (${theme})`, async ({ page }) => {
-        await page.goto(pin.path)
-        await page.waitForLoadState("networkidle")
-        await page.waitForTimeout(500)
-        await expect(page).toHaveScreenshot(`${pin.name}-${theme}.png`, {
-          fullPage: true,
-          maxDiffPixelRatio: 0.01,
-        })
+    for (const [name, open] of Object.entries(pages)) {
+      test(`${name} (${theme})`, async ({ page }) => {
+        // The app reads the theme from this key and starts in dark, so emulateMedia changes nothing.
+        await page.addInitScript((t) => localStorage.setItem("agent-builder-theme", t), theme)
+        await page.clock.setFixedTime(NOW)
+        await page.route("**/api/agents", (route) => route.fulfill({ json: agents }))
+        await page.route("**/api/executions", (route) => route.fulfill({ json: runs }))
+        await open(page)
+        await expect(page.locator("html")).toHaveClass(new RegExp(theme))
+        // A status badge in the wrong color changes about 80 pixels.
+        await expect(page).toHaveScreenshot(`${name}-${theme}.png`, { maxDiffPixels: 50 })
       })
     }
   })
