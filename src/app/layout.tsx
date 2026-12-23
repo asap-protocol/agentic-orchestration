@@ -80,7 +80,12 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
         suppressHydrationWarning
       >
-        <ThemeProvider attribute="class" defaultTheme="dark" storageKey="agent-builder-theme">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          storageKey="agent-builder-theme"
+          nonce={nonce}
+        >
           <AuthProvider session={session}>
             <div className="bg-background text-foreground flex h-screen">
               {session && <Sidebar />}

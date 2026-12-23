@@ -20,6 +20,17 @@ test.describe("Settings", () => {
     })
   }
 
+  // If the policy blocks the theme script, a dark page shows in light first.
+  test("the content security policy lets the theme script run", async ({ page }) => {
+    const blocked: string[] = []
+    page.on("console", (message) => {
+      if (message.text().includes("Content Security Policy")) blocked.push(message.text())
+    })
+    await page.goto("/settings")
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible()
+    expect(blocked).toEqual([])
+  })
+
   test("the accent color stays after a reload", async ({ page }) => {
     await page.goto("/settings")
     const emerald = page.getByRole("button", { name: "Emerald" })
