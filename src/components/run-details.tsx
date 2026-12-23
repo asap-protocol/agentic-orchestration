@@ -15,11 +15,11 @@ export function formatRunDuration({ startedAt, completedAt }: WorkflowExecution)
 }
 
 const LOG_ICONS: Record<ExecutionLog["type"], { icon: typeof Play; className: string }> = {
-  success: { icon: CheckCircle2, className: "text-emerald-500" },
-  error: { icon: XCircle, className: "text-rose-500" },
-  info: { icon: ChevronRight, className: "text-primary-text" },
-  "tool-call": { icon: Play, className: "text-accent-foreground" },
-  "tool-result": { icon: CheckCircle2, className: "text-primary-text" },
+  success: { icon: CheckCircle2, className: "text-success" },
+  error: { icon: XCircle, className: "text-destructive-text" },
+  info: { icon: ChevronRight, className: "text-muted-foreground" },
+  "tool-call": { icon: Play, className: "text-muted-foreground" },
+  "tool-result": { icon: CheckCircle2, className: "text-success" },
 }
 
 interface RunLogsProps {
@@ -32,7 +32,7 @@ export function RunLogs({ logs, currentNodeId, onSelectNode }: RunLogsProps) {
   return (
     <div className="space-y-2">
       {logs.some((log) => log.simulated) && (
-        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+        <p className="bg-warning/12 text-warning rounded-lg p-3 text-sm">
           This run has simulated steps. They did no real work, so do not trust their result.
         </p>
       )}
@@ -87,11 +87,7 @@ function JsonViewer({ data }: { data: unknown }) {
         }}
         title="Copy JSON"
       >
-        {copied ? (
-          <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-        ) : (
-          <Copy className="h-3 w-3" />
-        )}
+        {copied ? <CheckCircle2 className="text-success h-3 w-3" /> : <Copy className="h-3 w-3" />}
       </Button>
       <pre className="bg-muted text-foreground overflow-x-auto rounded p-2 text-xs">{jsonStr}</pre>
     </div>

@@ -42,15 +42,12 @@ export function ConnectorCard({ connector, onConnect, onDisconnect }: ConnectorC
           {connector.authType}
         </Badge>
         {connector.isOfficial && (
-          <Badge variant="default" className="text-xs">
+          <Badge variant="secondary" className="text-xs">
             Official
           </Badge>
         )}
         {connector.isPremium && (
-          <Badge
-            variant="default"
-            className="border-accent-foreground/20 bg-accent text-accent-foreground border text-xs"
-          >
+          <Badge variant="secondary" className="text-xs">
             Premium
           </Badge>
         )}

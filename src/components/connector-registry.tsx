@@ -107,8 +107,8 @@ export function ConnectorRegistry() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-6">
           <div className="flex items-center gap-3">
-            <div className="border-primary/20 bg-primary/10 rounded-lg border p-3">
-              <CheckCircle2 className="text-primary-text h-6 w-6" />
+            <div className="bg-muted text-muted-foreground rounded-lg p-3">
+              <CheckCircle2 className="h-6 w-6" />
             </div>
             <div>
               <p className="text-muted-foreground text-sm">Connected</p>
@@ -119,8 +119,8 @@ export function ConnectorRegistry() {
 
         <Card className="p-6">
           <div className="flex items-center gap-3">
-            <div className="border-border bg-muted rounded-lg border p-3">
-              <Plug className="text-muted-foreground h-6 w-6" />
+            <div className="bg-muted text-muted-foreground rounded-lg p-3">
+              <Plug className="h-6 w-6" />
             </div>
             <div>
               <p className="text-muted-foreground text-sm">Available</p>

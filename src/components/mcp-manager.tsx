@@ -89,8 +89,8 @@ export function MCPManager() {
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="border-primary/20 bg-primary/10 rounded-lg border p-2">
-                        <Server className="text-primary-text h-5 w-5" />
+                      <div className="bg-muted text-muted-foreground rounded-lg p-2">
+                        <Server className="h-5 w-5" />
                       </div>
                       <div>
                         <h3 className="font-semibold">{server.name}</h3>

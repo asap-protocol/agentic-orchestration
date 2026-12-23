@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { CheckCircle2, XCircle, Loader2, Database, Link2, AlertTriangle } from "lucide-react"
 
 interface TestResult {
@@ -111,13 +112,13 @@ export function SetupClient() {
             </CardHeader>
             <CardContent>
               {envConfigured ? (
-                <Badge variant="default" className="bg-green-500">
-                  <CheckCircle2 className="mr-1 h-3 w-3" />
+                <Badge variant="success">
+                  <CheckCircle2 />
                   Configured
                 </Badge>
               ) : (
                 <Badge variant="destructive">
-                  <XCircle className="mr-1 h-3 w-3" />
+                  <XCircle />
                   Not Configured
                 </Badge>
               )}
@@ -134,15 +135,9 @@ export function SetupClient() {
             <CardContent>
               {testResult ? (
                 testResult.success ? (
-                  <Badge variant="default" className="bg-green-500">
-                    <CheckCircle2 className="mr-1 h-3 w-3" />
-                    Connected
-                  </Badge>
+                  <StatusBadge status="connected" />
                 ) : (
-                  <Badge variant="destructive">
-                    <XCircle className="mr-1 h-3 w-3" />
-                    Failed
-                  </Badge>
+                  <StatusBadge status="failed" />
                 )
               ) : (
                 <Badge variant="secondary">Not Tested</Badge>
@@ -160,13 +155,13 @@ export function SetupClient() {
             <CardContent>
               {testResult?.details ? (
                 testResult.details.tablesMissing.length === 0 ? (
-                  <Badge variant="default" className="bg-green-500">
-                    <CheckCircle2 className="mr-1 h-3 w-3" />
+                  <Badge variant="success">
+                    <CheckCircle2 />
                     Ready
                   </Badge>
                 ) : (
                   <Badge variant="destructive">
-                    <AlertTriangle className="mr-1 h-3 w-3" />
+                    <AlertTriangle />
                     Incomplete
                   </Badge>
                 )
@@ -308,7 +303,7 @@ export function SetupClient() {
                 <Alert variant={testResult.success ? "default" : "destructive"}>
                   <AlertDescription className="flex items-start gap-2">
                     {testResult.success ? (
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 text-green-500" />
+                      <CheckCircle2 className="text-success mt-0.5 h-4 w-4" />
                     ) : (
                       <XCircle className="mt-0.5 h-4 w-4" />
                     )}
@@ -332,11 +327,11 @@ export function SetupClient() {
                       {/* Tables Found */}
                       {testResult.details.tablesFound.length > 0 && (
                         <div>
-                          <p className="mb-2 text-sm font-medium text-green-600">Tables Found:</p>
+                          <p className="text-success mb-2 text-sm font-medium">Tables Found:</p>
                           <div className="flex flex-wrap gap-2">
                             {testResult.details.tablesFound.map((table) => (
-                              <Badge key={table} variant="default" className="bg-green-500">
-                                <CheckCircle2 className="mr-1 h-3 w-3" />
+                              <Badge key={table} variant="success">
+                                <CheckCircle2 />
                                 {table}
                               </Badge>
                             ))}
@@ -347,11 +342,13 @@ export function SetupClient() {
                       {/* Tables Missing */}
                       {testResult.details.tablesMissing.length > 0 && (
                         <div>
-                          <p className="mb-2 text-sm font-medium text-red-600">Missing Tables:</p>
+                          <p className="text-destructive-text mb-2 text-sm font-medium">
+                            Missing Tables:
+                          </p>
                           <div className="flex flex-wrap gap-2">
                             {testResult.details.tablesMissing.map((table) => (
                               <Badge key={table} variant="destructive">
-                                <XCircle className="mr-1 h-3 w-3" />
+                                <XCircle />
                                 {table}
                               </Badge>
                             ))}
@@ -370,14 +367,14 @@ export function SetupClient() {
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Connection Valid:</span>
                           <Badge
-                            variant={testResult.details.connectionValid ? "default" : "destructive"}
+                            variant={testResult.details.connectionValid ? "success" : "destructive"}
                           >
                             {testResult.details.connectionValid ? "Yes" : "No"}
                           </Badge>
                         </div>
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Authentication Enabled:</span>
-                          <Badge variant={testResult.details.authEnabled ? "default" : "secondary"}>
+                          <Badge variant={testResult.details.authEnabled ? "success" : "secondary"}>
                             {testResult.details.authEnabled ? "Yes" : "No"}
                           </Badge>
                         </div>
@@ -392,9 +389,9 @@ export function SetupClient() {
 
         {/* Success Message */}
         {testResult?.success && testResult.details?.tablesMissing.length === 0 && (
-          <Card className="border-green-500 bg-green-50 dark:bg-green-950">
+          <Card className="border-success bg-success/12">
             <CardHeader>
-              <CardTitle className="text-green-600">Setup Complete!</CardTitle>
+              <CardTitle className="text-success">Setup Complete!</CardTitle>
               <CardDescription>
                 Your Supabase database is fully configured and ready to use
               </CardDescription>
