@@ -22,12 +22,20 @@ test.describe("Settings", () => {
 
   test("the accent color stays after a reload", async ({ page }) => {
     await page.goto("/settings")
+    const emerald = page.getByRole("button", { name: "Emerald" })
     const primary = () =>
-      page.evaluate(() => document.documentElement.style.getPropertyValue("--primary"))
-    await page.getByRole("button", { name: "Accent color Emerald" }).click()
+      page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary"))
+    const defaultPrimary = await primary()
+
+    await emerald.click()
     const chosen = await primary()
-    expect(chosen).toContain("oklch")
+    expect(chosen).not.toBe(defaultPrimary)
+
     await page.reload()
+    await expect(emerald).toHaveAttribute("aria-pressed", "true")
     expect(await primary()).toBe(chosen)
+
+    await page.getByRole("button", { name: "Indigo (default)" }).click()
+    expect(await primary()).toBe(defaultPrimary)
   })
 })

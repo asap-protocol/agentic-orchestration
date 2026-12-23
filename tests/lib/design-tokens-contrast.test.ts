@@ -47,7 +47,14 @@ function contrast(a: Rgb, b: Rgb): number {
   return (high + 0.05) / (low + 0.05)
 }
 
-describe.each(Object.entries(themes))("%s theme", (_, tokens) => {
+function expectReadableAsFillAndText(tokens: Tokens, name: string) {
+  const fill = parse(tokens, name)
+  const text = parse(tokens, `${name}-text`)
+  expect(contrast(fill, parse(tokens, `${name}-foreground`))).toBeGreaterThanOrEqual(4.5)
+  expect(contrast(text, tint(fill, 0.15, parse(tokens, "card")))).toBeGreaterThanOrEqual(4.5)
+}
+
+describe.each(Object.entries(themes))("%s theme", (theme, tokens) => {
   const card = parse(tokens, "card")
 
   it.each(["success", "warning", "info"])("--%s is readable on its own 12%% tint", (name) => {
@@ -56,11 +63,17 @@ describe.each(Object.entries(themes))("%s theme", (_, tokens) => {
   })
 
   it.each(["primary", "destructive"])("--%s is readable as a fill and as a text", (name) => {
-    const fill = parse(tokens, name)
-    const text = parse(tokens, `${name}-text`)
-    expect(contrast(fill, parse(tokens, `${name}-foreground`))).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(text, tint(fill, 0.15, card))).toBeGreaterThanOrEqual(4.5)
+    expectReadableAsFillAndText(tokens, name)
   })
+
+  it.each(["blue", "violet", "emerald"])(
+    "the %s accent is readable as a fill and a text",
+    (name) => {
+      const accent = readTokens(`[data-accent="${name}"]`)
+      const darkText = theme === "dark" ? readTokens(`.dark[data-accent="${name}"]`) : {}
+      expectReadableAsFillAndText({ ...tokens, ...accent, ...darkText }, "primary")
+    },
+  )
 
   it("--muted-foreground is readable on --muted", () => {
     const text = parse(tokens, "muted-foreground")

@@ -66,10 +66,8 @@ export default async function RootLayout({
             dangerouslySetInnerHTML={{
               __html: `
               try {
-                const color = localStorage.getItem("app-accent-color")
-                if (color) {
-                  document.documentElement.style.setProperty("--primary", color)
-                }
+                const accent = localStorage.getItem("app-accent-color")
+                if (accent) document.documentElement.dataset.accent = accent
               } catch (e) {
                 console.warn("Accent color restoration failed:", e)
               }

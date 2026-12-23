@@ -132,6 +132,39 @@
   --ring: var(--primary-text);
 }
 
+/* The accents of the settings page. On <html> they replace the default indigo.
+   A swatch has its own data-accent, so it shows its color under each accent. */
+[data-accent="indigo"] {
+  --primary: oklch(0.55 0.2 278);
+}
+
+[data-accent="blue"] {
+  --primary: oklch(0.51 0.17 258);
+  --primary-text: oklch(0.51 0.17 258);
+}
+
+.dark[data-accent="blue"] {
+  --primary-text: oklch(0.7 0.15 255);
+}
+
+[data-accent="violet"] {
+  --primary: oklch(0.53 0.22 300);
+  --primary-text: oklch(0.53 0.22 300);
+}
+
+.dark[data-accent="violet"] {
+  --primary-text: oklch(0.72 0.16 300);
+}
+
+[data-accent="emerald"] {
+  --primary: oklch(0.5 0.11 160);
+  --primary-text: oklch(0.5 0.11 160);
+}
+
+.dark[data-accent="emerald"] {
+  --primary-text: oklch(0.74 0.14 160);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
