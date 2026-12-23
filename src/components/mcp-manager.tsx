@@ -4,6 +4,7 @@ import { useState } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { fetchJson } from "@/lib/fetch-json"
+import { cn } from "@/lib/utils"
 import type { MCPServer } from "@/lib/mcp-types"
 import { PageFrame } from "@/components/page-frame"
 import { Button } from "@/components/ui/button"
@@ -85,14 +86,15 @@ export function MCPManager() {
               return (
                 <Card
                   key={server.id}
-                  className={`cursor-pointer p-4 transition-colors ${
-                    isSelected ? "border-primary/60 bg-accent/40" : "hover:border-primary/40"
-                  }`}
+                  className={cn(
+                    "cursor-pointer p-4 transition-colors",
+                    isSelected ? "border-primary-text" : "hover:bg-accent",
+                  )}
                   onClick={() => setSelectedId(server.id)}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="bg-muted text-muted-foreground rounded-lg p-2">
+                      <div className="bg-muted text-muted-foreground rounded-md p-2">
                         <Server className="h-5 w-5" />
                       </div>
                       <div>

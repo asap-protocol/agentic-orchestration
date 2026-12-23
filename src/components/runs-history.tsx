@@ -105,7 +105,7 @@ export function RunsHistory() {
             <li key={run.id}>
               <button
                 type="button"
-                className="border-border/80 bg-card hover:border-primary/50 hover:bg-muted/50 focus-visible:ring-ring/40 flex w-full items-center gap-4 rounded-xl border p-4 text-left transition-colors outline-none focus-visible:ring-2"
+                className="bg-card hover:bg-accent focus-visible:border-ring focus-visible:ring-ring/40 flex w-full items-center gap-4 rounded-lg border p-4 text-left transition-colors outline-none focus-visible:ring-2"
                 onClick={() => setSelectedRun(run)}
               >
                 <span className="min-w-0 flex-1">

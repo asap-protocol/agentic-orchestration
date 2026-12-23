@@ -42,9 +42,9 @@ export function RunLogs({ logs, currentNodeId, onSelectNode }: RunLogsProps) {
           <div
             key={log.id}
             className={cn(
-              "border-border space-y-1 rounded-lg border p-3",
-              onSelectNode && "hover:bg-accent/50 cursor-pointer transition-colors",
-              currentNodeId === log.nodeId && "ring-primary ring-2",
+              "space-y-1 rounded-lg border p-3",
+              onSelectNode && "hover:bg-accent cursor-pointer transition-colors",
+              currentNodeId === log.nodeId && "border-primary-text ring-primary-text ring-1",
             )}
             onClick={() => onSelectNode?.(log.nodeId)}
           >

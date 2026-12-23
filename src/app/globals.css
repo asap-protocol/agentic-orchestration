@@ -148,22 +148,6 @@
 }
 
 @layer utilities {
-  /* Touch-safe hover lift */
-  @media (hover: hover) {
-    .hover-lift:hover {
-      transform: translateY(-0.125rem);
-    }
-  }
-  .hover-lift {
-    will-change: transform;
-    transition:
-      transform var(--duration-fast) var(--ease-out),
-      border-color var(--duration-fast) var(--ease-out);
-  }
-  .hover-lift:active {
-    transform: scale(0.98);
-  }
-
   .animate-flow-dash {
     animation: flowDash 0.5s linear infinite;
   }

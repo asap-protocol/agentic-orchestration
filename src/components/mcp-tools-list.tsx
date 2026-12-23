@@ -22,19 +22,17 @@ export function MCPToolsList({ tools }: MCPToolsListProps) {
   return (
     <div className="space-y-3">
       {tools.map((tool) => (
-        <Card key={tool.name} className="border-border/80 p-4">
+        <Card key={tool.name} className="p-4">
           <div className="mb-2 flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Wrench className="text-muted-foreground h-4 w-4" />
               <h4 className="font-semibold">{tool.name}</h4>
             </div>
-            <Badge variant="secondary" className="text-xs">
-              MCP Tool
-            </Badge>
+            <Badge variant="secondary">MCP Tool</Badge>
           </div>
           <p className="text-muted-foreground text-sm leading-relaxed">{tool.description}</p>
           {tool.inputSchema && (
-            <div className="border-border/80 bg-muted/30 mt-3 rounded-lg border p-3">
+            <div className="bg-muted mt-3 rounded-md p-3">
               <p className="text-muted-foreground font-mono text-xs">
                 {JSON.stringify(tool.inputSchema, null, 2).slice(0, 150)}
                 {JSON.stringify(tool.inputSchema).length > 150 ? "..." : ""}

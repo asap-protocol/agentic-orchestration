@@ -123,7 +123,7 @@ export function RegistryAgentDetail({ agent, open, onOpenChange }: RegistryAgent
               <h3 className="mb-2 text-sm font-semibold">Tags</h3>
               <div className="flex flex-wrap gap-1.5">
                 {agent.tags.map((tag) => (
-                  <Badge key={tag} variant="secondary" className="text-xs">
+                  <Badge key={tag} variant="secondary">
                     {tag}
                   </Badge>
                 ))}

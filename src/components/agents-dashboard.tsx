@@ -35,8 +35,6 @@ import { CreateAgentDialog } from "@/components/create-agent-dialog"
 import { EditAgentDialog } from "@/components/edit-agent-dialog"
 import { formatDistanceToNow } from "date-fns"
 
-const FLUID_BADGE = "bg-black/5 dark:bg-white/10 backdrop-blur-sm text-xs"
-
 export function AgentsDashboard() {
   const {
     data: agents = [],
@@ -72,7 +70,7 @@ export function AgentsDashboard() {
       {loading ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-[200px] w-full rounded-xl" />
+            <Skeleton key={i} className="h-[200px] w-full rounded-lg" />
           ))}
         </div>
       ) : error && agents.length === 0 ? (
@@ -111,15 +109,12 @@ export function AgentsDashboard() {
           </BentoGrid>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {agents.map((agent) => (
-              <Card
-                key={agent.id}
-                className="group border-border/80 hover:border-primary/20 hover-lift transition-all duration-300"
-              >
+              <Card key={agent.id} className="group">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="border-primary/20 bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg border">
-                        <Bot className="text-primary-text h-5 w-5" />
+                      <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-md">
+                        <Bot className="h-5 w-5" />
                       </div>
                       <div>
                         <CardTitle className="text-lg">{agent.name}</CardTitle>
@@ -128,7 +123,7 @@ export function AgentsDashboard() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 opacity-100 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100">
+                    <div className="flex items-center gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" aria-label="Agent actions">
@@ -141,8 +136,8 @@ export function AgentsDashboard() {
                             Edit
                           </DropdownMenuItem>
                           <DropdownMenuItem
+                            variant="destructive"
                             onClick={() => setDeletingAgentId(agent.id)}
-                            className="text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
                           >
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete
@@ -158,14 +153,12 @@ export function AgentsDashboard() {
                   </CardDescription>
                   <div className="mb-4 flex flex-wrap gap-1.5">
                     {agent.tools.slice(0, 3).map((toolId) => (
-                      <Badge key={toolId} variant="secondary" className={FLUID_BADGE}>
+                      <Badge key={toolId} variant="secondary">
                         {toolId.replace("-", " ")}
                       </Badge>
                     ))}
                     {agent.tools.length > 3 && (
-                      <Badge variant="secondary" className={FLUID_BADGE}>
-                        +{agent.tools.length - 3} more
-                      </Badge>
+                      <Badge variant="secondary">+{agent.tools.length - 3} more</Badge>
                     )}
                   </div>
                   <div className="flex items-center justify-between">
