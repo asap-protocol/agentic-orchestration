@@ -103,8 +103,12 @@ for (const theme of ["light", "dark"] as const) {
         await page.route("**/api/executions", (route) => route.fulfill({ json: runs }))
         await open(page)
         await expect(page.locator("html")).toHaveClass(new RegExp(theme))
-        // A status badge in the wrong color changes about 80 pixels.
-        await expect(page).toHaveScreenshot(`${name}-${theme}.png`, { maxDiffPixels: 50 })
+        await expect(page).toHaveScreenshot(`${name}-${theme}.png`, {
+          // A status badge in the wrong color changes about 80 pixels.
+          maxDiffPixels: 50,
+          // The app fonts have no ⌘, so each machine draws it with a different system font.
+          mask: [page.getByText("⌘K")],
+        })
       })
     }
   })
