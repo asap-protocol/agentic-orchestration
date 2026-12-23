@@ -23,6 +23,13 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-node-flow: var(--node-flow);
+  --color-node-agent: var(--node-agent);
+  --color-node-decision: var(--node-decision);
+  --color-node-external: var(--node-external);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -46,10 +53,23 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+  --transition-duration-fast: var(--duration-fast);
+  --transition-duration-base: var(--duration-base);
+  --transition-duration-slow: var(--duration-slow);
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+@theme static {
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
 }
 
 :root {
   --radius: 0.625rem;
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 240ms;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -66,6 +86,13 @@
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.5 0.12 155);
+  --warning: oklch(0.53 0.11 70);
+  --info: oklch(0.52 0.12 240);
+  --node-flow: oklch(0.5 0 0);
+  --node-agent: oklch(0.52 0.19 275);
+  --node-decision: oklch(0.55 0.17 340);
+  --node-external: oklch(0.54 0.09 205);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -113,6 +140,13 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.68 0.2 25);
   --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.76 0.15 155);
+  --warning: oklch(0.8 0.14 80);
+  --info: oklch(0.74 0.12 240);
+  --node-flow: oklch(0.7 0 0);
+  --node-agent: oklch(0.7 0.16 280);
+  --node-decision: oklch(0.74 0.14 340);
+  --node-external: oklch(0.77 0.1 205);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 12%);
   --ring: oklch(0.62 0.2 280);
