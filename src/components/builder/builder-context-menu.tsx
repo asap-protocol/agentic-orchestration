@@ -29,8 +29,6 @@ import {
 } from "lucide-react"
 import type { WorkflowNode } from "@/lib/workflow-types"
 
-const MENU_CONTENT = "border border-white/10 bg-popover text-popover-foreground shadow-none"
-
 export interface NodeContextMenuProps {
   onDuplicate: () => void
   onCopy: () => void
@@ -67,7 +65,7 @@ export function NodeContextMenu({
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent className={MENU_CONTENT} side="right" align="start">
+      <DropdownMenuContent side="right" align="start">
         <DropdownMenuItem onSelect={onDuplicate}>
           <Layers className="h-4 w-4" />
           Duplicate
@@ -82,7 +80,7 @@ export function NodeContextMenu({
               <Frame className="h-4 w-4" />
               Add to frame
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className={MENU_CONTENT}>
+            <DropdownMenuSubContent>
               {availableFrames.map((frame) => (
                 <DropdownMenuItem key={frame.id} onSelect={() => onAssignToFrame(nodeId, frame.id)}>
                   {frame.data?.label ?? "Frame"}
@@ -104,9 +102,9 @@ export function NodeContextMenu({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled>
-          <MessageSquare className="h-4 w-4 opacity-50" />
+          <MessageSquare className="h-4 w-4" />
           Add Comment
-          <span className="text-muted-foreground ml-auto text-[10px]">Coming soon</span>
+          <span className="text-muted-foreground ml-auto text-xs">Coming soon</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -133,7 +131,7 @@ export function PaneContextMenu({
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent className={MENU_CONTENT} side="right" align="start">
+      <DropdownMenuContent side="right" align="start">
         <DropdownMenuItem onSelect={onPaste}>
           <ClipboardPaste className="h-4 w-4" />
           Paste

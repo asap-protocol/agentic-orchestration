@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -71,8 +72,8 @@ export function VersionHistoryPanel({
   if (!isOpen) return null
 
   return (
-    <div className="bg-card/95 border-border absolute inset-y-0 right-0 z-40 flex w-80 flex-col border-l backdrop-blur-md">
-      <div className="border-border flex h-14 items-center justify-between border-b px-4">
+    <div className="bg-card absolute inset-y-0 right-0 z-40 flex w-80 flex-col border-l">
+      <div className="flex h-14 items-center justify-between border-b px-4">
         <div className="flex items-center gap-2">
           <History className="text-muted-foreground h-4 w-4" />
           <h2 className="font-semibold">Version History</h2>
@@ -94,8 +95,8 @@ export function VersionHistoryPanel({
             <div
               key={version.id}
               className={cn(
-                "border-border hover:bg-accent/50 cursor-pointer space-y-2 rounded-lg border p-3 transition-colors",
-                selectedVersionId === version.id && "ring-primary ring-2",
+                "hover:bg-accent cursor-pointer space-y-2 rounded-lg border p-3 transition-colors",
+                selectedVersionId === version.id && "border-primary-text ring-primary-text ring-1",
               )}
               onClick={() => setSelectedVersionId(version.id)}
             >
@@ -152,19 +153,16 @@ export function VersionHistoryPanel({
               {version.tags && version.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {version.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="bg-primary/10 text-primary-text flex items-center gap-1 rounded px-2 py-0.5 text-xs"
-                    >
-                      <Tag className="h-3 w-3" />
+                    <Badge key={tag} variant="secondary">
+                      <Tag />
                       {tag}
-                    </span>
+                    </Badge>
                   ))}
                 </div>
               )}
 
               {selectedVersionId === version.id && (
-                <div className="border-border flex items-center gap-2 border-t pt-2">
+                <div className="flex items-center gap-2 border-t pt-2">
                   <Input
                     placeholder="Add tag..."
                     value={tagInput}

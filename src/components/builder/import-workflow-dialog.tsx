@@ -42,7 +42,7 @@ export function ImportWorkflowDialog({ open, onClose, onImported }: ImportWorkfl
           <Textarea
             placeholder="Paste your workflow JSON here..."
             aria-label="Workflow JSON"
-            className="border-border/80 bg-background/70 max-h-[50vh] min-h-[300px] font-mono text-sm"
+            className="max-h-[50vh] min-h-[300px] font-mono"
             value={importData}
             onChange={(e) => setImportData(e.target.value)}
           />

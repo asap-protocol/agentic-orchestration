@@ -62,7 +62,7 @@ export function GradientEdge({
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
           >
             {label && (
-              <span className="border-border bg-card text-foreground rounded-lg border px-2 py-0.5 text-xs">
+              <span className="bg-card text-foreground rounded-md border px-2 py-0.5 text-xs">
                 {label}
               </span>
             )}
@@ -70,7 +70,7 @@ export function GradientEdge({
               <Button
                 variant="outline"
                 size="icon"
-                className="bg-card hover:text-destructive-text h-7 w-7 rounded-lg"
+                className="bg-card hover:text-destructive-text h-7 w-7"
                 onClick={onDelete}
                 aria-label="Delete connection"
                 title="Delete connection"

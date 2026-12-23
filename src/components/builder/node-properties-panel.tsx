@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Settings2 } from "lucide-react"
 import { ModelSelect } from "@/components/model-select"
 import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -45,7 +46,7 @@ export function NodePropertiesPanel({
   return (
     <div
       className={cn(
-        "border-border/80 bg-card/90 relative z-40 border-l backdrop-blur-md transition-all duration-300",
+        "bg-card duration-slow relative z-40 border-l transition-[width]",
         isOpen ? "w-80" : "w-0",
       )}
     >
@@ -53,10 +54,7 @@ export function NodePropertiesPanel({
       <Button
         variant="outline"
         size="icon"
-        className={cn(
-          "border-border/80 bg-card text-muted-foreground absolute top-4 -left-4 z-50 h-8 w-8 rounded-full border",
-          "hover:text-foreground transition-all duration-300 hover:scale-110",
-        )}
+        className="bg-card text-muted-foreground absolute top-4 -left-4 z-50 h-8 w-8 rounded-full"
         onClick={onToggle}
         aria-label={isOpen ? "Close properties panel" : "Open properties panel"}
       >
@@ -68,14 +66,12 @@ export function NodePropertiesPanel({
           {node ? (
             <>
               {/* Header */}
-              <div className="border-border/80 border-b p-5">
+              <div className="border-b py-4 pr-4 pl-6">
                 <div className="flex items-center gap-3">
                   <NodeIcon type={node.type} />
                   <div>
-                    <h2 className="text-foreground leading-snug font-semibold tracking-tight">
-                      {node.data.label}
-                    </h2>
-                    <p className="text-muted-foreground/70 mt-0.5 text-[11px] font-medium tracking-widest uppercase">
+                    <h2 className="leading-snug font-semibold">{node.data.label}</h2>
+                    <p className="text-muted-foreground mt-0.5 text-xs">
                       {NODE_TYPES[node.type].label} Node
                     </p>
                   </div>
@@ -83,37 +79,26 @@ export function NodePropertiesPanel({
               </div>
 
               {/* Properties Form */}
-              <div className="flex-1 space-y-5 overflow-y-auto p-5" onBlur={onCommit}>
+              <div className="flex-1 space-y-4 overflow-y-auto p-4" onBlur={onCommit}>
                 {/* Label (all nodes) */}
                 <div className="space-y-2">
-                  <Label
-                    htmlFor="label"
-                    className="text-muted-foreground/80 text-xs font-semibold tracking-wider uppercase"
-                  >
-                    Label
-                  </Label>
+                  <Label htmlFor="label">Label</Label>
                   <Input
                     id="label"
                     value={formData.label}
-                    className="border-border/80 bg-background/70 rounded-xl text-sm"
                     onChange={(e) => onChange({ ...formData, label: e.target.value })}
                   />
                 </div>
 
                 {/* Description (all nodes) */}
                 <div className="space-y-2">
-                  <Label
-                    htmlFor="description"
-                    className="text-muted-foreground/80 text-xs font-semibold tracking-wider uppercase"
-                  >
-                    Description
-                  </Label>
+                  <Label htmlFor="description">Description</Label>
                   <Textarea
                     id="description"
                     value={formData.description || ""}
                     onChange={(e) => onChange({ ...formData, description: e.target.value })}
                     rows={2}
-                    className="border-border/80 bg-background/70 resize-none rounded-xl text-sm"
+                    className="resize-none"
                   />
                 </div>
 
@@ -121,12 +106,7 @@ export function NodePropertiesPanel({
                 {node.type === "agent" && (
                   <>
                     <div className="space-y-2">
-                      <Label
-                        htmlFor="model"
-                        className="text-muted-foreground/80 text-xs font-semibold tracking-wider uppercase"
-                      >
-                        Model
-                      </Label>
+                      <Label htmlFor="model">Model</Label>
                       <ModelSelect
                         id="model"
                         value={formData.model}
@@ -138,19 +118,14 @@ export function NodePropertiesPanel({
                     </div>
 
                     <div className="space-y-2">
-                      <Label
-                        htmlFor="systemPrompt"
-                        className="text-muted-foreground/80 text-xs font-semibold tracking-wider uppercase"
-                      >
-                        System Prompt
-                      </Label>
+                      <Label htmlFor="systemPrompt">System Prompt</Label>
                       <Textarea
                         id="systemPrompt"
                         value={formData.systemPrompt || ""}
                         onChange={(e) => onChange({ ...formData, systemPrompt: e.target.value })}
                         rows={4}
                         placeholder="You are a helpful assistant..."
-                        className="border-border/80 bg-background/70 resize-none rounded-xl text-sm"
+                        className="resize-none"
                       />
                     </div>
                   </>
@@ -159,12 +134,7 @@ export function NodePropertiesPanel({
                 {/* Guardrail-specific fields */}
                 {node.type === "guardrail" && (
                   <div className="space-y-2">
-                    <Label
-                      htmlFor="guardrailType"
-                      className="text-muted-foreground/80 text-xs font-semibold tracking-wider uppercase"
-                    >
-                      Guardrail Type
-                    </Label>
+                    <Label htmlFor="guardrailType">Guardrail Type</Label>
                     <Select
                       value={formData.guardrailType || "jailbreak"}
                       onValueChange={(value) => {
@@ -175,16 +145,12 @@ export function NodePropertiesPanel({
                         onCommit()
                       }}
                     >
-                      <SelectTrigger className="border-border/80 bg-background/70 rounded-xl text-sm">
+                      <SelectTrigger id="guardrailType" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="border-border/80 bg-popover rounded-xl">
+                      <SelectContent>
                         {GUARDRAIL_TYPES.map((type) => (
-                          <SelectItem
-                            key={type.value}
-                            value={type.value}
-                            className="cursor-pointer rounded-lg"
-                          >
+                          <SelectItem key={type.value} value={type.value}>
                             {type.label}
                           </SelectItem>
                         ))}
@@ -196,19 +162,14 @@ export function NodePropertiesPanel({
                 {/* Condition-specific fields */}
                 {node.type === "condition" && (
                   <div className="space-y-2">
-                    <Label
-                      htmlFor="condition"
-                      className="text-muted-foreground/80 text-xs font-semibold tracking-wider uppercase"
-                    >
-                      Condition Expression
-                    </Label>
+                    <Label htmlFor="condition">Condition Expression</Label>
                     <Textarea
                       id="condition"
                       value={formData.condition || ""}
                       onChange={(e) => onChange({ ...formData, condition: e.target.value })}
                       rows={3}
                       placeholder="e.g., intent === 'support'"
-                      className="border-border/80 bg-muted/30 text-muted-foreground/90 resize-none rounded-xl font-mono text-sm"
+                      className="resize-none font-mono"
                     />
                   </div>
                 )}
@@ -216,33 +177,23 @@ export function NodePropertiesPanel({
                 {/* MCP-specific fields */}
                 {node.type === "mcp" && (
                   <div className="space-y-2">
-                    <Label
-                      htmlFor="mcpServer"
-                      className="text-muted-foreground/80 text-xs font-semibold tracking-wider uppercase"
-                    >
-                      MCP Server URL
-                    </Label>
+                    <Label htmlFor="mcpServer">MCP Server URL</Label>
                     <Input
                       id="mcpServer"
                       value={formData.mcpServer || ""}
                       onChange={(e) => onChange({ ...formData, mcpServer: e.target.value })}
                       placeholder="https://mcp.example.com"
-                      className="border-border/80 bg-background/70 rounded-xl text-sm"
                     />
                   </div>
                 )}
               </div>
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-              <div className="border-border/80 bg-muted/30 mb-4 rounded-full border p-4">
-                <Settings2 className="text-muted-foreground/40 h-8 w-8" />
-              </div>
-              <h3 className="text-foreground mb-1 font-medium tracking-tight">No Node Selected</h3>
-              <p className="text-muted-foreground/60 max-w-[200px] text-[13px] leading-relaxed">
-                Click a node on the canvas to configure its properties here.
-              </p>
-            </div>
+            <EmptyState
+              icon={Settings2}
+              title="No Node Selected"
+              description="Click a node on the canvas to configure its properties here."
+            />
           )}
         </div>
       )}

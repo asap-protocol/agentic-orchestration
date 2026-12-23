@@ -44,7 +44,7 @@ export function BuilderToolbar({
 }: BuilderToolbarProps) {
   return (
     <div
-      className="border-border/80 bg-card flex h-14 shrink-0 items-center gap-1 border-b px-3"
+      className="bg-card flex h-14 shrink-0 items-center gap-1 border-b px-3"
       data-testid="builder-toolbar"
     >
       <div className="mr-auto flex min-w-0 items-center gap-3">{children}</div>
@@ -108,7 +108,7 @@ export function CanvasControls({ onAutoLayout }: { onAutoLayout: () => void }) {
     { label: "Auto layout", icon: ArrowDownUp, onClick: onAutoLayout },
   ]
   return (
-    <div className="border-border/80 bg-card absolute bottom-4 left-4 z-10 flex flex-col items-center rounded-lg border p-1">
+    <div className="bg-card absolute bottom-4 left-4 z-10 flex flex-col items-center rounded-lg border p-1">
       {controls.map(({ label, icon: Icon, onClick }) => (
         <Button
           key={label}

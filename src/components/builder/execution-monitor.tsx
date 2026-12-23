@@ -69,9 +69,9 @@ export function ExecutionMonitor({
   if (!isOpen) return null
 
   return (
-    <div className="bg-card/95 border-border absolute inset-y-0 right-0 z-50 flex w-96 flex-col border-l backdrop-blur-md">
+    <div className="bg-card absolute inset-y-0 right-0 z-50 flex w-96 flex-col border-l">
       {/* Header */}
-      <div className="border-border flex h-14 items-center justify-between border-b px-4">
+      <div className="flex h-14 items-center justify-between border-b px-4">
         <h2 className="font-semibold">Execution Monitor</h2>
         <Button
           variant="ghost"
@@ -85,7 +85,7 @@ export function ExecutionMonitor({
       </div>
 
       {/* Input Section */}
-      <div className="border-border space-y-3 border-b p-4">
+      <div className="space-y-3 border-b p-4">
         <div className="space-y-2">
           <label className="text-sm font-medium">Input Message</label>
           <Input
@@ -121,7 +121,7 @@ export function ExecutionMonitor({
       {execution && (
         <div className="flex flex-1 flex-col overflow-hidden">
           {/* Status Bar */}
-          <div className="border-border space-y-2 border-b p-4">
+          <div className="space-y-2 border-b p-4">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground text-sm">Status</span>
               <StatusBadge status={execution.status} />

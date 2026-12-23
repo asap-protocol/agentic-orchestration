@@ -141,13 +141,6 @@
   }
 }
 
-/* Added custom animations for canvas interactions */
-@keyframes dashOffset {
-  to {
-    stroke-dashoffset: -24;
-  }
-}
-
 @keyframes flowDash {
   to {
     stroke-dashoffset: -12;
@@ -169,35 +162,6 @@
   }
   .hover-lift:active {
     transform: scale(0.98);
-  }
-
-  /* Smooth node dragging */
-  .node-drag-active {
-    transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* Connection line animations */
-  .connection-line {
-    transition:
-      stroke 0.2s ease,
-      stroke-width 0.2s ease;
-  }
-
-  /* Handle pulse animation */
-  @keyframes handlePulse {
-    0%,
-    100% {
-      transform: scale(1);
-      opacity: 1;
-    }
-    50% {
-      transform: scale(1.15);
-      opacity: 0.8;
-    }
-  }
-
-  .handle-active {
-    animation: handlePulse 1.5s ease-in-out infinite;
   }
 
   .animate-flow-dash {
