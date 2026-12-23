@@ -118,7 +118,7 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
               <CommandEmpty>No workflow with this name</CommandEmpty>
               <CommandGroup heading="Workflows" className="max-h-48 overflow-y-auto">
                 {error && (
-                  <p className="text-destructive px-2 py-1.5 text-sm">
+                  <p className="text-destructive-text px-2 py-1.5 text-sm">
                     Could not load your workflows: {error.message}
                   </p>
                 )}
@@ -181,10 +181,10 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
                 <CommandItem
                   value="delete"
                   keywords={["Delete"]}
-                  className="text-destructive data-[selected=true]:text-destructive"
+                  className="text-destructive-text data-[selected=true]:text-destructive-text"
                   onSelect={closeMenuAnd(() => setDialog("delete"))}
                 >
-                  <Trash2 className="text-destructive" />
+                  <Trash2 className="text-destructive-text" />
                   Delete
                 </CommandItem>
               </CommandGroup>

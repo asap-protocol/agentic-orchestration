@@ -20,10 +20,10 @@ const categoryIcons: Record<string, ReactNode> = {
 }
 
 const categoryColors: Record<string, string> = {
-  web: "border border-primary/20 bg-primary/10 text-primary",
+  web: "border border-primary/20 bg-primary/10 text-primary-text",
   data: "border border-border bg-muted text-muted-foreground",
   code: "border border-accent-foreground/20 bg-accent text-accent-foreground",
-  utility: "border border-primary/20 bg-primary/10 text-primary",
+  utility: "border border-primary/20 bg-primary/10 text-primary-text",
 }
 
 export function ToolsLibrary() {

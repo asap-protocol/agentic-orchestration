@@ -108,7 +108,7 @@ export function ExecutionMonitor({
             </>
           )}
         </Button>
-        {runError ? <p className="text-destructive text-sm">{runError}</p> : null}
+        {runError ? <p className="text-destructive-text text-sm">{runError}</p> : null}
         <Link
           href={`/runs?workflowId=${workflowId}`}
           className="text-muted-foreground hover:text-foreground block text-center text-xs underline underline-offset-4"

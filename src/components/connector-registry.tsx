@@ -108,7 +108,7 @@ export function ConnectorRegistry() {
         <Card className="p-6">
           <div className="flex items-center gap-3">
             <div className="border-primary/20 bg-primary/10 rounded-lg border p-3">
-              <CheckCircle2 className="text-primary h-6 w-6" />
+              <CheckCircle2 className="text-primary-text h-6 w-6" />
             </div>
             <div>
               <p className="text-muted-foreground text-sm">Connected</p>

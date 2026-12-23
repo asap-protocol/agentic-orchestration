@@ -36,10 +36,10 @@ const categoryIcons: Record<string, LucideIcon> = {
 }
 
 const categoryColors: Record<string, string> = {
-  "customer-support": "text-primary border border-primary/20 bg-primary/10",
+  "customer-support": "text-primary-text border border-primary/20 bg-primary/10",
   "data-analysis": "text-accent-foreground border border-accent-foreground/20 bg-accent",
   "content-creation": "text-muted-foreground border border-border bg-muted",
-  automation: "text-primary border border-primary/20 bg-primary/10",
+  automation: "text-primary-text border border-primary/20 bg-primary/10",
   research: "text-accent-foreground border border-accent-foreground/20 bg-accent",
 }
 
@@ -148,7 +148,7 @@ export function TemplatesLibrary() {
         {!searchQuery && !selectedCategory && popularTemplates && (
           <div className="mb-12">
             <div className="mb-4 flex items-center gap-2">
-              <TrendingUp className="text-primary h-5 w-5" />
+              <TrendingUp className="text-primary-text h-5 w-5" />
               <h2 className="text-xl font-semibold">Popular Templates</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

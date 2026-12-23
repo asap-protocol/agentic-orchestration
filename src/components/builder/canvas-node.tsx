@@ -44,7 +44,7 @@ const NODE_COLORS: Record<NodeType, { bg: string; iconBg: string; border: string
       bg: "bg-card/95",
       iconBg: "bg-primary/10",
       border: "border-border/80",
-      icon: "text-primary",
+      icon: "text-primary-text",
     },
     end: {
       bg: "bg-card/95",
@@ -56,7 +56,7 @@ const NODE_COLORS: Record<NodeType, { bg: string; iconBg: string; border: string
       bg: "bg-card/95",
       iconBg: "bg-primary/15",
       border: "border-border/80",
-      icon: "text-primary",
+      icon: "text-primary-text",
     },
     guardrail: {
       bg: "bg-card/95",
@@ -86,7 +86,7 @@ const NODE_COLORS: Record<NodeType, { bg: string; iconBg: string; border: string
       bg: "bg-card/95",
       iconBg: "bg-primary/15",
       border: "border-border/80",
-      icon: "text-primary",
+      icon: "text-primary-text",
     },
     frame: {
       bg: "bg-card/95",
@@ -203,7 +203,7 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
 
         {nodeType === "agent" && data?.model && (
           <div className="mt-4 flex items-center gap-2 pt-1">
-            <span className="border-primary/20 bg-primary/10 text-primary rounded-xl border px-2.5 py-1 text-[11px] font-medium">
+            <span className="border-primary/20 bg-primary/10 text-primary-text rounded-xl border px-2.5 py-1 text-[11px] font-medium">
               {modelName(data.model)}
             </span>
             {data.tools && data.tools.length > 0 && (

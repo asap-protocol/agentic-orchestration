@@ -17,9 +17,9 @@ export function formatRunDuration({ startedAt, completedAt }: WorkflowExecution)
 const LOG_ICONS: Record<ExecutionLog["type"], { icon: typeof Play; className: string }> = {
   success: { icon: CheckCircle2, className: "text-emerald-500" },
   error: { icon: XCircle, className: "text-rose-500" },
-  info: { icon: ChevronRight, className: "text-primary" },
+  info: { icon: ChevronRight, className: "text-primary-text" },
   "tool-call": { icon: Play, className: "text-accent-foreground" },
-  "tool-result": { icon: CheckCircle2, className: "text-primary" },
+  "tool-result": { icon: CheckCircle2, className: "text-primary-text" },
 }
 
 interface RunLogsProps {

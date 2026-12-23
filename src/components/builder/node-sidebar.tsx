@@ -109,7 +109,7 @@ const NODE_CATEGORIES = [
 const COLOR_CLASSES: Record<string, { bg: string; icon: string; border: string }> = {
   emerald: {
     bg: "bg-primary/10",
-    icon: "text-primary",
+    icon: "text-primary-text",
     border: "border-primary/20",
   },
   rose: {
@@ -119,7 +119,7 @@ const COLOR_CLASSES: Record<string, { bg: string; icon: string; border: string }
   },
   blue: {
     bg: "bg-primary/15",
-    icon: "text-primary",
+    icon: "text-primary-text",
     border: "border-primary/20",
   },
   purple: {
@@ -144,7 +144,7 @@ const COLOR_CLASSES: Record<string, { bg: string; icon: string; border: string }
   },
   teal: {
     bg: "bg-primary/15",
-    icon: "text-primary",
+    icon: "text-primary-text",
     border: "border-primary/20",
   },
 }
@@ -195,7 +195,7 @@ export function NodeSidebar({ isOpen, onToggle, onAddNode }: NodeSidebarProps) {
             <div className="border-border/80 border-b p-5">
               <h2 className="mb-4 text-lg leading-snug font-semibold tracking-tight">Add Nodes</h2>
               <div className="group relative">
-                <Search className="text-muted-foreground group-focus-within:text-primary absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors" />
+                <Search className="text-muted-foreground group-focus-within:text-primary-text absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors" />
                 <Input
                   placeholder="Search nodes..."
                   className="border-border/80 bg-background/70 placeholder:text-muted-foreground/50 h-10 rounded-xl pl-9 text-sm"

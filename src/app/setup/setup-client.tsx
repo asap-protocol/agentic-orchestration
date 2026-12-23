@@ -192,7 +192,7 @@ export function SetupClient() {
                   href="https://supabase.com/dashboard"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline"
+                  className="text-primary-text hover:underline"
                 >
                   supabase.com/dashboard
                 </a>{" "}

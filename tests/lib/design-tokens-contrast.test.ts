@@ -55,6 +55,18 @@ describe.each(Object.entries(themes))("%s theme", (_, tokens) => {
     expect(contrast(color, tint(color, 0.12, card))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each(["primary", "destructive"])("--%s is readable as a fill and as a text", (name) => {
+    const fill = parse(tokens, name)
+    const text = parse(tokens, `${name}-text`)
+    expect(contrast(fill, parse(tokens, `${name}-foreground`))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(text, tint(fill, 0.15, card))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it("--muted-foreground is readable on --muted", () => {
+    const text = parse(tokens, "muted-foreground")
+    expect(contrast(text, parse(tokens, "muted"))).toBeGreaterThanOrEqual(4.5)
+  })
+
   it.each(["node-flow", "node-agent", "node-decision", "node-external"])(
     "--%s is visible as an icon on its own 12%% tint",
     (name) => {

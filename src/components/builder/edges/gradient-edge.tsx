@@ -72,7 +72,7 @@ export function GradientEdge({
               <Button
                 variant="outline"
                 size="icon"
-                className="bg-card hover:text-destructive h-7 w-7 rounded-lg"
+                className="bg-card hover:text-destructive-text h-7 w-7 rounded-lg"
                 onClick={onDelete}
                 aria-label="Delete connection"
                 title="Delete connection"

@@ -621,7 +621,7 @@ function DraftStatusText({ status, onRetry }: { status: DraftStatus; onRetry: ()
       {status === "saving" && "Saving..."}
       {status === "saved" && "Saved"}
       {status === "failed" && (
-        <span className="text-destructive">
+        <span className="text-destructive-text">
           Not saved.{" "}
           <button type="button" className="underline underline-offset-4" onClick={onRetry}>
             Try again

@@ -90,7 +90,7 @@ export function MCPManager() {
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="border-primary/20 bg-primary/10 rounded-lg border p-2">
-                        <Server className="text-primary h-5 w-5" />
+                        <Server className="text-primary-text h-5 w-5" />
                       </div>
                       <div>
                         <h3 className="font-semibold">{server.name}</h3>
@@ -110,7 +110,7 @@ export function MCPManager() {
                         handleDeleteServer(server)
                       }}
                     >
-                      <Trash2 className="text-destructive h-4 w-4" />
+                      <Trash2 className="text-destructive-text h-4 w-4" />
                     </Button>
                   </div>
                 </Card>

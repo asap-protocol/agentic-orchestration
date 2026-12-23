@@ -27,7 +27,7 @@ export function ErrorState({ title, error, onRetry }: ErrorStateProps) {
     <Empty role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <CircleAlert className="text-destructive h-5 w-5" />
+          <CircleAlert className="text-destructive-text h-5 w-5" />
         </EmptyMedia>
         <EmptyTitle>
           <h2 className="text-lg font-semibold">{signedOut ? "You are signed out" : title}</h2>
