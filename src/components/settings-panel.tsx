@@ -1,8 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { Check } from "lucide-react"
 import { useTheme } from "next-themes"
 import { PageFrame } from "@/components/page-frame"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import {
@@ -13,26 +15,36 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-const ACCENT_COLORS = [
-  { oklch: "oklch(0.576 0.204 262.881)", label: "Blue" },
-  { oklch: "oklch(0.637 0.235 293.755)", label: "Violet" },
-  { oklch: "oklch(0.647 0.177 164.364)", label: "Emerald" },
-  { oklch: "oklch(0.756 0.178 66.29)", label: "Amber" },
-  { oklch: "oklch(0.637 0.237 25.331)", label: "Red" },
+/** The colors are in globals.css. Indigo is the default, so nothing is stored for it. */
+const ACCENTS = [
+  { name: "indigo", label: "Indigo (default)" },
+  { name: "blue", label: "Blue" },
+  { name: "violet", label: "Violet" },
+  { name: "emerald", label: "Emerald" },
 ]
 
 export function SettingsPanel() {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setMounted(true), [])
+  const [accent, setAccent] = useState("indigo")
 
-  const handleColorChange = (colorObj: { oklch: string; label: string }) => {
+  useEffect(() => {
+    // The script in layout.tsx puts the stored accent on <html> before the first paint.
+    const stored = ACCENTS.find((a) => a.name === document.documentElement.dataset.accent)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (stored) setAccent(stored.name)
+    setMounted(true)
+  }, [])
+
+  const chooseAccent = (name: string) => {
+    setAccent(name)
+    if (name === "indigo") document.documentElement.removeAttribute("data-accent")
+    else document.documentElement.setAttribute("data-accent", name)
     try {
-      localStorage.setItem("app-accent-color", colorObj.oklch)
-      document.documentElement.style.setProperty("--primary", colorObj.oklch)
+      if (name === "indigo") localStorage.removeItem("app-accent-color")
+      else localStorage.setItem("app-accent-color", name)
     } catch (e) {
-      console.error(e instanceof Error ? e.message : String(e))
+      console.error(`Could not save the accent color "${name}":`, e)
     }
   }
 
@@ -58,17 +70,22 @@ export function SettingsPanel() {
             </Select>
           </div>
           <div className="space-y-2">
-            <p className="text-sm font-medium">Accent color</p>
-            <div className="flex gap-2">
-              {ACCENT_COLORS.map((color) => (
-                <button
-                  key={color.label}
-                  type="button"
-                  onClick={() => handleColorChange(color)}
-                  className="hover:border-foreground h-8 w-8 rounded-xl border-2 border-transparent transition-colors"
-                  style={{ backgroundColor: color.oklch }}
-                  aria-label={`Accent color ${color.label}`}
-                />
+            <p id="accent-color" className="text-sm font-medium">
+              Accent color
+            </p>
+            <div role="group" aria-labelledby="accent-color" className="flex gap-2">
+              {ACCENTS.map(({ name, label }) => (
+                <Button
+                  key={name}
+                  size="icon"
+                  data-accent={name}
+                  onClick={() => chooseAccent(name)}
+                  aria-label={label}
+                  aria-pressed={accent === name}
+                  title={label}
+                >
+                  {accent === name && <Check aria-hidden="true" />}
+                </Button>
               ))}
             </div>
           </div>

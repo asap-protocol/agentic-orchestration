@@ -215,7 +215,7 @@ A line is 1 px. Nothing has a thick colored edge on one side.
 
 ### Inputs
 
-- **Style:** page background, 1 px border, 8 px corners.
+- **Style:** page background, 1 px border, 8 px corners. Text fields, selects and checkboxes look the same.
 - **Focus:** the border and a 2 px ring in the `--ring` color.
 - **Error:** red border, and the message below the field. The message says what to correct.
 

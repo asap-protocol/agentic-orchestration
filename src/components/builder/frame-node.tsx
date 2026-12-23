@@ -50,14 +50,13 @@ export function FrameNode({ data, selected }: NodeProps<FrameNodeType>) {
   return (
     <div
       className={cn(
-        "border-border/80 bg-card/90 rounded-lg border",
-        "transition-all duration-300 ease-out",
+        "bg-card rounded-lg border transition-[border-color,box-shadow]",
         "min-h-[80px] min-w-[120px]",
-        selected && "border-primary/40 ring-primary/40 ring-2",
+        selected && "border-primary-text ring-primary-text ring-1",
       )}
       style={{ width, height }}
     >
-      <div className="border-border/80 flex items-center border-b p-3">
+      <div className="flex items-center border-b p-3">
         {isEditing ? (
           <input
             type="text"
@@ -71,7 +70,7 @@ export function FrameNode({ data, selected }: NodeProps<FrameNodeType>) {
           />
         ) : (
           <span
-            className="text-foreground/90 cursor-text truncate text-sm font-medium"
+            className="cursor-text truncate text-sm font-medium"
             onDoubleClick={handleDoubleClick}
           >
             {label}

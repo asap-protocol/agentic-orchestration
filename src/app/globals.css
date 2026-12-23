@@ -13,6 +13,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-overlay: var(--overlay);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-text: var(--primary-text);
@@ -65,6 +66,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
+  --overlay: oklch(0 0 0 / 60%);
   --primary: oklch(0.52 0.19 275);
   --primary-text: oklch(0.52 0.19 275);
   --primary-foreground: oklch(0.985 0 0);
@@ -102,9 +104,9 @@
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
+  --card: oklch(0.175 0 0);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
+  --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.55 0.2 278);
   --primary-text: oklch(0.7 0.16 280);
@@ -130,19 +132,45 @@
   --ring: var(--primary-text);
 }
 
+/* The accents of the settings page. On <html> they replace the default indigo.
+   A swatch has its own data-accent, so it shows its color under each accent. */
+[data-accent="indigo"] {
+  --primary: oklch(0.55 0.2 278);
+}
+
+[data-accent="blue"] {
+  --primary: oklch(0.51 0.17 258);
+  --primary-text: oklch(0.51 0.17 258);
+}
+
+.dark[data-accent="blue"] {
+  --primary-text: oklch(0.7 0.15 255);
+}
+
+[data-accent="violet"] {
+  --primary: oklch(0.53 0.22 300);
+  --primary-text: oklch(0.53 0.22 300);
+}
+
+.dark[data-accent="violet"] {
+  --primary-text: oklch(0.72 0.16 300);
+}
+
+[data-accent="emerald"] {
+  --primary: oklch(0.5 0.11 160);
+  --primary-text: oklch(0.5 0.11 160);
+}
+
+.dark[data-accent="emerald"] {
+  --primary-text: oklch(0.74 0.14 160);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground selection:bg-primary/30;
-  }
-}
-
-/* Added custom animations for canvas interactions */
-@keyframes dashOffset {
-  to {
-    stroke-dashoffset: -24;
   }
 }
 
@@ -153,51 +181,6 @@
 }
 
 @layer utilities {
-  /* Touch-safe hover lift */
-  @media (hover: hover) {
-    .hover-lift:hover {
-      transform: translateY(-0.125rem);
-    }
-  }
-  .hover-lift {
-    will-change: transform;
-    transition:
-      transform 0.3s ease,
-      box-shadow 0.3s ease;
-  }
-  .hover-lift:active {
-    transform: scale(0.98);
-  }
-
-  /* Smooth node dragging */
-  .node-drag-active {
-    transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* Connection line animations */
-  .connection-line {
-    transition:
-      stroke 0.2s ease,
-      stroke-width 0.2s ease;
-  }
-
-  /* Handle pulse animation */
-  @keyframes handlePulse {
-    0%,
-    100% {
-      transform: scale(1);
-      opacity: 1;
-    }
-    50% {
-      transform: scale(1.15);
-      opacity: 0.8;
-    }
-  }
-
-  .handle-active {
-    animation: handlePulse 1.5s ease-in-out infinite;
-  }
-
   .animate-flow-dash {
     animation: flowDash 0.5s linear infinite;
   }

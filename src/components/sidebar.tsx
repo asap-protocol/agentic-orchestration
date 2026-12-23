@@ -56,7 +56,7 @@ function SidebarContent({
 
   return (
     <>
-      <div className="border-border/80 flex items-center justify-between border-b p-4">
+      <div className="flex items-center justify-between border-b p-4">
         {expanded && (
           <div className="flex items-center gap-2">
             <div className="bg-primary flex h-8 w-8 items-center justify-center rounded-lg">
@@ -89,9 +89,9 @@ function SidebarContent({
               href={item.href}
               onClick={onNavClick}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 transition-all duration-200 active:scale-[0.98]",
-                "hover:bg-accent/80 hover:text-accent-foreground",
-                isActive && "border-primary bg-accent text-foreground border-l-2",
+                "flex items-center gap-3 rounded-md px-3 py-2 transition-colors active:scale-[0.98]",
+                "hover:bg-accent hover:text-accent-foreground",
+                isActive && "bg-accent text-accent-foreground font-medium",
                 collapsed && !isMobile && "justify-center px-2",
               )}
             >
@@ -102,15 +102,15 @@ function SidebarContent({
         })}
       </nav>
 
-      <div className="border-border/80 border-t p-2">
+      <div className="border-t p-2">
         <a
           href={env.NEXT_PUBLIC_ASAP_PROTOCOL_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Open ASAP Protocol"
           className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2 transition-all duration-200 active:scale-[0.98]",
-            "text-muted-foreground hover:bg-accent/80 hover:text-foreground",
+            "flex items-center gap-3 rounded-md px-3 py-2 transition-colors active:scale-[0.98]",
+            "text-muted-foreground hover:bg-accent hover:text-foreground",
             collapsed && !isMobile && "justify-center px-2",
           )}
         >
@@ -119,7 +119,7 @@ function SidebarContent({
         </a>
       </div>
 
-      <div className="border-border/80 border-t p-4">
+      <div className="border-t p-4">
         {status === "authenticated" && user ? (
           <div className={cn(collapsed && !isMobile && "flex justify-center")}>
             <UserMenu user={user} />
@@ -131,7 +131,7 @@ function SidebarContent({
                 href={env.NEXT_PUBLIC_ASAP_PROTOCOL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-foreground transition-all duration-200"
+                className="hover:text-foreground transition-colors"
               >
                 Powered by ASAP protocol.
               </a>
@@ -151,7 +151,7 @@ export function Sidebar() {
   return (
     <>
       {/* Mobile: hamburger trigger + Sheet (< lg) */}
-      <div className="border-border/80 bg-card/80 fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b px-4 lg:hidden">
+      <div className="bg-card fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b px-4 lg:hidden">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button
@@ -163,7 +163,7 @@ export function Sidebar() {
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="border-border/80 bg-card/80 w-64 p-0">
+          <SheetContent side="left" className="w-64 p-0">
             <SheetHeader className="sr-only">
               <SheetTitle>Navigation</SheetTitle>
             </SheetHeader>
@@ -183,7 +183,7 @@ export function Sidebar() {
       {/* Desktop: sidebar (hidden below lg) */}
       <aside
         className={cn(
-          "border-border/80 bg-card/80 hidden flex-col border-r backdrop-blur-sm transition-all duration-300 lg:flex",
+          "bg-card duration-slow hidden flex-col border-r transition-[width] lg:flex",
           collapsed ? "w-16" : "w-64",
         )}
       >

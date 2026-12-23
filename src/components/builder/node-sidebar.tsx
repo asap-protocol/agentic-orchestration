@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils"
 import { SIMULATED_STEPS, type NodeType } from "@/lib/workflow-types"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { useState, useMemo } from "react"
-import { motion, AnimatePresence } from "framer-motion"
 import { NodeIcon } from "./node-icon"
 import { NODE_TYPES } from "./node-types"
 
@@ -42,114 +41,85 @@ export function NodeSidebar({ isOpen, onToggle, onAddNode }: NodeSidebarProps) {
   return (
     <div
       className={cn(
-        "border-border/80 bg-card/90 relative z-40 border-r backdrop-blur-md transition-all duration-300",
+        "bg-card duration-slow relative z-40 border-r transition-[width]",
         isOpen ? "w-72" : "w-0",
       )}
     >
       <Button
         variant="outline"
         size="icon"
-        className={cn(
-          "border-border/80 bg-card text-muted-foreground absolute top-4 -right-4 z-50 h-8 w-8 rounded-full border",
-          "hover:text-foreground transition-all duration-300 hover:scale-110",
-        )}
+        className="bg-card text-muted-foreground absolute top-4 -right-4 z-50 h-8 w-8 rounded-full"
         onClick={onToggle}
         aria-label={isOpen ? "Close node sidebar" : "Open node sidebar"}
       >
         {isOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
       </Button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="flex h-full flex-col"
-          >
-            <div className="border-border/80 border-b p-5">
-              <h2 className="mb-4 text-lg leading-snug font-semibold tracking-tight">Add Nodes</h2>
-              <div className="group relative">
-                <Search className="text-muted-foreground group-focus-within:text-primary-text absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transition-colors" />
-                <Input
-                  placeholder="Search nodes..."
-                  className="border-border/80 bg-background/70 placeholder:text-muted-foreground/50 h-10 rounded-xl pl-9 text-sm"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  aria-label="Search nodes"
-                />
-              </div>
+      {isOpen && (
+        <div className="animate-in fade-in duration-slow flex h-full flex-col ease-out">
+          <div className="border-b p-4">
+            <h2 className="mb-3 font-semibold">Add Nodes</h2>
+            <div className="relative">
+              <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+              <Input
+                placeholder="Search nodes..."
+                className="pl-9"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Search nodes"
+              />
             </div>
+          </div>
 
-            <div className="flex-1 space-y-8 overflow-y-auto p-5">
-              {filteredCategories.map((category) => (
-                <div key={category.name}>
-                  <h3 className="text-muted-foreground/70 mb-3 pl-1 text-[11px] font-semibold tracking-widest uppercase">
-                    {category.name}
-                  </h3>
-                  <div className="space-y-2.5">
-                    {category.types.map((type, i) => {
-                      const { label, description } = NODE_TYPES[type]
-                      return (
-                        <div
-                          key={type}
-                          draggable
-                          onDragStart={(e: React.DragEvent) => {
-                            e.dataTransfer.setData(
-                              "application/json",
-                              JSON.stringify({ type, label }),
-                            )
-                            e.dataTransfer.effectAllowed = "move"
-                          }}
+          <div className="flex-1 space-y-6 overflow-y-auto p-4">
+            {filteredCategories.map((category) => (
+              <div key={category.name}>
+                <h3 className="text-muted-foreground mb-2 text-xs font-medium">{category.name}</h3>
+                <div className="space-y-2">
+                  {category.types.map((type) => {
+                    const { label, description } = NODE_TYPES[type]
+                    return (
+                      <div
+                        key={type}
+                        draggable
+                        onDragStart={(e: React.DragEvent) => {
+                          e.dataTransfer.setData(
+                            "application/json",
+                            JSON.stringify({ type, label }),
+                          )
+                          e.dataTransfer.effectAllowed = "move"
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="bg-background hover:bg-accent flex w-full cursor-grab items-center gap-2.5 rounded-md border px-3 py-2.5 transition-colors active:cursor-grabbing"
+                          onClick={() => onAddNode(type)}
                         >
-                          <motion.button
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{
-                              delay: i * 0.05,
-                              type: "spring",
-                              stiffness: 300,
-                              damping: 24,
-                            }}
-                            className={cn(
-                              "flex w-full items-center gap-3 rounded-xl px-3.5 py-3 transition-colors duration-300 ease-out",
-                              "border-border/80 border",
-                              "bg-background/70 hover:bg-accent/40",
-                              "cursor-grab active:cursor-grabbing",
-                            )}
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => onAddNode(type)}
-                          >
-                            <NodeIcon type={type} />
-                            <div className="min-w-0 flex-1 text-left">
-                              <span className="text-foreground flex items-center gap-2 text-sm font-medium tracking-tight">
-                                {label}
-                                {SIMULATED_STEPS[type] && <StatusBadge status="simulated" />}
-                              </span>
-                              <span className="text-muted-foreground/70 mt-0.5 block truncate text-[11px]">
-                                {description}
-                              </span>
-                            </div>
-                          </motion.button>
-                        </div>
-                      )
-                    })}
-                  </div>
+                          <NodeIcon type={type} />
+                          <span className="min-w-0 flex-1 text-left">
+                            <span className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium">
+                              {label}
+                              {SIMULATED_STEPS[type] && <StatusBadge status="simulated" />}
+                            </span>
+                            <span className="text-muted-foreground mt-0.5 block truncate text-xs">
+                              {description}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    )
+                  })}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
+          </div>
 
-            <div className="border-border/80 bg-background/70 border-t p-5">
-              <p className="text-muted-foreground/60 text-[11px] leading-relaxed font-light">
-                Click to add at center, or drag to drop at a specific position. Connect nodes by
-                dragging from output to input handles.
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <p className="text-muted-foreground border-t p-4 text-xs">
+            Click to add at center, or drag to drop at a specific position. Connect nodes by
+            dragging from output to input handles.
+          </p>
+        </div>
+      )}
     </div>
   )
 }

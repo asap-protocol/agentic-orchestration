@@ -1,12 +1,13 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { GripVertical, Trash2 } from "lucide-react"
+import { Trash2 } from "lucide-react"
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react"
 import { cn } from "@/lib/utils"
 import { SIMULATED_STEPS, type NodeType, type NodeData } from "@/lib/workflow-types"
 import { modelName } from "@/lib/models"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { motion } from "framer-motion"
 import { NodeIcon } from "./node-icon"
@@ -33,14 +34,13 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
     <motion.div
       initial={hasMounted ? false : { opacity: 0, y: 10, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      whileHover={{ y: -2 }}
       transition={{ type: "spring", stiffness: 300, damping: 24 }}
       className={cn(
-        "w-[320px] rounded-2xl transition-shadow duration-300 ease-out",
-        "border-border/80 bg-card/95 border",
-        "hover:border-primary/40",
-        selected ? "ring-primary/40 z-10 ring-2" : "",
-        isHighlighted && "ring-primary/60 ring-2",
+        "bg-card w-[320px] rounded-lg border transition-[border-color,box-shadow]",
+        !selected && "hover:border-muted-foreground",
+        (selected || isHighlighted) && "border-primary-text ring-primary-text",
+        selected && "z-10 ring-1",
+        isHighlighted && "ring-2",
         "cursor-grab active:cursor-grabbing",
       )}
       onMouseEnter={() => setIsHovered(true)}
@@ -52,14 +52,14 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
           position={Position.Left}
           id="input"
           className={cn(
-            "!bg-background !-left-2.5 !z-30 !h-5 !w-5 !rounded-full !border-[3px] !transition-all !duration-300",
-            selected || isHovered ? "!border-primary !scale-110" : "!border-muted-foreground/40",
+            "!bg-background !-left-2.5 !z-30 !h-5 !w-5 !rounded-full !border-[3px] !transition-colors",
+            selected || isHovered ? "!border-primary-text" : "!border-muted-foreground",
           )}
         />
       )}
 
-      <div className="relative overflow-hidden rounded-2xl p-4">
-        <div className="group flex items-start gap-4">
+      <div className="relative overflow-hidden rounded-lg p-4">
+        <div className="group flex items-start gap-3">
           <NodeIcon type={nodeType} />
 
           <div className="min-w-0 flex-1 pt-0.5">
@@ -68,23 +68,18 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
                 {data?.label ?? "Node"}
               </h3>
               {SIMULATED_STEPS[nodeType] && <StatusBadge status="simulated" />}
-              {isHovered && (
-                <GripVertical className="text-muted-foreground/40 hover:text-foreground/80 ml-auto h-4 w-4 flex-shrink-0 transition-colors" />
-              )}
             </div>
             {data?.description && (
-              <p className="text-muted-foreground/80 mt-1 line-clamp-2 text-[13px] leading-relaxed font-light">
-                {data.description}
-              </p>
+              <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">{data.description}</p>
             )}
           </div>
 
-          <div className="absolute top-3 right-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          <div className="absolute top-3 right-3 opacity-0 transition-opacity group-hover:opacity-100">
             {(selected || isHovered) && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="nodrag nopan border-border/80 bg-background/80 text-muted-foreground hover:border-destructive hover:bg-destructive/80 h-7 w-7 rounded-full border transition-all duration-200 hover:scale-105 hover:text-white"
+                className="nodrag nopan border-border bg-card text-muted-foreground hover:border-destructive hover:bg-destructive hover:text-destructive-foreground h-7 w-7 rounded-full"
                 onClick={(e) => {
                   e.stopPropagation()
                   handleDelete()
@@ -100,28 +95,24 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
 
         {nodeType === "agent" && data?.model && (
           <div className="mt-4 flex items-center gap-2 pt-1">
-            <span className="border-primary/20 bg-primary/10 text-primary-text rounded-xl border px-2.5 py-1 text-[11px] font-medium">
-              {modelName(data.model)}
-            </span>
+            <Badge variant="secondary">{modelName(data.model)}</Badge>
             {data.tools && data.tools.length > 0 && (
-              <span className="border-border/80 bg-muted/30 text-muted-foreground/80 rounded-xl border px-2.5 py-1 text-[11px] font-medium">
+              <Badge variant="secondary">
                 {data.tools.length} tool{data.tools.length !== 1 ? "s" : ""}
-              </span>
+              </Badge>
             )}
           </div>
         )}
 
         {nodeType === "guardrail" && data?.guardrailType && (
           <div className="mt-4 pt-1">
-            <span className="border-border bg-muted text-muted-foreground inline-block rounded-xl border px-2.5 py-1 text-[11px] font-medium">
-              {data.guardrailType}
-            </span>
+            <Badge variant="secondary">{data.guardrailType}</Badge>
           </div>
         )}
 
         {nodeType === "condition" && data?.condition && (
           <div className="mt-4 pt-1">
-            <div className="border-border/80 bg-muted/30 text-muted-foreground/90 rounded-xl border px-3 py-2 font-mono text-[11px]">
+            <div className="bg-muted text-muted-foreground rounded-md px-3 py-2 font-mono text-xs">
               {data.condition}
             </div>
           </div>
@@ -134,8 +125,8 @@ export function CanvasNode({ data, selected, type: nodeTypeProp }: WorkflowNodeP
           position={Position.Right}
           id="output"
           className={cn(
-            "!bg-background !-right-2.5 !z-30 !h-5 !w-5 !rounded-full !border-[3px] !transition-all !duration-300",
-            selected || isHovered ? "!border-primary !scale-110" : "!border-muted-foreground/40",
+            "!bg-background !-right-2.5 !z-30 !h-5 !w-5 !rounded-full !border-[3px] !transition-colors",
+            selected || isHovered ? "!border-primary-text" : "!border-muted-foreground",
             "cursor-crosshair",
           )}
         />

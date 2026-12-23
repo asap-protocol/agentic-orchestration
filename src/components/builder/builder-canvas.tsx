@@ -192,7 +192,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         ...n,
         style: {
           ...n.style,
-          transition: "transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+          transition: "transform var(--duration-slow) var(--ease-out)",
         },
       }))
     }
@@ -491,14 +491,14 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               <Background gap={GRID_SIZE} size={1} color="var(--border)" />
               <CanvasControls onAutoLayout={handleAutoLayout} />
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="border-border/80 bg-card/80 text-muted-foreground hover:text-foreground absolute right-4 bottom-4 hidden h-8 rounded-lg border px-2.5 text-xs xl:inline-flex"
+                className="bg-card text-muted-foreground absolute right-4 bottom-4 hidden text-xs xl:inline-flex"
                 onClick={() => setCommandPaletteOpen(true)}
                 aria-label="Open command palette"
               >
                 <kbd className="font-mono">⌘K</kbd>
-                <span className="ml-1.5">Commands</span>
+                <span>Commands</span>
               </Button>
 
               {menuType === "pane" && menuPosition && (

@@ -1,113 +1,53 @@
 #!/usr/bin/env node
 /**
- * Design System Policy Checker
- * Enforces design-system-agent-builder.md §8 rules by scanning className strings
- * in TSX/JSX files against the policy manifest.
+ * Finds the values that DESIGN.md does not permit. The rules are in policy.json.
  *
  * Usage: node scripts/design-system/check.mjs
  */
-import { readFileSync, readdirSync, statSync } from "node:fs"
-import { join, relative } from "node:path"
+import { readFileSync, readdirSync } from "node:fs"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-const __dirname = fileURLToPath(new URL(".", import.meta.url))
-const ROOT = join(__dirname, "..", "..")
-const POLICY_PATH = join(__dirname, "policy.json")
+const ROOT = fileURLToPath(new URL("../..", import.meta.url))
+const policy = JSON.parse(readFileSync(new URL("policy.json", import.meta.url), "utf-8"))
 
-const policy = JSON.parse(readFileSync(POLICY_PATH, "utf-8"))
-
-const SRC_DIR = join(ROOT, "src")
-const EXTENSIONS = [".tsx", ".jsx"]
-
-function matchesGlob(filePath, glob) {
-  const rel = relative(ROOT, filePath).replace(/\\/g, "/")
-  const pattern = glob.replace(/\*\*/g, ".*").replace(/\*/g, "[^/]*")
-  return new RegExp(`^${pattern}$`).test(rel)
+/**
+ * Reads the whole text, so a class list can go over more than one line.
+ *
+ * @param {string} path
+ * @param {string} text
+ * @returns {{ rule: string, message: string, match: string, line: number }[]}
+ */
+export function findViolations(path, text) {
+  return policy.rules
+    .filter((rule) => !rule.allowedIn?.some((start) => path.startsWith(start)))
+    .flatMap((rule) =>
+      [...text.matchAll(new RegExp(rule.pattern, "g"))].map((match) => ({
+        rule: rule.id,
+        message: rule.message,
+        match: match[0],
+        line: text.slice(0, match.index).split("\n").length,
+      })),
+    )
 }
 
-function isExcluded(filePath) {
-  return policy.excludedPaths.some((exc) => matchesGlob(filePath, exc.glob))
-}
+function main() {
+  const paths = readdirSync(join(ROOT, "src"), { recursive: true })
+    .map((path) => `src/${path.replaceAll("\\", "/")}`)
+    .filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path))
 
-function isRoundedFullAllowed(filePath) {
-  const rel = relative(ROOT, filePath).replace(/\\/g, "/")
-  return policy.roundedFullAllowlist.some((entry) =>
-    rel.startsWith(entry.split(" —")[0].split(" —")[0].trim()),
-  )
-}
-
-function collectFiles(dir) {
-  const results = []
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry)
-    const stat = statSync(full)
-    if (stat.isDirectory()) {
-      results.push(...collectFiles(full))
-    } else if (EXTENSIONS.some((ext) => full.endsWith(ext))) {
-      results.push(full)
+  let count = 0
+  for (const path of paths) {
+    for (const v of findViolations(path, readFileSync(join(ROOT, path), "utf-8"))) {
+      count++
+      console.error(`${path}:${v.line}  ${v.match}  (${v.rule})\n  ${v.message}`)
     }
   }
-  return results
-}
-
-function extractClassNameStrings(line) {
-  const strings = []
-  const regex = /(?:className|cn\(|clsx\(|cva\().*?["'`]([^"'`]+)["'`]/g
-  let match
-  while ((match = regex.exec(line)) !== null) {
-    strings.push(match[1])
+  if (count > 0) {
+    console.error(`\nDesign system: ${count} violation(s). See DESIGN.md.`)
+    process.exit(1)
   }
-  return strings
+  console.log(`Design system: ${paths.length} files, no violations`)
 }
 
-const violations = []
-
-for (const file of collectFiles(SRC_DIR)) {
-  if (isExcluded(file)) continue
-
-  const content = readFileSync(file, "utf-8")
-  const lines = content.split("\n")
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-    const classStrings = extractClassNameStrings(line)
-
-    for (const cls of classStrings) {
-      for (const rule of policy.rules) {
-        if (rule.id === "no-rounded-full-buttons" && isRoundedFullAllowed(file)) continue
-
-        for (const pattern of rule.patterns) {
-          const isRegex = pattern.startsWith("#")
-          const regex = isRegex ? new RegExp(pattern) : null
-
-          if (isRegex ? regex.test(cls) : cls.includes(pattern)) {
-            violations.push({
-              file: relative(ROOT, file),
-              line: i + 1,
-              rule: rule.id,
-              severity: rule.severity,
-              pattern,
-              match: cls.substring(0, 80),
-              reference: rule.reference,
-            })
-          }
-        }
-      }
-    }
-  }
-}
-
-if (violations.length > 0) {
-  console.error(`\n  Design System Policy: ${violations.length} violation(s) found\n`)
-  for (const v of violations) {
-    const icon = v.severity === "error" ? "✖" : "⚠"
-    console.error(`  ${icon} ${v.file}:${v.line}`)
-    console.error(`    Rule: ${v.rule} (${v.severity})`)
-    console.error(`    Pattern: "${v.pattern}" found in: "${v.match}"`)
-    console.error(`    Ref: ${v.reference}\n`)
-  }
-  process.exit(1)
-} else {
-  console.log("\n  ✔ Design System Policy: All checks passed\n")
-  process.exit(0)
-}
+if (process.argv[1] === fileURLToPath(import.meta.url)) main()

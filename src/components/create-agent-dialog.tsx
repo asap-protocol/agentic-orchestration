@@ -136,7 +136,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
               {tools.map((tool) => (
                 <label
                   key={tool.id}
-                  className="border-border hover:border-primary/50 flex cursor-pointer items-start space-x-3 rounded-lg border p-3 transition-colors"
+                  className="hover:bg-accent has-data-[state=checked]:border-primary-text flex cursor-pointer items-start space-x-3 rounded-md border p-3 transition-colors"
                 >
                   <Checkbox
                     checked={selectedTools.includes(tool.id)}

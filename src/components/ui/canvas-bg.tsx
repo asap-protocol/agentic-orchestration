@@ -120,15 +120,12 @@ function RenderTrigger({ isVisible }: RenderTriggerProps) {
   return null
 }
 
-const WEBGL_FALLBACK_CLASS =
-  "absolute inset-0 bg-gradient-to-br from-zinc-950 via-indigo-950/20 to-zinc-950"
-
 interface WebGLErrorBoundaryState {
   hasError: boolean
 }
 
 class WebGLErrorBoundary extends React.Component<
-  { children: React.ReactNode; fallback: React.ReactNode },
+  { children: React.ReactNode },
   WebGLErrorBoundaryState
 > {
   state = { hasError: false }
@@ -138,7 +135,7 @@ class WebGLErrorBoundary extends React.Component<
   }
 
   render() {
-    if (this.state.hasError) return this.props.fallback
+    if (this.state.hasError) return null
     return this.props.children
   }
 }
@@ -176,14 +173,7 @@ function CanvasBgInner({ className, colorScheme }: CanvasBgProps) {
 
 export function CanvasBg({ className, colorScheme = "zinc" }: CanvasBgProps) {
   return (
-    <WebGLErrorBoundary
-      fallback={
-        <div
-          className={cn("absolute inset-0 -z-10", WEBGL_FALLBACK_CLASS, className)}
-          data-testid="canvas-bg-fallback"
-        />
-      }
-    >
+    <WebGLErrorBoundary>
       <CanvasBgInner className={className} colorScheme={colorScheme} />
     </WebGLErrorBoundary>
   )
