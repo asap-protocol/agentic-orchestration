@@ -5,33 +5,37 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { format, formatDistanceToNow } from "date-fns"
 import useSWR from "swr"
-import { ChevronRight, History, Search } from "lucide-react"
+import { ChevronRight, History } from "lucide-react"
 import { RunLogs, formatRunDuration } from "@/components/run-details"
+import { FilterBar, type ListFilter, useListFilter } from "@/components/filter-bar"
 import { PageFrame } from "@/components/page-frame"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
-import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { fetchJson } from "@/lib/fetch-json"
 import type { Workflow, WorkflowExecution } from "@/lib/workflow-types"
 
+const STATUS_FILTER: ListFilter = {
+  param: "status",
+  label: "Filter by status",
+  options: [
+    { value: "all", label: "All statuses" },
+    { value: "completed", label: "Completed" },
+    { value: "running", label: "Running" },
+    { value: "failed", label: "Failed" },
+    { value: "paused", label: "Paused" },
+  ],
+}
+
 export function RunsHistory() {
   const onlyWorkflowId = useSearchParams().get("workflowId")
   const runsRequest = useSWR<WorkflowExecution[], Error>("/api/executions", fetchJson)
   const workflowsRequest = useSWR<Workflow[], Error>("/api/workflows", fetchJson)
-  const [search, setSearch] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
+  const { search, selected, matches } = useListFilter(STATUS_FILTER)
   const [selectedRun, setSelectedRun] = useState<WorkflowExecution | null>(null)
 
   const runs = runsRequest.data
@@ -44,8 +48,7 @@ export function RunsHistory() {
   const filteredRuns = runs?.filter(
     (run) =>
       (!onlyWorkflowId || run.workflowId === onlyWorkflowId) &&
-      (statusFilter === "all" || run.status === statusFilter) &&
-      nameOf(run.workflowId).toLowerCase().includes(search.toLowerCase()),
+      matches(run.status, [nameOf(run.workflowId)]),
   )
 
   return (
@@ -64,30 +67,12 @@ export function RunsHistory() {
         )
       }
     >
-      <div className="flex items-center gap-4">
-        <div className="relative max-w-md flex-1">
-          <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform" />
-          <Input
-            placeholder="Search by workflow name..."
-            aria-label="Search by workflow name"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-40" aria-label="Filter by status">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-            <SelectItem value="running">Running</SelectItem>
-            <SelectItem value="failed">Failed</SelectItem>
-            <SelectItem value="paused">Paused</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <FilterBar
+        filter={STATUS_FILTER}
+        placeholder="Search by workflow name..."
+        noun="run"
+        count={workflows && filteredRuns?.length}
+      />
 
       {error ? (
         <ErrorState
@@ -101,7 +86,7 @@ export function RunsHistory() {
       ) : !filteredRuns || !workflows ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-[74px] w-full rounded-xl" />
+            <Skeleton key={i} className="h-[74px] w-full rounded-lg" />
           ))}
         </div>
       ) : filteredRuns.length === 0 ? (
@@ -109,7 +94,7 @@ export function RunsHistory() {
           icon={History}
           title="No runs found"
           description={
-            search || statusFilter !== "all"
+            search || selected !== "all"
               ? "Try adjusting your filters"
               : "Run a workflow in the builder to see it here."
           }
