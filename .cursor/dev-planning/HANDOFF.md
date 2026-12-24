@@ -4,7 +4,7 @@
 > **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)  
 > **Local remote**: `origin` → `https://github.com/asap-protocol/agentic-orchestration.git`  
 > **Note**: `.cursor/` is in git and the repository is public. Do not write a secret here, or a security hole that is still open.  
-> **Experience overhaul**: Sprints 0 to 2 are on `main` (#55 to #58). [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) is done and in review (#62 to #64). Its task 8.0 (an ASAP agent as a node) waits for a spec.
+> **Experience overhaul**: Sprints 0 to 3 are on `main` (#55 to #58, #62 to #64). Task 8.0 of [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) (an ASAP agent as a node) waits for a spec. [Sprint 4](./tasks/experience-overhaul/sprint-4-pages.md) is done and in review (#65 to #67).
 
 ---
 
@@ -16,8 +16,8 @@
 
 | Role | Branch | Rule |
 | ---- | ------ | ---- |
-| Stable | `main` | Includes Hardening 0 + 0.5 (#39) + ASAP Sprint 1 (#31) and 3 (#60, #61) |
-| In review (#62 to #64) | `integration/builder-experience` | [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) |
+| Stable | `main` | Includes Hardening 0 + 0.5 (#39), ASAP Sprint 1 (#31) and 3 (#60, #61), experience Sprints 0 to 3 |
+| In review (#65 to #67, stacked) | `integration/experience-pages` | [Sprint 4 of the experience overhaul](./tasks/experience-overhaul/sprint-4-pages.md) |
 | Retired | `integration/builder-asap-runtime` | Merged via #39 — delete remote branch when convenient |
 
 ### Rules
@@ -33,24 +33,25 @@
 - [x] Deep link from the registry to the builder, and the correlation id of a run
 - [x] `pnpm run check`, the build and the browser tests pass on the branch
 - [x] [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) on `main`, with CI green
-- [ ] Smoke test after the deploy: `/marketplace` → **Open in Builder** → the banner in `/builder`
+- [ ] Smoke test after the deploy: `/registry` → **Open in builder** → the banner in `/builder`
 
 ---
 
 ## Where we left off
 
-ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) is in review: [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62) (plans), [#63](https://github.com/asap-protocol/agentic-orchestration/pull/63) (tasks 1.0 to 3.0) and [#64](https://github.com/asap-protocol/agentic-orchestration/pull/64) (tasks 4.0 to 7.0). Merge them in this order. After it comes [Sprint 4](./tasks/experience-overhaul/sprint-4-pages.md).
+ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) is on `main` too, in [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62) to [#64](https://github.com/asap-protocol/agentic-orchestration/pull/64). [Sprint 4](./tasks/experience-overhaul/sprint-4-pages.md) is in review: [#65](https://github.com/asap-protocol/agentic-orchestration/pull/65) (navigation), [#66](https://github.com/asap-protocol/agentic-orchestration/pull/66) (runs, Home, agents) and [#67](https://github.com/asap-protocol/agentic-orchestration/pull/67) (the other pages). Each PR starts from the one before it. Merge them in this order, with merge commits. After it comes [Sprint 5](./tasks/experience-overhaul/sprint-5-motion-access-speed.md).
 
 ```text
-main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59 · ASAP S3 via #60 and #61)
-  ├─ integration/builder-experience   experience Sprint 3  ← in review, #62 to #64
-  └─ (later)                          ASAP Sprint 2, when a real agent exists
+main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59 · ASAP S3 via #60 and #61 · experience S3 via #62 to #64)
+  ├─ integration/experience-pages   experience Sprint 4  ← in review, #65 to #67
+  └─ (later)                        ASAP Sprint 2, when a real agent exists
 ```
 
 ### Recently on `main` (baseline — do not re-implement)
 
 | PR | Scope |
 | -- | ----- |
+| [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62)–[#64](https://github.com/asap-protocol/agentic-orchestration/pull/64) | Experience Sprint 3: one builder bar, conditions, live runs on the canvas |
 | [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | Registry → **Open in Builder**, and the banner of the agent |
 | [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) | `correlation_id` on a run |
 | [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39) | Builder Hardening 0 + 0.5 (client undo SoT, versions, canvas hooks, review follow-ups) |
@@ -81,8 +82,8 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 
 | Workstream | Evidence (PRs) | What’s in the product |
 | ---------- | -------------- | --------------------- |
-| Cross-platform (Builder) | [#4](https://github.com/asap-protocol/agentic-orchestration/pull/4), [#5](https://github.com/asap-protocol/agentic-orchestration/pull/5) | Registry `/marketplace`, ASAP sidebar, `?from=asap` |
-| Builder SoA (partial) | [#2](https://github.com/asap-protocol/agentic-orchestration/pull/2) | Palette, context menu, DnD, edges, frames. The mini map comes with experience Sprint 3 |
+| Cross-platform (Builder) | [#4](https://github.com/asap-protocol/agentic-orchestration/pull/4), [#5](https://github.com/asap-protocol/agentic-orchestration/pull/5) | Registry (`/registry` since experience Sprint 4), ASAP sidebar, `?from=asap` |
+| Builder SoA (partial) | [#2](https://github.com/asap-protocol/agentic-orchestration/pull/2) | Palette, context menu, DnD, edges, frames. The mini map came with experience Sprint 3 |
 | Design System S1–S5 | [#7](https://github.com/asap-protocol/agentic-orchestration/pull/7)–[#11](https://github.com/asap-protocol/agentic-orchestration/pull/11), [#15](https://github.com/asap-protocol/agentic-orchestration/pull/15) | Glass/Bento, CSP/proxy, OAuth improvements |
 | Supabase persistence pass | [#13](https://github.com/asap-protocol/agentic-orchestration/pull/13) | Workflow CRUD / executions toward Supabase |
 | ASAP Runtime Sprint 1 | [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) | Registry TTL + revoked `no-store` |
