@@ -112,7 +112,7 @@ const pages: Record<string, (page: Page) => Promise<unknown>> = {
   },
   templates: async (page) => {
     await page.goto("/templates")
-    await expect(page.getByRole("heading", { name: "Popular Templates" })).toBeVisible()
+    await expect(page.getByText("Showing 5 templates")).toBeVisible()
   },
   runs: async (page) => {
     await page.route("**/api/workflows", (route) => route.fulfill({ json: [workflow] }))
