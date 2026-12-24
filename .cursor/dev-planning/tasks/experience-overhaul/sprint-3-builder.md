@@ -1,6 +1,6 @@
 # Sprint 3: The builder
 
-> **Status:** Tasks 1.0 to 7.0 are done on the branch `integration/builder-experience` (2026-12-24). No PR is open yet. Task 8.0 waits for its own spec and for a real ASAP agent.
+> **Status:** Tasks 1.0 to 7.0 are done on the branch `integration/builder-experience` (2026-12-24). The PRs are open: [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62) (plans), [#63](https://github.com/asap-protocol/agentic-orchestration/pull/63) (tasks 1.0 to 3.0) and [#64](https://github.com/asap-protocol/agentic-orchestration/pull/64) (tasks 4.0 to 7.0). Task 8.0 waits for its own spec and for a real ASAP agent.
 > **Findings:** B1 to B12 in [findings.md](./findings.md)
 > **Goal:** the graph shows what the workflow does and what the run is doing. This is the part of the product that no other page can give.
 
@@ -10,7 +10,7 @@
 | ----- | ----- |
 | **Mode** | `integration-train` |
 | **Branch** | `integration/builder-experience` |
-| **PR base** | `main`, one draft PR for the train. Review each parent task as its own commit group. |
+| **PR base** | `main`, three PRs in this order: #62, #63, #64. Review each parent task as its own commit group. |
 | **Notes** | The execute route changes in 4.1 build on the `correlation_id` work of ASAP Sprint 3 task 3.1. |
 
 ## Checked against the code on 2026-12-23 (`c1c7b57`)

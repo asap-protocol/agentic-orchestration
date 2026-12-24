@@ -4,7 +4,7 @@
 > **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)  
 > **Local remote**: `origin` → `https://github.com/asap-protocol/agentic-orchestration.git`  
 > **Note**: `.cursor/` is in git and the repository is public. Do not write a secret here, or a security hole that is still open.  
-> **Experience overhaul**: Sprints 0 to 2 are on `main` (#55 to #58). [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) is done on the branch `integration/builder-experience`, without a PR. Its task 8.0 (an ASAP agent as a node) waits for a spec.
+> **Experience overhaul**: Sprints 0 to 2 are on `main` (#55 to #58). [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) is done and in review (#62 to #64). Its task 8.0 (an ASAP agent as a node) waits for a spec.
 
 ---
 
@@ -17,7 +17,7 @@
 | Role | Branch | Rule |
 | ---- | ------ | ---- |
 | Stable | `main` | Includes Hardening 0 + 0.5 (#39) + ASAP Sprint 1 (#31) and 3 (#60, #61) |
-| Ready for PRs | `integration/builder-experience` | [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) |
+| In review (#62 to #64) | `integration/builder-experience` | [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) |
 | Retired | `integration/builder-asap-runtime` | Merged via #39 — delete remote branch when convenient |
 
 ### Rules
@@ -39,11 +39,11 @@
 
 ## Where we left off
 
-ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) is ready for its PRs. After it comes [Sprint 4](./tasks/experience-overhaul/sprint-4-pages.md).
+ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) is in review: [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62) (plans), [#63](https://github.com/asap-protocol/agentic-orchestration/pull/63) (tasks 1.0 to 3.0) and [#64](https://github.com/asap-protocol/agentic-orchestration/pull/64) (tasks 4.0 to 7.0). Merge them in this order. After it comes [Sprint 4](./tasks/experience-overhaul/sprint-4-pages.md).
 
 ```text
 main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59 · ASAP S3 via #60 and #61)
-  ├─ integration/builder-experience   experience Sprint 3  ← ready for PRs
+  ├─ integration/builder-experience   experience Sprint 3  ← in review, #62 to #64
   └─ (later)                          ASAP Sprint 2, when a real agent exists
 ```
 
