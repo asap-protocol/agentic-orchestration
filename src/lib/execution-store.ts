@@ -54,6 +54,7 @@ class ExecutionStore {
         context: execution.context,
         logs: execution.logs,
         currentNodeId: execution.currentNodeId,
+        correlationId: execution.correlationId,
       },
       started_at: execution.startedAt.toISOString(),
       completed_at: execution.completedAt?.toISOString(),
@@ -156,6 +157,7 @@ class ExecutionStore {
     completed_at: string | null
     steps?: {
       currentNodeId?: string
+      correlationId?: string
       context?: WorkflowExecution["context"]
       logs?: WorkflowExecution["logs"]
     }
@@ -170,6 +172,7 @@ class ExecutionStore {
       startedAt: new Date(row.started_at),
       completedAt: row.completed_at ? new Date(row.completed_at) : undefined,
       currentNodeId: row.steps?.currentNodeId,
+      correlationId: row.steps?.correlationId,
       context: row.steps?.context || { input: "", variables: {}, messages: [] },
       logs: row.steps?.logs || [],
       input: row.input,
