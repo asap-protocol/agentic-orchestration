@@ -68,6 +68,7 @@ The canvas gets the full width when nothing is selected and nothing runs. At 144
     - **What**: show the label on the line. A click on it opens a small editor with the label and Delete. A new connection from a condition asks for its label.
   - [ ] 3.3 Properties of the condition node: a list of its branches with their targets, in place of the free text field that nothing evaluates.
   - [ ] 3.4 Stop a run that goes in a circle
+    - **Status**: PR #59 (2026-12-24) fails the run at the first step that comes back, because no condition can choose yet. After task 3.1 a loop can be useful, so replace that rule with the fixed number of steps below.
     - **File**: `src/lib/workflow-executor.ts` (modify), `tests/lib/workflow-executor.test.ts` (modify)
     - **What**: fail the run after a fixed number of steps, and name the steps of the circle.
     - **Why**: two connected steps that point at each other never end. With steps that do no real work, the run also blocks the server for every user: a test counted 20,000 updates before a timer of 1 ms could fire. The same happens at `6b20736`.
