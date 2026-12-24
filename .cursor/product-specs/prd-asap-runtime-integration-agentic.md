@@ -36,14 +36,14 @@ The [cross-platform integration PRD](./prd-cross-platform-integration-agentic.md
 | ----- | ----- | ----------------- |
 | Discover | Registry at `/marketplace` + `fetchRegistryAgents()` | Shipped; Sprint 1 revocation/cache [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) **merged** |
 | Build | `/builder` workflows | Graph CRUD on Supabase; **Hardening 0 + 0.5 on main** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)) |
-| Run (ASAP wire) | Playground + future executor hooks | Sprint 3 is in review, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). Sprint 2 is postponed until a real agent exists |
+| Run (ASAP wire) | Playground + future executor hooks | Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). Sprint 2 is postponed until a real agent exists |
 
 ### 1.3 Prerequisites / Production baseline
 
 Per [open-agentic-flow-production-audit.md](./open-agentic-flow-production-audit.md):
 
 - Reliable **Supabase** configuration is required for durable workflows and execution history in production. ASAP integration **does not** replace fixing in-memory fallbacks or missing persistence for `/runs` and the builder.
-- **Sequencing (2026-12-24):** Hardening 0 + **0.5** **merged to `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). Sprint 3 goes to `main` first, in two small PRs. Sprint 2 waits for a real agent ([HANDOFF.md](../dev-planning/HANDOFF.md)).
+- **Sequencing (2026-12-24):** Hardening 0 + **0.5** **merged to `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). Sprint 3 went to `main` first, in two small PRs. Sprint 2 waits for a real agent ([HANDOFF.md](../dev-planning/HANDOFF.md)).
 - Production readiness for multi-user Builder usage still assumes correct `NEXT_PUBLIC_SUPABASE_*` and non-volatile stores for history/versions (Hardening 0 addresses dual-Map / restore; 0.5 fails loud in prod when versions lack Supabase).
 
 ---
@@ -248,7 +248,7 @@ Resume session notes: [HANDOFF.md](../dev-planning/HANDOFF.md).
 - [ ] Playground: ASAP mode off by default; documented reference agent works (Sprint 2)
 - [x] Builder shows context banner for `asapAgent` query (Sprint 3)
 - [x] `pnpm run check` green on both branches of Sprint 3
-- [ ] [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) merged after HANDOFF exit criteria
+- [x] [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) merged after HANDOFF exit criteria
 - [ ] Smoke test after the deploy: `/marketplace` and `/builder?asapAgent=...`
 
 ---

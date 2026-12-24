@@ -4,7 +4,7 @@
 > **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)  
 > **Local remote**: `origin` → `https://github.com/asap-protocol/agentic-orchestration.git`  
 > **Note**: `.cursor/` is in git and the repository is public. Do not write a secret here, or a security hole that is still open.  
-> **Experience overhaul**: Sprints 0 to 2 are on `main` (#55 to #58). [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) waits for ASAP Sprint 3, below. Its branch is `integration/builder-experience`.
+> **Experience overhaul**: Sprints 0 to 2 are on `main` (#55 to #58). [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) can start, because ASAP Sprint 3 is on `main`. Its branch is `integration/builder-experience`.
 
 ---
 
@@ -12,14 +12,12 @@
 
 **Train 1 (Hardening 0 + 0.5) shipped.** Merged to `main` via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39) (`6b20736`).
 
-**The order changed on 2026-12-24.** ASAP Sprint 3 goes to `main` first, alone. ASAP Sprint 2 (the Playground) waits until a real agent exists to test it: all 120 agents of the public registry are examples at `example.com`, and none of them answers.
+**The order changed on 2026-12-24.** ASAP Sprint 3 went to `main` first, alone. ASAP Sprint 2 (the Playground) waits until a real agent exists to test it: all 120 agents of the public registry are examples at `example.com`, and none of them answers.
 
 | Role | Branch | Rule |
 | ---- | ------ | ---- |
-| Stable | `main` | Includes Hardening 0 + 0.5 (#39) + ASAP Sprint 1 (#31) |
-| Active work | `feat/workflow-correlation-id` | ASAP Sprint 3, the correlation id: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) |
-| Active work | `feat/open-in-builder` | ASAP Sprint 3, the link and the banner: [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) |
-| Merge | Both PRs, in any order | Merge only when the exit criteria below pass |
+| Stable | `main` | Includes Hardening 0 + 0.5 (#39) + ASAP Sprint 1 (#31) and 3 (#60, #61) |
+| Next work | `integration/builder-experience` | [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) |
 | Retired | `integration/builder-asap-runtime` | Merged via #39 — delete remote branch when convenient |
 
 ### Rules
@@ -34,19 +32,18 @@
 
 - [x] Deep link from the registry to the builder, and the correlation id of a run
 - [x] `pnpm run check`, the build and the browser tests pass on the branch
-- [ ] [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) on `main`, with CI green
+- [x] [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) on `main`, with CI green
 - [ ] Smoke test after the deploy: `/marketplace` → **Open in Builder** → the banner in `/builder`
 
 ---
 
 ## Where we left off
 
-ASAP Sprint 3 is done and in review, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). When it is on `main`, [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) can start.
+ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). The next work is [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md).
 
 ```text
-main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59)
-  ├─ #60 and #61                      ASAP Sprint 3 → main
-  ├─ integration/builder-experience   experience Sprint 3, after ASAP Sprint 3
+main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59 · ASAP S3 via #60 and #61)
+  ├─ integration/builder-experience   experience Sprint 3  ← next
   └─ (later)                          ASAP Sprint 2, when a real agent exists
 ```
 
@@ -54,6 +51,8 @@ main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55
 
 | PR | Scope |
 | -- | ----- |
+| [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | Registry → **Open in Builder**, and the banner of the agent |
+| [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) | `correlation_id` on a run |
 | [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39) | Builder Hardening 0 + 0.5 (client undo SoT, versions, canvas hooks, review follow-ups) |
 | [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) | Registry cache/revocation + org URLs |
 | [#32](https://github.com/asap-protocol/agentic-orchestration/pull/32)–[#35](https://github.com/asap-protocol/agentic-orchestration/pull/35) | Stub auth, pnpm, CI |
@@ -97,7 +96,7 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 | Builder Hardening Sprint 0 | **On main** (#39) | [sprint-0-p0-stability.md](./tasks/builder-hardening/sprint-0-p0-stability.md) |
 | Builder Hardening Sprint 0.5 | **On main** (#39) | [sprint-0.5-canvas-decomposition.md](./tasks/builder-hardening/sprint-0.5-canvas-decomposition.md) |
 | ASAP Runtime Sprint 2 | Postponed until a real agent exists | [sprint-2-playground-asap-tools.md](./tasks/asap-runtime-integration-agentic/sprint-2-playground-asap-tools.md) |
-| ASAP Runtime Sprint 3 | **In review**: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | [sprint-3-marketplace-builder-and-observability.md](./tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
+| ASAP Runtime Sprint 3 | **On main**: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | [sprint-3-marketplace-builder-and-observability.md](./tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
 | Builder P1 / test-coverage drafts | Backlog / other chat | [TEMP triage](./TEMP-test-coverage-prs-triage.md) |
 
 ---

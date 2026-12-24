@@ -56,7 +56,7 @@ Each decision has a default. The plan uses the default until the user changes it
 | 4 | Builder on a phone | Look and run, no edit | Full edit |
 | 5 | Name of the product | Open. The page title says "Agent Builder", and the domain says "open-agentic-flow" | |
 | 6 | Animated background of the sign-in page. It is invisible today | Remove it | Make it visible, for 227 KB |
-| 7 | Order with the ASAP train | Sprint 0 and Sprint 1 go to `main` first, as small PRs. Sprint 3 waits for ASAP S3 only. ASAP S2 is postponed (2026-12-24) | Put them on the train |
+| 7 | Order with the ASAP train | Sprint 0 and Sprint 1 go to `main` first, as small PRs. Sprint 3 waited for ASAP S3 only, which is on `main` since 2026-12-24. ASAP S2 is postponed | Put them on the train |
 | 8 | Tools of an agent in a workflow run | Call only `calculate`. Show the four tools that give invented answers as "Simulated" (decided on 2026-12-23) | Call all five, or leave the field out |
 
 ## Rules for every PR

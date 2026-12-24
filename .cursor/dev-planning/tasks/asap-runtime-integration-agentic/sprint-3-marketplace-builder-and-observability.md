@@ -4,7 +4,7 @@
 > **Handoff**: [HANDOFF.md](../../HANDOFF.md)  
 > **Branches**: `feat/workflow-correlation-id` (tasks 3 and 4) and `feat/open-in-builder` (tasks 1 and 2)  
 > **Commit scope**: `feat(workflow): …`, `feat(builder): …`, `feat(registry): …`  
-> **Status**: **In review** since 2026-12-24, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61)  
+> **Status**: **On `main`** since 2026-12-24, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61)  
 > **Depends on**: Sprint 1 + Hardening 0/0.5 on `main`  
 > **Enables**: Cross-app handoff UX; operator traceability; [Sprint 3 of the experience overhaul](../experience-overhaul/sprint-3-builder.md)  
 > **Order**: The user put this sprint before [Sprint 2](./sprint-2-playground-asap-tools.md), which waits for a real agent
@@ -154,7 +154,7 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 - [x] Execute accepts `correlation_id` and persists when DB available
 - [x] `pnpm run build` passes on the branch
 - [x] Tests updated for new fields where applicable
-- [ ] Both PRs on `main`, with CI green (HANDOFF exit criteria)
+- [x] Both PRs on `main`, with CI green (HANDOFF exit criteria)
 
 ---
 

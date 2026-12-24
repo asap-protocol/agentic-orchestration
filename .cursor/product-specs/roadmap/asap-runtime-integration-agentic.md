@@ -6,7 +6,7 @@
 > **Last Updated**: 2026-12-24  
 > **Handoff**: [HANDOFF.md](../../dev-planning/HANDOFF.md)  
 > **Related**: [cross-platform-integration-agentic.md](./cross-platform-integration-agentic.md) (Registry UI + SSO — **on main**)  
-> **PRs**: ASAP 3 is in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). ASAP 2 is postponed until a real agent exists (Hardening 0+0.5 already on `main` via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39))  
+> **PRs**: ASAP 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). ASAP 2 is postponed until a real agent exists (Hardening 0+0.5 already on `main` via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39))  
 > **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)
 
 ---
@@ -20,7 +20,7 @@
 | **Builder Hardening 0.5** | **On main** | [sprint-0.5-canvas-decomposition.md](../../dev-planning/tasks/builder-hardening/sprint-0.5-canvas-decomposition.md) |
 | **ASAP 1** | **On main** | PR [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) |
 | **ASAP 2** | Postponed until a real agent exists | [sprint-2-playground-asap-tools.md](../../dev-planning/tasks/asap-runtime-integration-agentic/sprint-2-playground-asap-tools.md) |
-| **ASAP 3** | **In review**: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | [sprint-3-marketplace-builder-and-observability.md](../../dev-planning/tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
+| **ASAP 3** | **On main**: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | [sprint-3-marketplace-builder-and-observability.md](../../dev-planning/tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
 
 Auth hydration [#32](https://github.com/asap-protocol/agentic-orchestration/pull/32) and pnpm [#33](https://github.com/asap-protocol/agentic-orchestration/pull/33)/[#35](https://github.com/asap-protocol/agentic-orchestration/pull/35) are on `main`. Use **pnpm**.
 
