@@ -5,11 +5,10 @@ test.describe("Tools library", () => {
     await page.goto("/tools")
   })
 
-  test("shows the Tools heading and description", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: "Tools", exact: true })).toBeVisible({
-      timeout: 10_000,
-    })
-    await expect(page.getByText(/Browse and explore available tools/i)).toBeVisible()
+  test("says which tools are simulated", async ({ page }) => {
+    const cards = page.locator('[data-slot="card"]')
+    await expect(cards.filter({ hasText: "web_search" })).toContainText("Simulated")
+    await expect(cards.filter({ hasText: "calculate" })).not.toContainText("Simulated")
   })
 
   test("has search input", async ({ page }) => {
