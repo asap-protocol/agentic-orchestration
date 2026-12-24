@@ -10,16 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/ui/empty-state"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,7 +37,7 @@ export function AgentsDashboard() {
     mutate,
   } = useSWR<Agent[]>("/api/agents", fetchJson)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
-  const [deletingAgentId, setDeletingAgentId] = useState<string | null>(null)
+  const [deletingAgent, setDeletingAgent] = useState<Agent | null>(null)
   // The address says which agent is open, so the command menu can link to it.
   const openAgentId = useSearchParams().get("agent")
   const editingAgent = agents.find(({ id }) => id === openAgentId)
@@ -66,14 +57,13 @@ export function AgentsDashboard() {
       }),
     })
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async ({ id }: Agent) => {
     try {
       await fetchJson(`/api/agents/${id}`, { method: "DELETE" })
     } catch (err) {
       toast.error("Could not delete the agent", { description: (err as Error).message })
     }
     mutate()
-    setDeletingAgentId(null)
   }
 
   return (
@@ -133,7 +123,7 @@ export function AgentsDashboard() {
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         variant="destructive"
-                        onClick={() => setDeletingAgentId(agent.id)}
+                        onClick={() => setDeletingAgent(agent)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
@@ -194,29 +184,13 @@ export function AgentsDashboard() {
         />
       )}
 
-      <AlertDialog
-        open={!!deletingAgentId}
-        onOpenChange={(open) => !open && setDeletingAgentId(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete your agent and remove its
-              data from our servers.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => deletingAgentId && handleDelete(deletingAgentId)}
-            >
-              Delete Agent
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        title={deletingAgent && `Delete ${deletingAgent.name}?`}
+        description="A workflow that has a copy of it keeps that copy. You cannot undo this."
+        action="Delete agent"
+        onConfirm={() => deletingAgent && handleDelete(deletingAgent)}
+        onClose={() => setDeletingAgent(null)}
+      />
     </PageFrame>
   )
 }

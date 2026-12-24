@@ -2,16 +2,7 @@
 
 import { useState } from "react"
 import { History, X, Tag, Trash2, Calendar } from "lucide-react"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -203,28 +194,13 @@ export function VersionHistoryPanel({
         </div>
       </ScrollArea>
 
-      <AlertDialog
-        open={versionToDelete !== null}
-        onOpenChange={(open) => !open && setVersionToDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete version {versionToDelete?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The workflow on the canvas does not change. You cannot undo this.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => versionToDelete && handleDeleteVersion(versionToDelete)}
-            >
-              Delete version
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        title={versionToDelete && `Delete version ${versionToDelete.name}?`}
+        description="The workflow on the canvas does not change. You cannot undo this."
+        action="Delete version"
+        onConfirm={() => versionToDelete && handleDeleteVersion(versionToDelete)}
+        onClose={() => setVersionToDelete(null)}
+      />
     </div>
   )
 }
