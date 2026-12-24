@@ -170,7 +170,7 @@ function StartSomething() {
             <StartText
               icon={LayoutTemplate}
               title="Use a template"
-              text="Copy a workflow that is ready to run"
+              text="Copy a workflow and change it"
             />
           </Link>
         </li>

@@ -10,7 +10,6 @@ export interface WorkflowTemplate {
   nodes: Omit<WorkflowNode, "id" | "position">[]
   connections: Omit<Connection, "id">[]
   tags: string[]
-  usageCount: number
 }
 
 export const workflowTemplates: WorkflowTemplate[] = [
@@ -21,7 +20,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       "Intelligent routing system that classifies customer inquiries and routes them to specialized agents",
     category: "customer-support",
     tags: ["support", "classification", "routing", "multi-agent"],
-    usageCount: 245,
     nodes: [
       {
         type: "start",
@@ -93,7 +91,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
     description: "Multi-stage content moderation with guardrails and human approval for edge cases",
     category: "automation",
     tags: ["moderation", "guardrails", "approval", "safety"],
-    usageCount: 189,
     nodes: [
       {
         type: "start",
@@ -157,7 +154,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       "Comprehensive research workflow with web search, file analysis, and report generation",
     category: "research",
     tags: ["research", "analysis", "web-search", "file-search"],
-    usageCount: 312,
     nodes: [
       {
         type: "start",
@@ -216,7 +212,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       "Automated data processing with MCP integration for database queries and visualization",
     category: "data-analysis",
     tags: ["data", "analysis", "mcp", "automation"],
-    usageCount: 156,
     nodes: [
       {
         type: "start",
@@ -264,7 +259,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       "Multi-agent content creation with research, writing, editing, and approval stages",
     category: "content-creation",
     tags: ["content", "writing", "editing", "approval"],
-    usageCount: 423,
     nodes: [
       {
         type: "start",
@@ -328,8 +322,4 @@ export function searchTemplates(query: string): WorkflowTemplate[] {
       t.description.toLowerCase().includes(lowerQuery) ||
       t.tags.some((tag) => tag.toLowerCase().includes(lowerQuery)),
   )
-}
-
-export function getPopularTemplates(limit = 5): WorkflowTemplate[] {
-  return [...workflowTemplates].sort((a, b) => b.usageCount - a.usageCount).slice(0, limit)
 }
