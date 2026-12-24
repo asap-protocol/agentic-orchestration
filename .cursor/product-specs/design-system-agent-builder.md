@@ -1,5 +1,11 @@
 # Agent Builder Design System
 
+> **Status**: Active reference (shipped with design-system revamp — [#15](https://github.com/asap-protocol/agentic-orchestration/pull/15))  
+> **Last Updated**: 2026-07-19  
+> **Implementation roadmap**: [tasks-design-system-revamp-roadmap.md](../dev-planning/tasks/design-system-revamp/tasks-design-system-revamp-roadmap.md)  
+> **Next product workstream**: [HANDOFF.md](../dev-planning/HANDOFF.md) → ASAP Runtime Integration  
+> **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)
+
 ## 1. Origin & Philosophy
 
 The source for the visual system is [`DESIGN.md`](../../DESIGN.md) in the root of the repository. It has the colors, type, spacing, surfaces, radii, motion and components. [`PRODUCT.md`](../../PRODUCT.md) has the users and the principles. This file keeps only what those two files do not have: the technology, the rules for touch screens, the login pages and the checks.

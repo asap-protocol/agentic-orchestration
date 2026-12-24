@@ -3,6 +3,8 @@ description: "Testing standards for Next.js/TypeScript with Vitest and Playwrigh
 globs:
   - "tests/**/*.test.ts"
   - "tests/**/*.test.tsx"
+  - "src/**/*.test.ts"
+  - "src/**/*.test.tsx"
   - "e2e/**/*.spec.ts"
   - "e2e/**/*.spec.tsx"
 alwaysApply: false
@@ -11,14 +13,14 @@ alwaysApply: false
 # Testing Standards (Next.js + TypeScript)
 
 ## 1. Tooling & Environment
-- **Unit, component and API tests:** Vitest via npm scripts (`npm run test`, `npm run test:run`).
-- **E2E:** Playwright via `npm run test:e2e` (or `npm run test:e2e:ui` for local interactive runs).
+- **Unit, component and API tests:** Vitest via pnpm scripts (`pnpm run test`, `pnpm run test:run`).
+- **E2E:** Playwright via `pnpm run test:e2e` (or `pnpm run test:e2e:ui` for local interactive runs).
 - Keep TypeScript type checks active; tests should compile under the same strict project settings as app code.
 - Prefer local, deterministic environments: avoid relying on production services in tests.
 - Mock external HTTP/API calls in unit/component tests unless explicitly testing integration contracts.
 
 ## 2. Directory Structure
-- **Unit logic:** `tests/lib/**/*.test.ts` (pure functions/services, no UI runtime).
+- **Unit logic:** `tests/lib/**/*.test.ts` (pure functions/services, no UI runtime). Co-located `src/**/*.test.ts` is also allowed.
 - **Component behavior:** `tests/components/**/*.test.tsx` (React Testing Library + Vitest).
 - **API/data-layer behaviors:** `tests/api/**/*.test.ts` (service calls, data mappers, client wrappers).
 - **Playwright E2E:** `e2e/**/*.spec.ts` and `e2e/**/*.spec.tsx`.
@@ -47,8 +49,8 @@ alwaysApply: false
 - Avoid using `any` just to satisfy quick assertions; prefer explicit test types or helper builders.
 
 ## 6. CI and execution guidance
-- **Pre-merge baseline:** `npm run check` (`lint` + `format:check` + `tsc --noEmit` + `vitest run`).
-- **Component/unit test gate:** `npm run test:run`.
-- **E2E gate:** `npm run test:e2e` (starts app server automatically via Playwright config).
+- **Pre-merge baseline:** `pnpm run check` (`lint` + `format:check` + `tsc --noEmit` + `test:run` + `check:design-system`).
+- **Component/unit test gate:** `pnpm run test:run`.
+- **E2E gate:** `pnpm run test:e2e` (starts app server automatically via Playwright config).
 - Keep Playwright selectors resilient: `getByRole`, `getByText`, explicit URLs, and retries where UI is dynamic.
-- Run ad-hoc scripts like `test-routes.js` only for local smoke diagnostics, not as a replacement for `npm run test:e2e`.
+- Run ad-hoc scripts only for local smoke diagnostics, not as a replacement for `pnpm run test:e2e`.

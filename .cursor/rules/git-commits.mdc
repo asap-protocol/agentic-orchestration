@@ -1,3 +1,4 @@
+---
 description: "Reference and apply the git commits skill for Conventional Commit formatting and pre-push checks."
 alwaysApply: true
 ---

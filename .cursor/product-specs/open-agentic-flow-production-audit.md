@@ -1,6 +1,8 @@
 # Production Audit Report: Open Agentic Flow
 
-**Date:** March 19, 2026
+**Date:** March 19, 2026  
+**Last note:** 2026-07-27 — Builder P0 remediation ([Hardening Sprint 0](../dev-planning/tasks/builder-hardening/sprint-0-p0-stability.md)) + [0.5 canvas decomposition](../dev-planning/tasks/builder-hardening/sprint-0.5-canvas-decomposition.md) **merged to `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). Some findings below may be **partially stale** (workflow CRUD / executions → Supabase; undo/versions/select-all/duration/toolbar fixed; canvas hooks extracted). Treat this audit as historical evidence; live task list = HANDOFF + sprint docs.
+
 **Target Environment:** Production (`https://open-agentic-flow.vercel.app/?from=asap`)
 
 ## Executive Summary

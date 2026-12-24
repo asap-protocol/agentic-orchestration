@@ -3,11 +3,12 @@
 > **Product Requirements Document**
 >
 > **Version**: 1.0
-> **Status**: DRAFT
+> **Status**: DRAFT (ASAP app side — may still be pending relative to Agent Builder)
 > **Created**: 2026-03-05
-> **Last Updated**: 2026-03-05
-> **Target Repo**: `asap-protocol` (`apps/web/`)
-> **Companion PRD**: `prd-cross-platform-integration-agentic.md` (for `agentic-orchestration`)
+> **Last Updated**: 2026-07-19
+> **Target Repo**: [asap-protocol/asap-protocol](https://github.com/asap-protocol/asap-protocol) (`apps/web/`)
+> **Companion PRD**: [prd-cross-platform-integration-agentic.md](./prd-cross-platform-integration-agentic.md) (Agent Builder — **shipped**)
+> **Handoff (Builder)**: [HANDOFF.md](../dev-planning/HANDOFF.md)
 
 ---
 

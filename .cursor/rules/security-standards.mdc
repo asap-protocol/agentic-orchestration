@@ -1,8 +1,5 @@
 ---
 description: "Security standards for TypeScript code: secrets, validation, and access control."
-globs:
-  - "**/*.ts"
-  - "**/*.tsx"
 alwaysApply: true
 ---
 
@@ -16,24 +13,24 @@ alwaysApply: true
 
 ## 2. Input Validation (Zero Trust)
 - **Trust No Input**: unexpected JSON fields, query params, or headers.
-- **TypeScript/React**: Use **Zod** schema validation para formulários, actions e rotas de API.
+- **TypeScript/React**: Use **Zod** schema validation for forms, Server Actions, and API routes.
   ```ts
   const schema = z.object({ email: z.string().email() });
   ```
 
 ## 3. Dependency Security
-- **Lock files**: manter `package-lock.json` atualizado e versionado.
-- **Revisão**: rodar `npm audit` antes de merges relevantes.
+- **Lock files**: keep `pnpm-lock.yaml` updated and versioned.
+- **Review**: run `pnpm audit` before relevant merges.
 
 ## 4. Output Encoding
 - **No InnerHTML**: Avoid `dangerouslySetInnerHTML` in React unless sanitized (DOMPurify).
-- **Persistência e consultas**: evitar composição manual de consultas (strings); use APIs tipadas e parâmetros.
+- **Persistence and queries**: avoid hand-built query strings; use typed APIs and parameters.
 
 ## 5. Authentication & AuthZ
-- **Least Privilege**: aplicar escopo mínimo para integrações OAuth e chaves externas.
-- **Sessão**: não persistir tokens/secretos sensíveis em `localStorage`; usar cookies `httpOnly` quando aplicável.
-- **Requisições autenticadas**: validar sessão/claims no fluxo de cada rota/somente onde houver verificação de identidade.
+- **Least Privilege**: apply minimum scope for OAuth integrations and external keys.
+- **Session**: do not persist sensitive tokens/secrets in `localStorage`; use `httpOnly` cookies when applicable.
+- **Authenticated requests**: validate session/claims on every route that requires identity.
 
 ## 6. Transport Security
-- Prefira HTTPS/TLS em integrações e rotas externas em produção.
-- Em testes, nunca registrar tokens, cookies ou headers com credenciais.
+- Prefer HTTPS/TLS for external integrations and production routes.
+- In tests, never log tokens, cookies, or credential headers.
