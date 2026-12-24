@@ -17,6 +17,7 @@ export interface BuilderCommandPaletteProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onRun: () => void
+  onShowShortcuts: () => void
   onSave: () => void
   onUndo: () => void
   onRedo: () => void
@@ -34,6 +35,7 @@ export function BuilderCommandPalette({
   open,
   onOpenChange,
   onRun,
+  onShowShortcuts,
   onSave,
   onUndo,
   onRedo,
@@ -82,6 +84,10 @@ export function BuilderCommandPalette({
           <CommandItem onSelect={() => runAndClose(onAutoLayout)}>
             Auto Layout
             <CommandShortcut>⌘⇧L</CommandShortcut>
+          </CommandItem>
+          <CommandItem onSelect={() => runAndClose(onShowShortcuts)}>
+            Show the shortcuts
+            <CommandShortcut>?</CommandShortcut>
           </CommandItem>
         </CommandGroup>
 

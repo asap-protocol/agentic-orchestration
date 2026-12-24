@@ -37,9 +37,11 @@ import { NodeContextMenu, PaneContextMenu } from "./builder-context-menu"
 import { validateWorkflow } from "@/lib/builder/validate-workflow"
 import { activeConnectionId, nodeRunStates } from "@/lib/builder/run-state"
 import {
+  inFlowOrder,
   workflowNodesToReactFlow,
   workflowConnectionsToEdges,
 } from "@/lib/builder/workflow-to-reactflow"
+import { ShortcutsDialog } from "./shortcuts-dialog"
 import { edgeTypes } from "./edges"
 import { WorkflowSwitcher } from "./workflow-switcher"
 import type { WorkflowNodeData, WorkflowNodeProps } from "./canvas-node"
@@ -66,6 +68,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   const [showVersionHistory, setShowVersionHistory] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [menuType, setMenuType] = useState<"node" | "pane" | null>(null)
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
   const [menuNodeId, setMenuNodeId] = useState<string | null>(null)
@@ -189,20 +192,22 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   useEffect(() => {
     if (!workflow) return
     const runStates = shownRun && nodeRunStates(shownRun, workflow.nodes)
-    let flowNodes = workflowNodesToReactFlow(workflow.nodes).map((n) => ({
-      ...n,
-      data: {
-        ...n.data,
-        runState: runStates?.get(n.id),
-        customOnDelete: () => handleDelete([n.id]),
-        customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
-        ...(n.type === "frame" && {
-          customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
-        }),
-      } as WorkflowNodeData & {
-        customOnLabelChange?: (l: string) => void
-      },
-    }))
+    let flowNodes = workflowNodesToReactFlow(inFlowOrder(workflow.nodes, workflow.connections)).map(
+      (n) => ({
+        ...n,
+        data: {
+          ...n.data,
+          runState: runStates?.get(n.id),
+          customOnDelete: () => handleDelete([n.id]),
+          customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
+          ...(n.type === "frame" && {
+            customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
+          }),
+        } as WorkflowNodeData & {
+          customOnLabelChange?: (l: string) => void
+        },
+      }),
+    )
     if (isLayoutTransitioning) {
       flowNodes = flowNodes.map((n) => ({
         ...n,
@@ -342,7 +347,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     zoomIn: handleZoomIn,
     zoomOut: handleZoomOut,
     fitView: handleResetView,
-    help: openCommands,
+    clearSelection: () => handleSelect([]),
+    help: () => setShortcutsOpen(true),
   })
 
   const openCreated = ({ id }: Workflow) => {
@@ -458,7 +464,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               snapGrid={[GRID_SIZE, GRID_SIZE]}
               minZoom={0.25}
               maxZoom={2}
-              panOnDrag={[1, 2]}
+              panOnDrag={[0, 1, 2]}
               panOnScroll
               zoomOnScroll
               zoomOnPinch
@@ -606,6 +612,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
         onRun={run.run}
+        onShowShortcuts={() => setShortcutsOpen(true)}
         onSave={saveVersion}
         onUndo={handleUndo}
         onRedo={handleRedo}
@@ -618,6 +625,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         canUndo={canUndoNow}
         canRedo={canRedoNow}
       />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </div>
   )
 }

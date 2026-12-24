@@ -68,6 +68,11 @@ export const SHORTCUTS = {
     keys: "Delete",
     matches: (event) => event.key === "Delete" || event.key === "Backspace",
   },
+  clearSelection: {
+    label: "Clear the selection",
+    keys: "Esc",
+    matches: (event) => event.key === "Escape",
+  },
   autoLayout: {
     label: "Arrange the nodes",
     keys: "⌘⇧L",
@@ -102,6 +107,8 @@ const isTyping = () => {
 
 export function useBuilderShortcuts(actions: Record<keyof typeof SHORTCUTS, () => void>) {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    // A menu or a dialog used the key, for example to close.
+    if (event.defaultPrevented) return
     const isMod = event.ctrlKey || event.metaKey
     for (const [id, shortcut] of Object.entries<Shortcut>(SHORTCUTS)) {
       if (!shortcut.matches(event, isMod) || (isTyping() && !shortcut.isGlobal)) continue

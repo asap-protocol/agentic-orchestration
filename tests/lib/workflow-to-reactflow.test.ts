@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { workflowConnectionsToEdges } from "@/lib/builder/workflow-to-reactflow"
+import { inFlowOrder, workflowConnectionsToEdges } from "@/lib/builder/workflow-to-reactflow"
 import type { Connection, WorkflowNode } from "@/lib/workflow-types"
 
 const connections: Connection[] = [
@@ -35,5 +35,45 @@ describe("workflowConnectionsToEdges", () => {
   it("carries the label of a condition branch", () => {
     const branch = { id: "e4", sourceId: "n2", targetId: "n3", label: "true" }
     expect(workflowConnectionsToEdges([branch], { nodes })[0]?.label).toBe("true")
+  })
+})
+
+describe("inFlowOrder", () => {
+  const orderOf = (types: WorkflowNode["type"][], lines: [number, number][]) =>
+    inFlowOrder(
+      types.map((type, i) => ({
+        id: `${i}`,
+        type,
+        position: { x: 0, y: 0 },
+        data: { label: "" },
+      })),
+      lines.map(([from, to], i) => ({ id: `c${i}`, sourceId: `${from}`, targetId: `${to}` })),
+    )
+      .map(({ id }) => id)
+      .join("")
+
+  it("goes step by step from the Start, with the frames first and the loose nodes last", () => {
+    const types = ["end", "mcp", "agent", "condition", "start", "agent", "frame"] as const
+    const lines: [number, number][] = [
+      [4, 3],
+      [3, 5],
+      [3, 2],
+      [5, 0],
+      [2, 0],
+    ]
+    expect(orderOf([...types], lines)).toBe("6435201")
+  })
+
+  it("ends in a circle", () => {
+    expect(
+      orderOf(
+        ["start", "agent", "mcp"],
+        [
+          [0, 1],
+          [1, 2],
+          [2, 1],
+        ],
+      ),
+    ).toBe("012")
   })
 })

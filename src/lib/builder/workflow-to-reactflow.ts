@@ -7,6 +7,25 @@ export type WorkflowNodeType = WorkflowNode["type"]
 const edgeColor = (node: WorkflowNode | undefined) =>
   `var(--${(NODE_TYPES[node?.type ?? "agent"] ?? NODE_TYPES.agent).colorToken})`
 
+/**
+ * The order of the Tab key: step by step from the Start, and then the nodes without a way to them.
+ * Frames come first, because React Flow needs a frame before its nodes.
+ */
+export function inFlowOrder(nodes: WorkflowNode[], connections: Connection[]): WorkflowNode[] {
+  const ordered = new Set(nodes.filter(({ type }) => type === "frame"))
+  const visit = (step: WorkflowNode[]) => {
+    const newNodes = step.filter((node) => !ordered.has(node))
+    newNodes.forEach((node) => ordered.add(node))
+    if (newNodes.length === 0) return
+    const targetIds = newNodes.flatMap(({ id }) =>
+      connections.filter(({ sourceId }) => sourceId === id).map(({ targetId }) => targetId),
+    )
+    visit(targetIds.flatMap((id) => nodes.find((node) => node.id === id) ?? []))
+  }
+  visit(nodes.filter(({ type }) => type === "start"))
+  return [...ordered, ...nodes.filter((node) => !ordered.has(node))]
+}
+
 export function workflowNodesToReactFlow(
   nodes: WorkflowNode[],
 ): Node<NodeData, WorkflowNodeType>[] {
