@@ -7,10 +7,15 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { runSteps } from "@/lib/builder/run-state"
 import { durationMs } from "@/lib/execution-duration"
 import { cn } from "@/lib/utils"
-import type { ExecutionLog, WorkflowExecution, WorkflowNode } from "@/lib/workflow-types"
+import type {
+  ExecutionLog,
+  RunSummary,
+  WorkflowExecution,
+  WorkflowNode,
+} from "@/lib/workflow-types"
 
 /** Null while the run is not finished. */
-export function formatRunDuration({ startedAt, completedAt }: WorkflowExecution): string | null {
+export function formatRunDuration({ startedAt, completedAt }: RunSummary): string | null {
   const ms = durationMs(startedAt, completedAt)
   return ms === null ? null : `${(ms / 1000).toFixed(1)}s`
 }

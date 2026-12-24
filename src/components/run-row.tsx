@@ -2,10 +2,10 @@ import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import { formatRunDuration } from "@/components/run-details"
 import { StatusBadge } from "@/components/ui/status-badge"
-import type { WorkflowExecution } from "@/lib/workflow-types"
+import type { RunSummary } from "@/lib/workflow-types"
 
 interface RunRowProps {
-  run: WorkflowExecution
+  run: RunSummary
   workflowName: string
   /** The time of the start, as the list shows it. */
   startedAt: string

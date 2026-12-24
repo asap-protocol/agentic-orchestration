@@ -1,7 +1,7 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { INVALID_UUID } from "@/lib/db/agents"
 import { createMemoryRows } from "@/lib/db/memory-rows"
-import type { WorkflowExecution } from "./workflow-types"
+import type { RunSummary, WorkflowExecution } from "./workflow-types"
 
 /** Without Supabase there is only one workspace. */
 const memoryRows = createMemoryRows<WorkflowExecution>("workflow runs")
@@ -34,6 +34,14 @@ function toDbExecutionStatus(
 function isProgressDbStatus(status: unknown): boolean {
   return status === "running" || status === "pending"
 }
+
+const toSummary = ({ id, workflowId, status, startedAt, completedAt }: WorkflowExecution) => ({
+  id,
+  workflowId,
+  status,
+  startedAt,
+  completedAt,
+})
 
 class ExecutionStore {
   async addExecution(workspaceId: string, execution: WorkflowExecution) {
@@ -84,14 +92,14 @@ class ExecutionStore {
     return data ? this.mapRow(data) : undefined
   }
 
-  /** The newest runs first, at most 100: each row carries its whole log. */
-  async getLatestExecutions(workspaceId: string): Promise<WorkflowExecution[]> {
+  /** The newest runs first, at most 100, without their logs. */
+  async getLatestExecutions(workspaceId: string): Promise<RunSummary[]> {
     const supabase = await getSupabaseServerClient()
-    if (!supabase) return localRuns().slice(0, LATEST_RUNS)
+    if (!supabase) return localRuns().slice(0, LATEST_RUNS).map(toSummary)
 
     const { data, error } = await supabase
       .from("workflow_executions")
-      .select("*")
+      .select("id, workflow_id, status, started_at, completed_at")
       .eq("workspace_id", workspaceId)
       .order("started_at", { ascending: false })
       .limit(LATEST_RUNS)
@@ -101,7 +109,7 @@ class ExecutionStore {
         `Failed to list workflow_executions workspaceId=${workspaceId}: ${error.message}`,
       )
     }
-    return (data || []).map(this.mapRow)
+    return (data || []).map((row) => toSummary(this.mapRow(row)))
   }
 
   async updateExecution(id: string, updates: Partial<WorkflowExecution>) {

@@ -101,6 +101,12 @@ export interface WorkflowExecution {
   correlationId?: string
 }
 
+/** A run in a list, without its log. */
+export type RunSummary = Pick<
+  WorkflowExecution,
+  "id" | "workflowId" | "status" | "startedAt" | "completedAt"
+>
+
 export interface ExecutionContext {
   input: string
   variables: Record<string, unknown>

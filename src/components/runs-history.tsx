@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { fetchJson } from "@/lib/fetch-json"
-import type { Workflow, WorkflowExecution } from "@/lib/workflow-types"
+import type { Workflow, RunSummary } from "@/lib/workflow-types"
 
 const STATUS_FILTER: ListFilter = {
   param: "status",
@@ -24,14 +24,14 @@ const STATUS_FILTER: ListFilter = {
   ],
 }
 
-function dayOf({ startedAt }: WorkflowExecution): string {
+function dayOf({ startedAt }: RunSummary): string {
   const day = new Date(startedAt)
   if (isToday(day)) return "Today"
   return isYesterday(day) ? "Yesterday" : format(day, "EEEE, MMMM d, yyyy")
 }
 
 export function RunsHistory() {
-  const runsRequest = useSWR<WorkflowExecution[], Error>("/api/executions", fetchJson)
+  const runsRequest = useSWR<RunSummary[], Error>("/api/executions", fetchJson)
   const workflowsRequest = useSWR<Workflow[], Error>("/api/workflows", fetchJson)
   const runs = runsRequest.data
   const workflows = workflowsRequest.data

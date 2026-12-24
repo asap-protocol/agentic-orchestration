@@ -21,7 +21,7 @@ import { StatusBadge } from "@/components/ui/status-badge"
 import { fetchJson } from "@/lib/fetch-json"
 import { useCreateWorkflow } from "@/lib/hooks/use-create-workflow"
 import { NO_RUN } from "@/lib/hooks/use-saved-run"
-import type { Workflow, WorkflowExecution } from "@/lib/workflow-types"
+import type { Workflow, RunSummary } from "@/lib/workflow-types"
 
 const SHOWN_WORKFLOWS = 3
 const SHOWN_RUNS = 5
@@ -30,7 +30,7 @@ const timeAgo = (date: Date) => formatDistanceToNow(new Date(date), { addSuffix:
 
 export function Home() {
   const workflowsRequest = useSWR<Workflow[], Error>("/api/workflows", fetchJson)
-  const runsRequest = useSWR<WorkflowExecution[], Error>("/api/executions", fetchJson)
+  const runsRequest = useSWR<RunSummary[], Error>("/api/executions", fetchJson)
   const workflows = workflowsRequest.data
   const runs = runsRequest.data
   const error = (!workflows && workflowsRequest.error) || (!runs && runsRequest.error)
@@ -108,7 +108,7 @@ export function Home() {
   )
 }
 
-function WorkflowRow({ workflow, lastRun }: { workflow: Workflow; lastRun?: WorkflowExecution }) {
+function WorkflowRow({ workflow, lastRun }: { workflow: Workflow; lastRun?: RunSummary }) {
   const builderHref = `/builder?workflow=${workflow.id}`
   return (
     <li className="bg-card flex items-center gap-4 rounded-lg border p-4">
