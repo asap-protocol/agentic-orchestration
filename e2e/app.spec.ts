@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import { NAV_PAGES } from "../src/components/nav-pages"
+import { openNewWorkflow } from "./open-workflow"
 
 test.describe("Navigation", () => {
   // Home gets its own page in the next change. Until then it shows the agents.
@@ -41,5 +42,51 @@ test.describe("Navigation", () => {
     await page.getByRole("dialog").getByRole("link", { name: "Tools" }).click()
     await expect(page).toHaveURL("/tools")
     await expect(page.getByRole("dialog")).toHaveCount(0)
+  })
+})
+
+test.describe("Command menu", () => {
+  const search = "Go to a page, a workflow or an agent"
+
+  test("opens a page with the keyboard", async ({ page }) => {
+    await page.goto("/tools")
+    await page.getByRole("button", { name: "Search", exact: true }).waitFor()
+    await page.keyboard.press("ControlOrMeta+k")
+    await page.getByPlaceholder(search).fill("connec")
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL("/connectors")
+    await expect(page.getByPlaceholder(search)).toHaveCount(0)
+  })
+
+  test("opens a workflow by its name, also from the builder", async ({ page }) => {
+    const { id, name } = await openNewWorkflow(page)
+    await page.goto("/settings")
+    await page.getByRole("button", { name: "Search", exact: true }).click()
+    await page.getByPlaceholder(search).fill(name)
+    await page.getByRole("option", { name }).click()
+    await expect(page).toHaveURL(`/builder?workflow=${id}`)
+    await expect(page.getByTestId("builder-toolbar")).toBeVisible()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+
+    await page.keyboard.press("ControlOrMeta+k")
+    await expect(page.getByRole("dialog")).toHaveCount(1)
+    await page.getByPlaceholder("Search commands...").fill("Runs")
+    await page.getByRole("option", { name: "Runs" }).click()
+    await expect(page).toHaveURL("/runs")
+  })
+
+  test("opens an agent by its name", async ({ page }) => {
+    const name = `E2E ${crypto.randomUUID()}`
+    const res = await page.request.post("/api/agents", {
+      data: { name, model: "openai/gpt-4o", systemPrompt: "Help.", tools: [] },
+    })
+    expect(res.ok()).toBe(true)
+    await page.goto("/runs")
+    await page.getByRole("button", { name: "Search", exact: true }).click()
+    await page.getByPlaceholder(search).fill(name)
+    await page.getByRole("option", { name }).click()
+    await expect(page.getByRole("dialog").getByLabel("Name")).toHaveValue(name)
+    await page.keyboard.press("Escape")
+    await expect(page).toHaveURL("/agents")
   })
 })

@@ -10,6 +10,7 @@ import {
   CommandShortcut,
   CommandSeparator,
 } from "@/components/ui/command"
+import { GoToCommands } from "@/components/command-menu"
 import type { NodeType } from "@/lib/workflow-types"
 import { NODE_TYPES } from "./node-types"
 import { SHORTCUTS } from "./hooks/use-builder-shortcuts"
@@ -94,7 +95,7 @@ export function BuilderCommandPalette({
 
         <CommandSeparator />
 
-        <CommandGroup heading="Navigation">
+        <CommandGroup heading="View">
           <CommandItem onSelect={() => runAndClose(onZoomIn)}>
             Zoom In
             <CommandShortcut>{SHORTCUTS.zoomIn.keys}</CommandShortcut>
@@ -123,6 +124,10 @@ export function BuilderCommandPalette({
               </CommandItem>
             ))}
         </CommandGroup>
+
+        <CommandSeparator />
+
+        <GoToCommands onGo={() => onOpenChange(false)} />
       </CommandList>
     </CommandDialog>
   )

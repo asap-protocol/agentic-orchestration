@@ -4,8 +4,9 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { cn } from "@/lib/utils"
-import { Bot, ChevronLeft, ChevronRight, ExternalLink, Menu } from "lucide-react"
-import { useState } from "react"
+import { Bot, ChevronLeft, ChevronRight, ExternalLink, Menu, Search } from "lucide-react"
+import { useEffect, useEffectEvent, useState } from "react"
+import { CommandMenu } from "@/components/command-menu"
 import { NAV_GROUPS, NAV_PAGES, SETTINGS_PAGE } from "@/components/nav-pages"
 import { Button } from "@/components/ui/button"
 import { UserMenu } from "@/components/user-menu"
@@ -23,12 +24,15 @@ function SidebarContent({
   collapsed,
   onCollapseToggle,
   onNavClick,
+  onSearch,
   isMobile = false,
 }: {
   pathname: string
   collapsed: boolean
   onCollapseToggle: () => void
   onNavClick?: () => void
+  /** Leave it out when the button is somewhere else. */
+  onSearch?: () => void
   isMobile?: boolean
 }) {
   const { data: session, status } = useSession()
@@ -83,6 +87,28 @@ function SidebarContent({
       </div>
 
       <nav aria-label="Main" className="flex-1 space-y-4 overflow-y-auto p-2">
+        {onSearch && (
+          <button
+            type="button"
+            onClick={onSearch}
+            aria-label="Search"
+            aria-keyshortcuts="Meta+K Control+K"
+            title={expanded ? undefined : "Search"}
+            className={cn(
+              NAV_ROW,
+              "text-muted-foreground hover:text-foreground w-full",
+              !expanded && "justify-center px-2",
+            )}
+          >
+            <Search className="h-5 w-5 shrink-0" />
+            {expanded && (
+              <>
+                <span>Search</span>
+                <kbd className="ml-auto font-sans text-xs">⌘K</kbd>
+              </>
+            )}
+          </button>
+        )}
         {NAV_GROUPS.map(({ label, pages }) => (
           <div key={label} role="group" aria-label={label} className="space-y-1">
             {expanded && (
@@ -144,6 +170,20 @@ export function Sidebar() {
   const [isCollapsedIn, setIsCollapsedIn] = useState({ builder: true, pages: false })
   const collapsed = isCollapsedIn[area]
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [commandsOpen, setCommandsOpen] = useState(false)
+
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    // The builder has this menu inside of its own one, and uses the key first.
+    if (event.defaultPrevented) return
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return
+    event.preventDefault()
+    setCommandsOpen(true)
+  })
+  useEffect(() => {
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
+
   return (
     <>
       {/* Mobile: hamburger trigger + Sheet (< lg) */}
@@ -177,6 +217,14 @@ export function Sidebar() {
         <span className="min-w-0 flex-1 truncate font-semibold">
           {NAV_PAGES.find(({ href }) => isCurrent(pathname, href))?.name ?? "Agent Builder"}
         </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Search"
+          onClick={() => setCommandsOpen(true)}
+        >
+          <Search className="h-5 w-5" />
+        </Button>
       </div>
 
       {/* Desktop: sidebar (hidden below lg) */}
@@ -190,8 +238,11 @@ export function Sidebar() {
           pathname={pathname}
           collapsed={collapsed}
           onCollapseToggle={() => setIsCollapsedIn({ ...isCollapsedIn, [area]: !collapsed })}
+          onSearch={() => setCommandsOpen(true)}
         />
       </aside>
+
+      <CommandMenu open={commandsOpen} onOpenChange={setCommandsOpen} />
     </>
   )
 }

@@ -124,7 +124,8 @@ export function useBuilderShortcuts(
   })
 
   useEffect(() => {
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
+    // The app listens on the window, after this one, for the keys that the builder does not use.
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
   }, [])
 }
