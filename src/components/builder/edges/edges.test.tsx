@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render } from "@testing-library/react"
 import { Position } from "@xyflow/react"
+import { ShownRunContext } from "../shown-run-context"
 import { GradientEdge } from "./gradient-edge"
 
 const mockPath = "M 0 0 L 100 100"
@@ -115,9 +116,17 @@ describe("GradientEdge", () => {
 })
 
 describe("GradientEdge in a run", () => {
-  it.each([true, false])("moves only while its step works: %s", (isRunning) => {
-    const { container } = render(<GradientEdge {...defaultEdgeProps} data={{ isRunning }} />)
+  it.each([
+    ["e1", true],
+    ["another", false],
+    [undefined, false],
+  ])("moves only while its step works: %s", (activeConnectionId, moves) => {
+    const { container } = render(
+      <ShownRunContext value={{ activeConnectionId }}>
+        <GradientEdge {...defaultEdgeProps} />
+      </ShownRunContext>,
+    )
     const line = container.querySelector(".react-flow__edge-path")
-    expect(line?.classList.contains("animate-flow-dash")).toBe(isRunning)
+    expect(line?.classList.contains("animate-flow-dash")).toBe(moves)
   })
 })

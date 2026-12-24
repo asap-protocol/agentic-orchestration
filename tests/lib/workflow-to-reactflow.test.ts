@@ -15,15 +15,6 @@ const nodes: WorkflowNode[] = [
 ]
 
 describe("workflowConnectionsToEdges", () => {
-  it("moves only the line into the step that works now", () => {
-    const runningIds = (runningEdgeId?: string) =>
-      workflowConnectionsToEdges(connections, { nodes, runningEdgeId })
-        .filter((edge) => edge.data?.isRunning)
-        .map(({ id }) => id)
-    expect(runningIds("e1")).toEqual(["e1"])
-    expect(runningIds()).toEqual([])
-  })
-
   it("colors a connection with the node types at its two ends", () => {
     const [edge] = workflowConnectionsToEdges(connections, { nodes })
     expect(edge?.data).toMatchObject({
@@ -55,6 +46,15 @@ describe("inFlowOrder", () => {
   it("goes step by step from the Start, with the frames first and the loose nodes last", () => {
     const types = ["end", "mcp", "agent", "condition", "start", "agent", "frame"] as const
     const lines: [number, number][] = [
+      [4, 3],
+      [3, 5],
+      [3, 2],
+      [5, 0],
+      [2, 0],
+    ]
+    expect(orderOf([...types], lines)).toBe("6435201")
+  })
+
   it("goes once to a node with two ways to it", () => {
     // 22 times: two branches that meet again. Without the rule, the time doubles with each one.
     const types: WorkflowNode["type"][] = ["start"]
@@ -64,15 +64,6 @@ describe("inFlowOrder", () => {
       lines.push([i, i + 1], [i, i + 2], [i + 1, i + 3], [i + 2, i + 3])
     }
     expect(orderOf(types, lines)).toBe(types.map((_, i) => i).join(""))
-  })
-
-      [4, 3],
-      [3, 5],
-      [3, 2],
-      [5, 0],
-      [2, 0],
-    ]
-    expect(orderOf([...types], lines)).toBe("6435201")
   })
 
   it("ends in a circle", () => {

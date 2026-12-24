@@ -96,6 +96,27 @@ test("on a phone the user can look, run and read the result, but not edit", asyn
     .toBe(true)
 })
 
+test("a node stays with the pointer when the run sends an update", async ({ page }) => {
+  await openWriterWorkflow(page)
+  await runWorkflow(page, "Hello there")
+  await expect(page.getByText("Answer to: Hello there")).toBeVisible()
+
+  const mcp = nodeOf(page, "mcp")
+  const { x, y } = (await mcp.boundingBox())!
+  await page.mouse.move(x + 60, y + 8)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y - 92, { steps: 5 })
+  // Relative to another node, because the canvas can move during a run.
+  const heightAboveStart = async () =>
+    (await nodeOf(page, "start").boundingBox())!.y - (await mcp.boundingBox())!.y
+  expect(await heightAboveStart()).toBeGreaterThan(50)
+
+  await page.keyboard.press("ControlOrMeta+Enter")
+  await expect(nodeOf(page, "agent")).toContainText("Running")
+  expect(await heightAboveStart()).toBeGreaterThan(50)
+  await page.mouse.up()
+})
+
 test("a selected connection loses its Delete button when the window gets narrow", async ({
   page,
 }) => {

@@ -32,6 +32,7 @@ import { NodePropertiesPanel, PROPERTIES_PANEL_WIDTH } from "./node-properties-p
 import useSWR, { mutate } from "swr"
 import { RunPanel } from "./run-panel"
 import { VersionHistoryPanel } from "./version-history-panel"
+import { ShownRunContext } from "./shown-run-context"
 import { BuilderToolbar, CanvasControls } from "./builder-toolbar"
 import { BuilderCommandPalette } from "./builder-command-palette"
 import { NodeContextMenu, PaneContextMenu } from "./builder-context-menu"
@@ -117,6 +118,16 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     isBlocked: problems.some(({ isBlocking }) => isBlocking),
   })
   const shownRun = run.isOpen ? run.execution : null
+  const runOnCanvas = useMemo(
+    () =>
+      workflow && shownRun
+        ? {
+            nodeStates: nodeRunStates(shownRun, workflow.nodes),
+            activeConnectionId: activeConnectionId(shownRun, workflow.connections),
+          }
+        : {},
+    [workflow, shownRun],
+  )
 
   const initialNodes = workflow ? workflowNodesToReactFlow(workflow.nodes) : []
   const initialEdges = workflow
@@ -194,13 +205,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   useEffect(() => {
     if (!workflow) return
-    const runStates = shownRun && nodeRunStates(shownRun, workflow.nodes)
     let flowNodes = workflowNodesToReactFlow(inFlowOrder(workflow.nodes, workflow.connections)).map(
       (n) => ({
         ...n,
         data: {
           ...n.data,
-          runState: runStates?.get(n.id),
           ...(canEdit && {
             customOnDelete: () => handleDelete([n.id]),
             customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
@@ -249,10 +258,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
       })),
     )
     setEdges((current) =>
-      workflowConnectionsToEdges(workflow.connections, {
-        nodes: workflow.nodes,
-        runningEdgeId: shownRun ? activeConnectionId(shownRun, workflow.connections) : undefined,
-      }).map((edge) => ({
+      workflowConnectionsToEdges(workflow.connections, { nodes: workflow.nodes }).map((edge) => ({
         ...edge,
         selected: isSelectedIn(current, edge.id),
         data: {
@@ -268,7 +274,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }, [
     workflow,
     canEdit,
-    shownRun,
     isLayoutTransitioning,
     handleDelete,
     handleAddNext,
@@ -462,123 +467,125 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               }
             }}
           >
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              edgeTypes={edgeTypes}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onConnect={handleConnect}
-              onNodeDragStop={handleNodeDragStop}
-              onPaneContextMenu={canEdit ? handlePaneContextMenu : undefined}
-              onNodeContextMenu={canEdit ? handleNodeContextMenu : undefined}
-              nodesDraggable={canEdit}
-              nodesConnectable={canEdit}
-              elementsSelectable={canEdit}
-              onPaneClick={handleCloseMenu}
-              onNodeClick={handleCloseMenu}
-              nodeTypes={nodeTypes}
-              snapToGrid
-              snapGrid={[GRID_SIZE, GRID_SIZE]}
-              minZoom={0.25}
-              maxZoom={2}
-              panOnDrag={[0, 1, 2]}
-              panOnScroll
-              zoomOnScroll
-              zoomOnPinch
-              zoomOnDoubleClick={false}
-              selectNodesOnDrag={false}
-              deleteKeyCode={null}
-              proOptions={{ hideAttribution: true }}
-            >
-              <Background gap={GRID_SIZE} size={1} color="var(--border)" />
-              {workflow.nodes.length > MINI_MAP_FROM && (
-                <MiniMap
-                  position="bottom-left"
-                  pannable
-                  zoomable
-                  className="!bg-card rounded-lg border"
-                  maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
-                  nodeColor={({ type }) => `var(--${NODE_TYPES[type as NodeType].colorToken})`}
-                />
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-card text-muted-foreground absolute right-4 bottom-4 hidden text-xs xl:inline-flex"
-                onClick={openCommands}
-                aria-label="Open command palette"
+            <ShownRunContext value={runOnCanvas}>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                edgeTypes={edgeTypes}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onConnect={handleConnect}
+                onNodeDragStop={handleNodeDragStop}
+                onPaneContextMenu={canEdit ? handlePaneContextMenu : undefined}
+                onNodeContextMenu={canEdit ? handleNodeContextMenu : undefined}
+                nodesDraggable={canEdit}
+                nodesConnectable={canEdit}
+                elementsSelectable={canEdit}
+                onPaneClick={handleCloseMenu}
+                onNodeClick={handleCloseMenu}
+                nodeTypes={nodeTypes}
+                snapToGrid
+                snapGrid={[GRID_SIZE, GRID_SIZE]}
+                minZoom={0.25}
+                maxZoom={2}
+                panOnDrag={[0, 1, 2]}
+                panOnScroll
+                zoomOnScroll
+                zoomOnPinch
+                zoomOnDoubleClick={false}
+                selectNodesOnDrag={false}
+                deleteKeyCode={null}
+                proOptions={{ hideAttribution: true }}
               >
-                <kbd className="font-mono">⌘K</kbd>
-                <span>Commands</span>
-              </Button>
-
-              {menuType === "pane" && menuPosition && (
-                <div
-                  className="pointer-events-none fixed z-[100]"
-                  style={{ top: menuPosition.y, left: menuPosition.x }}
+                <Background gap={GRID_SIZE} size={1} color="var(--border)" />
+                {workflow.nodes.length > MINI_MAP_FROM && (
+                  <MiniMap
+                    position="bottom-left"
+                    pannable
+                    zoomable
+                    className="!bg-card rounded-lg border"
+                    maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
+                    nodeColor={({ type }) => `var(--${NODE_TYPES[type as NodeType].colorToken})`}
+                  />
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="bg-card text-muted-foreground absolute right-4 bottom-4 hidden text-xs xl:inline-flex"
+                  onClick={openCommands}
+                  aria-label="Open command palette"
                 >
-                  <PaneContextMenu
-                    onPaste={() => {
-                      void handlePaste()
-                      handleCloseMenu()
-                    }}
-                    onAutoLayout={() => {
-                      void handleAutoLayout()
-                      handleCloseMenu()
-                    }}
-                    onAddFrame={() => {
-                      handleAddFrame()
-                      handleCloseMenu()
-                    }}
-                    open={true}
-                    onOpenChange={(open) => !open && handleCloseMenu()}
-                  >
-                    <div className="h-px w-px" />
-                  </PaneContextMenu>
-                </div>
-              )}
+                  <kbd className="font-mono">⌘K</kbd>
+                  <span>Commands</span>
+                </Button>
 
-              {menuType === "node" && menuPosition && menuNodeId && (
-                <div
-                  className="pointer-events-none fixed z-[100]"
-                  style={{ top: menuPosition.y, left: menuPosition.x }}
-                >
-                  <NodeContextMenu
-                    nodeId={menuNodeId}
-                    nodeType={workflow.nodes.find((n) => n.id === menuNodeId)?.type}
-                    parentId={
-                      workflow.nodes.find((n) => n.id === menuNodeId)?.parentId || undefined
-                    }
-                    onDuplicate={() => {
-                      void handleDuplicateById(menuNodeId)
-                      handleCloseMenu()
-                    }}
-                    onCopy={() => {
-                      void handleCopyById(menuNodeId)
-                      handleCloseMenu()
-                    }}
-                    onDelete={() => {
-                      void handleDelete([menuNodeId])
-                      handleCloseMenu()
-                    }}
-                    onAssignToFrame={(nodeId, frameId) => {
-                      void handleAssignToFrame(nodeId, frameId)
-                      handleCloseMenu()
-                    }}
-                    onRemoveFromFrame={(nodeId) => {
-                      void handleRemoveFromFrame(nodeId)
-                      handleCloseMenu()
-                    }}
-                    frames={workflow.nodes.filter((n) => n.type === "frame")}
-                    open={true}
-                    onOpenChange={(open) => !open && handleCloseMenu()}
+                {menuType === "pane" && menuPosition && (
+                  <div
+                    className="pointer-events-none fixed z-[100]"
+                    style={{ top: menuPosition.y, left: menuPosition.x }}
                   >
-                    <div className="h-px w-px" />
-                  </NodeContextMenu>
-                </div>
-              )}
-            </ReactFlow>
+                    <PaneContextMenu
+                      onPaste={() => {
+                        void handlePaste()
+                        handleCloseMenu()
+                      }}
+                      onAutoLayout={() => {
+                        void handleAutoLayout()
+                        handleCloseMenu()
+                      }}
+                      onAddFrame={() => {
+                        handleAddFrame()
+                        handleCloseMenu()
+                      }}
+                      open={true}
+                      onOpenChange={(open) => !open && handleCloseMenu()}
+                    >
+                      <div className="h-px w-px" />
+                    </PaneContextMenu>
+                  </div>
+                )}
+
+                {menuType === "node" && menuPosition && menuNodeId && (
+                  <div
+                    className="pointer-events-none fixed z-[100]"
+                    style={{ top: menuPosition.y, left: menuPosition.x }}
+                  >
+                    <NodeContextMenu
+                      nodeId={menuNodeId}
+                      nodeType={workflow.nodes.find((n) => n.id === menuNodeId)?.type}
+                      parentId={
+                        workflow.nodes.find((n) => n.id === menuNodeId)?.parentId || undefined
+                      }
+                      onDuplicate={() => {
+                        void handleDuplicateById(menuNodeId)
+                        handleCloseMenu()
+                      }}
+                      onCopy={() => {
+                        void handleCopyById(menuNodeId)
+                        handleCloseMenu()
+                      }}
+                      onDelete={() => {
+                        void handleDelete([menuNodeId])
+                        handleCloseMenu()
+                      }}
+                      onAssignToFrame={(nodeId, frameId) => {
+                        void handleAssignToFrame(nodeId, frameId)
+                        handleCloseMenu()
+                      }}
+                      onRemoveFromFrame={(nodeId) => {
+                        void handleRemoveFromFrame(nodeId)
+                        handleCloseMenu()
+                      }}
+                      frames={workflow.nodes.filter((n) => n.type === "frame")}
+                      open={true}
+                      onOpenChange={(open) => !open && handleCloseMenu()}
+                    >
+                      <div className="h-px w-px" />
+                    </NodeContextMenu>
+                  </div>
+                )}
+              </ReactFlow>
+            </ShownRunContext>
             {workflow.nodes.length === 0 && (
               <EmptyCanvas
                 canEdit={canEdit}

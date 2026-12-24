@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useContext, useState } from "react"
 import { CheckCircle2, Loader2, Plus, Trash2, XCircle } from "lucide-react"
 import { Handle, Position, useStore, type NodeProps, type Node } from "@xyflow/react"
 import { NODE_SIZE } from "@/lib/auto-layout"
@@ -14,9 +14,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { NodeIcon } from "./node-icon"
 import { NodePicker } from "./node-picker"
 import { NODE_TYPES } from "./node-types"
+import { ShownRunContext } from "./shown-run-context"
 
 export type WorkflowNodeData = NodeData & {
-  runState?: NodeRunState
   customOnDelete?: () => void
   customOnAddNext?: (type: NodeType) => void
 }
@@ -40,8 +40,8 @@ const RUN_BORDERS: Partial<Record<NodeRunState, string>> = {
   "not-reached": "opacity-60",
 }
 
-export function CanvasNode({ data, selected, type }: WorkflowNodeProps) {
-  const { runState } = data
+export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
+  const runState = useContext(ShownRunContext).nodeStates?.get(id)
   const detail = detailOf(type, data)
   const isOnlySelected = useStore(
     ({ nodes }) => selected && nodes.filter((node) => node.selected).length === 1,

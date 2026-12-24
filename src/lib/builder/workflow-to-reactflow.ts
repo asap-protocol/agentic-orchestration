@@ -49,15 +49,13 @@ export function workflowNodesToReactFlow(
 
 export interface WorkflowConnectionsToEdgesOptions {
   nodes?: WorkflowNode[]
-  /** The line into the step that works now. */
-  runningEdgeId?: string
 }
 
 export function workflowConnectionsToEdges(
   connections: Connection[],
   options: WorkflowConnectionsToEdgesOptions = {},
 ): Edge[] {
-  const { nodes = [], runningEdgeId } = options
+  const { nodes = [] } = options
   const nodeMap = new Map(nodes.map((n) => [n.id, n]))
 
   return (connections || []).map((c) => {
@@ -72,7 +70,7 @@ export function workflowConnectionsToEdges(
       targetHandle: c.targetHandle ?? "input",
       type: "gradient",
       label: c.label,
-      data: { sourceColor, targetColor, isRunning: c.id === runningEdgeId },
+      data: { sourceColor, targetColor },
     }
   })
 }
