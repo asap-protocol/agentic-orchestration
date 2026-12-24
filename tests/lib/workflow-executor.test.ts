@@ -72,7 +72,7 @@ describe("WorkflowExecutor", () => {
     expect(run.status).toBe("failed")
     expect(run.completedAt).toBeInstanceOf(Date)
     expect(run.logs.at(-1)?.message).toMatch(
-      /50 steps.*(guardrail → file-search → guardrail|file-search → guardrail → file-search)/,
+      /10 times.*(guardrail → file-search → guardrail|file-search → guardrail → file-search)/,
     )
   })
 
@@ -86,6 +86,20 @@ describe("WorkflowExecutor", () => {
       .map(({ id }, i) => ({ id: `c${i}`, sourceId: workflow.nodes[i].id, targetId: id }))
 
     expect((await new WorkflowExecutor(workflow, "hi").execute()).status).toBe("completed")
+
+    // Also when a condition sends the run back to the first of these steps, and later to the End.
+    workflow.nodes.push(...workflowOf("agent", "condition").nodes.slice(1, 3))
+    workflow.connections.at(-1)!.targetId = "agent"
+    workflow.connections.push(
+      { id: "to-condition", sourceId: "agent", targetId: "condition" },
+      { id: "again", sourceId: "condition", targetId: "mcp-0", label: "again" },
+      { id: "leave", sourceId: "condition", targetId: "end", label: "else" },
+    )
+    for (const text of ["again", "again", "good"]) {
+      vi.mocked(generateText).mockResolvedValueOnce({ text } as never)
+    }
+    const run = await new WorkflowExecutor(workflow, "hi").execute()
+    expect(run.logs.at(-1)?.message).toBe("Workflow execution completed")
   })
 })
 

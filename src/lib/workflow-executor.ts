@@ -11,8 +11,8 @@ import { calculateTool } from "./calculate-tool"
 import { toGatewayModel } from "./models"
 import { generateText, isStepCount, type ModelMessage } from "ai"
 
-/** A run that goes in a circle stops after this many steps. */
-const MAX_STEPS = 50
+/** A run that goes in a circle stops after it did one step this many times. */
+const MAX_VISITS = 10
 
 /**
  * The branch of a condition that the output selects: the one whose label is a word of the output.
@@ -79,10 +79,10 @@ export class WorkflowExecutor {
       const path: WorkflowNode[] = []
 
       while (currentNode && currentNode.type !== "end") {
-        if (path.length >= MAX_STEPS && path.includes(currentNode)) {
+        if (path.filter((node) => node === currentNode).length === MAX_VISITS) {
           const circle = [...path.slice(path.lastIndexOf(currentNode)), currentNode]
           throw new Error(
-            `The run stopped after ${path.length} steps, because it goes in a circle: ${circle.map((n) => n.data.label).join(" → ")}. Add a condition that leaves the circle, or remove one of these connections.`,
+            `The run stopped, because it goes in a circle and did the same step ${MAX_VISITS} times: ${circle.map((n) => n.data.label).join(" → ")}. Add a condition that leaves the circle, or remove one of these connections.`,
           )
         }
         path.push(currentNode)
