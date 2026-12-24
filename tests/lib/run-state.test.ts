@@ -40,9 +40,9 @@ describe("run state", () => {
       agent: "running",
     })
     expect(activeConnectionId(run, connections)).toBe("c1")
-    expect(runSteps(run).map(({ nodeId, last }) => [nodeId, last?.id])).toEqual([
-      ["start", "0"],
-      ["agent", undefined],
+    expect(runSteps(run).map(({ nodeId, logs }) => [nodeId, logs.map(({ id }) => id)])).toEqual([
+      ["start", ["0"]],
+      ["agent", []],
     ])
   })
 
@@ -59,12 +59,12 @@ describe("run state", () => {
 
   it("keeps one entry for each visit in a loop", () => {
     const run = runOf("completed", "end", ["start", "agent", "agent", "mcp", "agent", "end"])
-    expect(runSteps(run).map(({ nodeId }) => nodeId)).toEqual([
-      "start",
-      "agent",
-      "mcp",
-      "agent",
-      "end",
+    expect(runSteps(run).map(({ nodeId, logs }) => [nodeId, logs.length])).toEqual([
+      ["start", 1],
+      ["agent", 2],
+      ["mcp", 1],
+      ["agent", 1],
+      ["end", 1],
     ])
   })
 })

@@ -1,33 +1,66 @@
 import { test, expect } from "@playwright/test"
-import { openNewWorkflow } from "./open-workflow"
+import { nodeOf, openNewWorkflow, runWorkflow } from "./open-workflow"
 
-test("a run of a workflow shows in the run history", async ({ page }) => {
+test("from a run on the canvas to its page, and back", async ({ page }) => {
   const workflow = await openNewWorkflow(page, {
-    nodes: (["start", "end"] as const).map((type, i) => ({
+    nodes: (["start", "agent", "end"] as const).map((type, i) => ({
       id: type,
       type,
-      position: { x: i * 400, y: 0 },
-      data: { label: type },
+      position: { x: i * 300, y: 0 },
+      data: { label: type === "agent" ? "Writer" : type },
     })),
-    connections: [{ id: "c", sourceId: "start", targetId: "end" }],
+    connections: [
+      { id: "in", sourceId: "start", targetId: "agent" },
+      { id: "out", sourceId: "agent", targetId: "end" },
+    ],
   })
-  await page.getByRole("button", { name: "Run", exact: true }).click()
-  await page.getByPlaceholder("Enter your message...").fill("Hello there")
-  await page.getByRole("button", { name: "Run Workflow" }).click()
-  await expect(page.getByText("Completed", { exact: true })).toBeVisible()
+  await runWorkflow(page, "Hello there")
+  await expect(page.getByText("Answer to: Hello there")).toBeVisible()
 
   await page.getByRole("link", { name: "See all runs of this workflow" }).click()
   await expect(page).toHaveURL(`/runs?workflowId=${workflow.id}`)
-  await expect(page.getByRole("heading", { name: "Runs", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible()
+  await expect(page.getByRole("combobox", { name: "Filter by workflow" })).toHaveText(workflow.name)
   const run = page.getByRole("main").getByRole("listitem")
   await expect(run).toHaveCount(1)
   await expect(run).toContainText(workflow.name)
   await expect(run).toContainText("Completed")
 
-  await run.getByRole("button").click()
-  const details = page.getByRole("dialog", { name: `Run of ${workflow.name}` })
-  await expect(details.getByText("Hello there")).toBeVisible()
-  await expect(details.getByText("Workflow execution completed")).toBeVisible()
+  await run.getByRole("link").click()
+  await expect(page).toHaveURL(/\/runs\/[\w-]+$/)
+  const firstRunUrl = page.url()
+  await expect(page.getByRole("heading", { name: `Run of ${workflow.name}` })).toBeVisible()
+  await expect(page.getByText("Hello there", { exact: true })).toBeVisible()
+  const steps = page.getByRole("list", { name: "Steps" }).getByRole("listitem")
+  await expect(steps).toHaveCount(3)
+  await expect(steps.nth(1)).toContainText("Writer")
+  await expect(steps.nth(1)).toContainText("Answer to: Hello there")
+
+  await page.getByRole("button", { name: "Run again" }).click()
+  await expect(page).not.toHaveURL(firstRunUrl)
+  await expect(page).toHaveURL(/\/runs\/[\w-]+$/)
+  await expect(page.getByText("Completed", { exact: true })).toBeVisible()
+  await expect(page.getByText("Hello there", { exact: true })).toBeVisible()
+
+  await page.getByRole("link", { name: "Open in builder" }).click()
+  const panel = page.getByRole("region", { name: "Run" })
+  await expect(panel.getByText("Answer to: Hello there")).toBeVisible({ timeout: 25_000 })
+  await expect(nodeOf(page, "agent").getByLabel("Done")).toBeVisible()
+  const message = panel.getByRole("textbox", { name: "Message" })
+  await expect(message).toHaveValue("Hello there")
+
+  // The next run is a new one, so the address does not name the old one.
+  await message.fill("Hi again")
+  await page.keyboard.press("Enter")
+  await expect(panel.getByText("Answer to: Hi again")).toBeVisible()
+  await expect(page).toHaveURL(`/builder?workflow=${workflow.id}`)
+})
+
+test("the address of a run that does not exist says so", async ({ page }) => {
+  await page.goto("/runs/nope")
+  await expect(page.getByText("This run does not exist")).toBeVisible()
+  await page.getByRole("link", { name: "See all runs" }).click()
+  await expect(page).toHaveURL("/runs")
 })
 
 test("a workspace without runs of a workflow does not show invented ones", async ({ page }) => {

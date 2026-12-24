@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { type ReactNode, useEffect, useRef } from "react"
 import { useSearchParams } from "next/navigation"
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
@@ -53,10 +53,38 @@ interface FilterBarProps {
   noun: string
   /** Leave it out while the list loads. */
   count?: number
+  /** A second `FilterSelect`. */
+  children?: ReactNode
 }
 
-export function FilterBar({ filter, placeholder, noun, count }: FilterBarProps) {
-  const { search, selected } = useListFilter(filter)
+export function FilterSelect({ filter }: { filter: ListFilter }) {
+  const { selected } = useListFilter(filter)
+  return (
+    <Select
+      value={selected}
+      onValueChange={(value) =>
+        setUrlParam(filter.param, value === filter.options[0].value ? "" : value)
+      }
+    >
+      <SelectTrigger
+        className="w-44 max-sm:w-auto max-sm:min-w-32 max-sm:flex-1"
+        aria-label={filter.label}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {filter.options.map(({ value, label }) => (
+          <SelectItem key={value} value={value}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+export function FilterBar({ filter, placeholder, noun, count, children }: FilterBarProps) {
+  const { search } = useListFilter(filter)
   const inputRef = useRef<HTMLInputElement>(null)
 
   // The URL changes a moment after each key, so it must not control the input while the user types.
@@ -79,23 +107,8 @@ export function FilterBar({ filter, placeholder, noun, count }: FilterBarProps) 
           className="pl-9"
         />
       </div>
-      <Select
-        value={selected}
-        onValueChange={(value) =>
-          setUrlParam(filter.param, value === filter.options[0].value ? "" : value)
-        }
-      >
-        <SelectTrigger className="w-44" aria-label={filter.label}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {filter.options.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <FilterSelect filter={filter} />
+      {children}
       <p role="status" className="text-muted-foreground ml-auto text-sm tabular-nums">
         {count !== undefined && `Showing ${count} ${count === 1 ? noun : `${noun}s`}`}
       </p>
