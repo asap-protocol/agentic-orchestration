@@ -102,6 +102,15 @@ describe("RegistryAgentDetail", () => {
     expect(docLink).toHaveAttribute("href", "https://docs.example.com")
   })
 
+  it("opens the agent in the builder", () => {
+    render(<RegistryAgentDetail agent={mockAgent} open={true} onOpenChange={vi.fn()} />)
+
+    expect(screen.getByRole("link", { name: "Open in Builder" })).toHaveAttribute(
+      "href",
+      "/builder?asapAgent=urn%3Aasap%3Aagent%3Atest%3Aagent-1",
+    )
+  })
+
   it("calls onOpenChange when dialog is closed", () => {
     const onOpenChange = vi.fn()
     render(<RegistryAgentDetail agent={mockAgent} open={true} onOpenChange={onOpenChange} />)
