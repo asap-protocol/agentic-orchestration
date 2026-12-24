@@ -57,7 +57,7 @@ const categories = ["analytics", "automation"]
 Element.prototype.scrollIntoView = vi.fn()
 
 describe("RegistryContent", () => {
-  beforeEach(() => window.history.replaceState(null, "", "/marketplace"))
+  beforeEach(() => window.history.replaceState(null, "", "/registry"))
 
   it("renders all agents when no search query", () => {
     render(<RegistryContent agents={mockAgents} categories={categories} />)
@@ -110,7 +110,7 @@ describe("RegistryContent", () => {
   })
 
   it("opens with the search and the category of the URL", () => {
-    window.history.replaceState(null, "", "/marketplace?q=worker&category=automation")
+    window.history.replaceState(null, "", "/registry?q=worker&category=automation")
     render(<RegistryContent agents={mockAgents} categories={categories} />)
     expect(screen.getByPlaceholderText(/search agents/i)).toHaveValue("worker")
     expect(screen.getByText("Gamma Worker")).toBeInTheDocument()
@@ -118,7 +118,7 @@ describe("RegistryContent", () => {
   })
 
   it("shows all agents for a category that does not exist", () => {
-    window.history.replaceState(null, "", "/marketplace?category=nope")
+    window.history.replaceState(null, "", "/registry?category=nope")
     render(<RegistryContent agents={mockAgents} categories={categories} />)
     expect(screen.getByText("Showing 3 agents")).toBeInTheDocument()
   })
@@ -127,7 +127,7 @@ describe("RegistryContent", () => {
     render(<RegistryContent agents={mockAgents} categories={categories} />)
     const input = screen.getByPlaceholderText(/search agents/i)
     fireEvent.change(input, { target: { value: "alpha" } })
-    act(() => window.history.replaceState(null, "", "/marketplace"))
+    act(() => window.history.replaceState(null, "", "/registry"))
     expect(input).toHaveValue("")
   })
 

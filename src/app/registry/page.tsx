@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { fetchRegistryAgents, getRegistryCategories } from "@/lib/registry"
@@ -6,7 +7,9 @@ import { PageFrame } from "@/components/page-frame"
 import { EmptyState } from "@/components/ui/empty-state"
 import { AlertCircle, Globe } from "lucide-react"
 
-export default async function MarketplacePage() {
+export const metadata: Metadata = { title: "Agent registry" }
+
+export default async function RegistryPage() {
   const session = await auth()
   if (!session) redirect("/login")
 
@@ -15,7 +18,7 @@ export default async function MarketplacePage() {
 
   return (
     <PageFrame
-      title="ASAP Agent Registry"
+      title="Agent registry"
       description="Discover agents registered on the ASAP Protocol network"
     >
       {error ? (
@@ -24,7 +27,7 @@ export default async function MarketplacePage() {
           title="Failed to load registry"
           description={error}
           actionLabel="Try again"
-          actionHref="/marketplace"
+          actionHref="/registry"
         />
       ) : agents.length === 0 ? (
         <EmptyState

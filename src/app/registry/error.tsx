@@ -3,12 +3,12 @@
 import { useEffect } from "react"
 import { Button } from "@/components/ui/button"
 
-interface MarketplaceErrorProps {
+interface RegistryErrorProps {
   error: Error & { digest?: string }
   reset: () => void
 }
 
-export default function MarketplaceError({ error, reset }: MarketplaceErrorProps) {
+export default function RegistryError({ error, reset }: RegistryErrorProps) {
   useEffect(() => {
     console.error(error)
   }, [error])

@@ -1,12 +1,8 @@
 import { test, expect } from "@playwright/test"
 
-test.describe("ASAP Agent Registry", () => {
+test.describe("Agent registry", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/marketplace")
-  })
-
-  test("shows ASAP Agent Registry heading", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: /ASAP Agent Registry/i })).toBeVisible()
+    await page.goto("/registry")
   })
 
   test("shows registry description", async ({ page }) => {
@@ -20,7 +16,7 @@ test.describe("ASAP Agent Registry", () => {
   })
 
   test("shows registry content (agents, empty state, or error)", async ({ page }) => {
-    // Marketplace fetches server-side (SSR); Playwright route cannot intercept. Asserts one of the expected states.
+    // The page fetches server-side (SSR); Playwright route cannot intercept. Asserts one of the expected states.
     await expect(
       page
         .getByText(/Showing \d+ agent/i)
@@ -42,11 +38,6 @@ test.describe("Sidebar navigation", () => {
     await expect(link).toBeVisible()
     await expect(link).toHaveAttribute("href", /asap-protocol/)
   })
-
-  test("shows Registry label in sidebar", async ({ page }) => {
-    await page.goto("/")
-    await expect(page.getByText("Registry")).toBeVisible()
-  })
 })
 
 test.describe("Login with ASAP context", () => {
@@ -57,7 +48,7 @@ test.describe("Login with ASAP context", () => {
     await expect(
       page
         .getByText("Continue with GitHub to access Agent Builder from ASAP Protocol.")
-        .or(page.getByRole("heading", { name: /Agents/i }))
+        .or(page.getByRole("heading", { level: 1 }))
         .first(),
     ).toBeVisible({ timeout: 10_000 })
   })

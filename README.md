@@ -9,7 +9,7 @@ Platform for building, configuring, and running AI agents with tool execution, w
 - **Connectors** — Central registry for data and tool connections (OAuth, APIs, MCP)
 - **Cross-platform integration** — Navigation and auth hand-off with ASAP Protocol
 - **MCP** — Model Context Protocol server and tool management
-- **Marketplace** — Discover and install integrations
+- **Agent registry** — Find agents of the ASAP Protocol network
 - **Templates** — Reusable workflow and agent templates
 
 ## Tech stack
@@ -25,6 +25,6 @@ Platform for building, configuring, and running AI agents with tool execution, w
 
 ### Cross-platform integration with ASAP Protocol
 
-This app is integrated with ASAP Protocol to provide a unified marketplace and navigation experience.
+This app is integrated with ASAP Protocol to provide one registry of agents and one navigation.
 
 Use the `/setup` route after starting the app to validate the connection and run migrations if needed.

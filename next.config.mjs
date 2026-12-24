@@ -6,6 +6,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [{ source: "/marketplace", destination: "/registry", permanent: true }]
+  },
   async headers() {
     return [
       {
