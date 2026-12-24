@@ -20,6 +20,7 @@ export function useBuilderGraphMutations(options: {
   mutateWorkflow: (id: string) => void
   screenToFlowPosition: (position: XYPosition) => XYPosition
   onNodesAdded: (nodeIds: string[]) => void
+  onArranged: () => void
 }) {
   const {
     workflowId,
@@ -28,6 +29,7 @@ export function useBuilderGraphMutations(options: {
     mutateWorkflow,
     screenToFlowPosition,
     onNodesAdded,
+    onArranged,
   } = options
 
   const layoutTransitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -245,6 +247,7 @@ export function useBuilderGraphMutations(options: {
     )
     if (response.ok) {
       saveToHistory(previous)
+      onArranged()
       mutateWorkflow(workflowId)
       toast.success("Nodes arranged")
       layoutTransitionTimeoutRef.current = setTimeout(() => {
@@ -254,7 +257,7 @@ export function useBuilderGraphMutations(options: {
     } else {
       setIsLayoutTransitioning(false)
     }
-  }, [workflowId, workflow, saveToHistory, mutateWorkflow])
+  }, [workflowId, workflow, saveToHistory, mutateWorkflow, onArranged])
 
   const handleDelete = useCallback(
     async (nodeIds: string[], connectionIds: string[] = []) => {

@@ -8,7 +8,9 @@ import {
   ReactFlow,
   ReactFlowProvider,
   Background,
+  MiniMap,
   useReactFlow,
+  useNodesInitialized,
   useNodesState,
   useEdgesState,
   type Node,
@@ -45,9 +47,13 @@ import { NODE_TYPES } from "./node-types"
 import { useBuilderHistory } from "./hooks/use-builder-history"
 import { useBuilderExecutionHighlight } from "./hooks/use-builder-execution-highlight"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
+import { useShowWorkflow } from "./hooks/use-show-workflow"
 import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
 import { requestsSettled } from "./safe-fetch"
 import { useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
+
+/** A smaller workflow fits on the screen. */
+const MINI_MAP_FROM = 12
 
 const workflowHref = (id: string) => `/builder?workflow=${id}`
 
@@ -116,6 +122,20 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     addedNodeIdsRef.current = nodeIds
   }, [])
 
+  const showWorkflow = useShowWorkflow()
+  const areNodesMeasured = useNodesInitialized()
+  const nextViewRef = useRef<"opened" | "arranged" | null>("opened")
+  const showWhenArranged = useCallback(() => {
+    nextViewRef.current = "arranged"
+  }, [])
+  useEffect(() => {
+    // The first node of an empty workflow must stay where the user put it.
+    if (workflow?.nodes.length === 0) nextViewRef.current = null
+    if (!nextViewRef.current || !areNodesMeasured) return
+    showWorkflow(nextViewRef.current === "arranged" ? { duration: 240 } : undefined)
+    nextViewRef.current = null
+  }, [workflow, nodes, areNodesMeasured, showWorkflow])
+
   const {
     isLayoutTransitioning,
     handleAssignToFrame,
@@ -135,6 +155,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     mutateWorkflow,
     screenToFlowPosition,
     onNodesAdded: selectWhenLoaded,
+    onArranged: showWhenArranged,
   })
 
   const saveVersion = useCallback(async () => {
@@ -484,7 +505,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               nodeTypes={nodeTypes}
               snapToGrid
               snapGrid={[GRID_SIZE, GRID_SIZE]}
-              fitView
               minZoom={0.25}
               maxZoom={2}
               panOnDrag={[1, 2]}
@@ -497,6 +517,16 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               proOptions={{ hideAttribution: true }}
             >
               <Background gap={GRID_SIZE} size={1} color="var(--border)" />
+              {workflow.nodes.length > MINI_MAP_FROM && (
+                <MiniMap
+                  position="bottom-left"
+                  pannable
+                  zoomable
+                  className="!bg-card rounded-lg border"
+                  maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
+                  nodeColor={({ type }) => `var(--${NODE_TYPES[type as NodeType].colorToken})`}
+                />
+              )}
               <Button
                 variant="outline"
                 size="sm"

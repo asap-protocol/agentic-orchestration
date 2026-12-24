@@ -84,6 +84,8 @@ vi.mock("@xyflow/react", async () => {
       fitView: vi.fn(),
     }),
     useViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+    useStoreApi: () => ({ getState: () => ({ width: 0, height: 0 }) }),
+    useNodesInitialized: () => false,
     useNodesState: (initial: unknown[]) => [initial, mockSetNodes, vi.fn()],
     useEdgesState: (initial: unknown[]) => [initial, mockSetEdges, vi.fn()],
     ReactFlow: () => <div data-testid="react-flow-mock" />,
