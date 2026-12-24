@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { RegistryAgentCard } from "@/components/registry/registry-agent-card"
 import type { RegistryAgent } from "@/types/registry"
 
@@ -10,9 +10,10 @@ const fullAgent: RegistryAgent = {
   version: "1.2.3",
   description: "A test agent for unit testing purposes",
   category: "automation",
-  tags: ["tag1", "tag2", "tag3", "tag4"],
+  skills: ["code_review", "summarize"],
+  tags: ["Automation", "code-review", "summarize", "enterprise"],
   auth: { schemes: ["bearer"] },
-  capabilities: { skills: [{ id: "s1", description: "Skill one" }] },
+  capabilities: { skills: [{ id: "summarize", description: "Makes a text shorter" }] },
   endpoints: { asap: "https://example.com/asap" },
   sla: { max_response_time_seconds: 5 },
   repository_url: "https://github.com/test/repo",
@@ -49,33 +50,6 @@ describe("RegistryAgentCard", () => {
     expect(screen.queryByText("automation")).not.toBeInTheDocument()
   })
 
-  it("renders up to 3 visible tags plus overflow count", () => {
-    render(<RegistryAgentCard agent={fullAgent} onViewDetails={vi.fn()} />)
-    expect(screen.getByText("tag1")).toBeInTheDocument()
-    expect(screen.getByText("tag2")).toBeInTheDocument()
-    expect(screen.getByText("tag3")).toBeInTheDocument()
-    expect(screen.getByText("+1")).toBeInTheDocument()
-  })
-
-  it("shows lock icon when auth schemes are present", () => {
-    render(<RegistryAgentCard agent={fullAgent} onViewDetails={vi.fn()} />)
-    expect(screen.getByTestId("lock-icon")).toBeInTheDocument()
-  })
-
-  it("does not show lock icon when agent has no auth", () => {
-    render(<RegistryAgentCard agent={minimalAgent} onViewDetails={vi.fn()} />)
-    expect(screen.queryByTestId("lock-icon")).not.toBeInTheDocument()
-  })
-
-  it("shows +N badge when agent has more than 3 tags (e.g. 5 tags → +2)", () => {
-    const agentWithFiveTags: RegistryAgent = {
-      ...fullAgent,
-      tags: ["a", "b", "c", "d", "e"],
-    }
-    render(<RegistryAgentCard agent={agentWithFiveTags} onViewDetails={vi.fn()} />)
-    expect(screen.getByText("+2")).toBeInTheDocument()
-  })
-
   it("calls onViewDetails when View Details button is clicked", () => {
     const onViewDetails = vi.fn()
     render(<RegistryAgentCard agent={fullAgent} onViewDetails={onViewDetails} />)
@@ -83,15 +57,30 @@ describe("RegistryAgentCard", () => {
     expect(onViewDetails).toHaveBeenCalledWith(fullAgent)
   })
 
-  it("shows asap_version in badge when version is undefined (fallback)", () => {
-    const agentWithAsapVersionOnly: RegistryAgent = {
-      ...minimalAgent,
-      id: "urn:asap:agent:user:asap-only",
-      name: "Asap Version Agent",
-      version: undefined,
-      asap_version: "2.0.0",
-    }
-    render(<RegistryAgentCard agent={agentWithAsapVersionOnly} onViewDetails={vi.fn()} />)
-    expect(screen.getByText("v2.0.0")).toBeInTheDocument()
+  it("says what the agent does, what it needs and how fast it answers", () => {
+    render(<RegistryAgentCard agent={fullAgent} onViewDetails={vi.fn()} />)
+    expect(screen.getAllByRole("definition").map((answer) => answer.textContent)).toEqual([
+      "code review, summarize",
+      "bearer",
+      "less than 5s",
+    ])
+  })
+
+  it("does not invent an answer that the registry does not have", () => {
+    render(<RegistryAgentCard agent={minimalAgent} onViewDetails={vi.fn()} />)
+    expect(screen.queryAllByRole("definition")).toEqual([])
+  })
+
+  it("leaves out the tags that repeat the category or a skill", () => {
+    render(<RegistryAgentCard agent={fullAgent} onViewDetails={vi.fn()} />)
+    expect(screen.getByText("enterprise")).toBeInTheDocument()
+    expect(screen.queryByText("Automation")).not.toBeInTheDocument()
+    expect(screen.queryByText("code-review")).not.toBeInTheDocument()
+  })
+
+  it("does not show the version of the protocol as the version of the agent", () => {
+    const agent = { ...minimalAgent, version: undefined, asap_version: "2.0.0" }
+    render(<RegistryAgentCard agent={agent} onViewDetails={vi.fn()} />)
+    expect(screen.getByText("ASAP 2.0.0")).toBeInTheDocument()
   })
 })

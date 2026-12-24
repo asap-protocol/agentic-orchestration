@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ExternalLink, Globe, Lock, Zap } from "lucide-react"
 import { env } from "@/lib/env"
+import { agentVersion, otherTags } from "@/lib/registry-agent-text"
 
 interface RegistryAgentDetailProps {
   agent: RegistryAgent | null
@@ -25,6 +26,8 @@ export function RegistryAgentDetail({ agent, open, onOpenChange }: RegistryAgent
 
   const asapProtocolUrl = env.NEXT_PUBLIC_ASAP_PROTOCOL_URL
   const hasAuth = agent.auth?.schemes && agent.auth.schemes.length > 0
+  const version = agentVersion(agent)
+  const tags = otherTags(agent)
   const hasSkills = agent.capabilities?.skills && agent.capabilities.skills.length > 0
 
   return (
@@ -33,7 +36,7 @@ export function RegistryAgentDetail({ agent, open, onOpenChange }: RegistryAgent
         <DialogHeader>
           <div className="flex items-center gap-3">
             <DialogTitle className="text-xl">{agent.name}</DialogTitle>
-            <Badge variant="secondary">v{agent.version || agent.asap_version || "1.0"}</Badge>
+            {version && <Badge variant="secondary">{version}</Badge>}
             {agent.category && <Badge variant="outline">{agent.category}</Badge>}
           </div>
           <DialogDescription>{agent.description}</DialogDescription>
@@ -111,19 +114,18 @@ export function RegistryAgentDetail({ agent, open, onOpenChange }: RegistryAgent
 
           {agent.sla?.max_response_time_seconds && (
             <section>
-              <h3 className="mb-2 text-sm font-semibold">SLA</h3>
+              <h3 className="mb-2 text-sm font-semibold">Response time</h3>
               <p className="text-muted-foreground text-sm">
-                Max response time: {"< "}
-                {agent.sla.max_response_time_seconds}s
+                Answers in less than {agent.sla.max_response_time_seconds}s
               </p>
             </section>
           )}
 
-          {agent.tags && agent.tags.length > 0 && (
+          {tags.length > 0 && (
             <section>
               <h3 className="mb-2 text-sm font-semibold">Tags</h3>
               <div className="flex flex-wrap gap-1.5">
-                {agent.tags.map((tag) => (
+                {tags.map((tag) => (
                   <Badge key={tag} variant="secondary">
                     {tag}
                   </Badge>
@@ -135,7 +137,7 @@ export function RegistryAgentDetail({ agent, open, onOpenChange }: RegistryAgent
           <div className="border-border flex flex-wrap gap-2 border-t pt-2">
             <Button size="sm" asChild>
               <Link href={`/builder?asapAgent=${encodeURIComponent(agent.id)}`}>
-                Open in Builder
+                Open in builder
               </Link>
             </Button>
             {agent.repository_url && (
@@ -158,7 +160,7 @@ export function RegistryAgentDetail({ agent, open, onOpenChange }: RegistryAgent
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open in ASAP Registry <ExternalLink className="ml-1 h-3 w-3" />
+                Open on ASAP Protocol <ExternalLink className="ml-1 h-3 w-3" />
               </a>
             </Button>
           </div>
