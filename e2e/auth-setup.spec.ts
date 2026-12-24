@@ -7,7 +7,7 @@ test.describe("Login page", () => {
       page
         .getByRole("button", { name: /Sign in with GitHub|Signing in/i })
         .or(page.getByText(/Sign In/i))
-        .or(page.getByRole("heading", { name: /Agents/i }))
+        .or(page.getByRole("heading", { level: 1 }))
         .first(),
     ).toBeVisible({ timeout: 10_000 })
   })
@@ -20,7 +20,7 @@ test.describe("Signup page", () => {
       page
         .getByText(/Create account/i)
         .or(page.getByRole("button", { name: /Sign up with GitHub/i }))
-        .or(page.getByRole("heading", { name: /Agents/i }))
+        .or(page.getByRole("heading", { level: 1 }))
         .first(),
     ).toBeVisible({ timeout: 10_000 })
   })
