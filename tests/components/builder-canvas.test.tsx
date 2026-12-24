@@ -105,6 +105,7 @@ describe("BuilderCanvas", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     search.value = "workflow=wf-1"
+    window.history.replaceState(null, "", "/builder")
     getHistoryManager("wf-1").clear()
     vi.mocked(useSWR).mockImplementation((key) =>
       defaultSWRImpl(key as string | null, mockWorkflow),
@@ -131,9 +132,10 @@ describe("BuilderCanvas", () => {
 
   it("puts the newest workflow in the address when there is none", () => {
     search.value = ""
+    window.history.replaceState(null, "", "/builder?asapAgent=a")
     render(<BuilderCanvas />)
 
-    expect(router.replace).toHaveBeenCalledWith("/builder?workflow=wf-1")
+    expect(window.location.search).toBe("?asapAgent=a&workflow=wf-1")
   })
 
   it("creates one workflow when the list is empty", async () => {
@@ -145,7 +147,7 @@ describe("BuilderCanvas", () => {
       </StrictMode>,
     )
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/builder?workflow=wf-1"))
+    await waitFor(() => expect(window.location.search).toBe("?workflow=wf-1"))
     expect(global.fetch).toHaveBeenCalledTimes(1)
   })
 

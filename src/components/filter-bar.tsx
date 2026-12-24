@@ -37,7 +37,7 @@ export function useListFilter({ param, options }: ListFilter) {
   }
 }
 
-function setUrlParam(name: string, value: string) {
+export function setUrlParam(name: string, value: string) {
   const params = new URLSearchParams(window.location.search)
   if (value) params.set(name, value)
   else params.delete(name)

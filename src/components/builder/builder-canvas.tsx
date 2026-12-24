@@ -16,6 +16,7 @@ import {
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import { FileQuestion } from "lucide-react"
+import { setUrlParam } from "@/components/filter-bar"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
@@ -641,7 +642,6 @@ function LoadingWorkflow() {
 
 /** Goes to the workflow that changed last. A workspace without workflows gets an empty one. */
 function OpenLatestWorkflow() {
-  const router = useRouter()
   const {
     data: workflows,
     error: listError,
@@ -654,15 +654,15 @@ function OpenLatestWorkflow() {
   useEffect(() => {
     if (!workflows || isValidating || createError) return
     if (workflows.length > 0) {
-      router.replace(workflowHref(workflows[0].id))
+      setUrlParam("workflow", workflows[0].id)
     } else if (!isCreatingRef.current) {
       isCreatingRef.current = true
       fetchJson<Workflow>("/api/workflows", jsonBody("POST", {}))
-        .then(({ id }) => router.replace(workflowHref(id)))
+        .then(({ id }) => setUrlParam("workflow", id))
         .catch(setCreateError)
         .finally(() => (isCreatingRef.current = false))
     }
-  }, [workflows, isValidating, createError, router])
+  }, [workflows, isValidating, createError])
 
   if (createError) {
     return (
