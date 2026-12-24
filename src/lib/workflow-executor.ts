@@ -111,8 +111,6 @@ export class WorkflowExecutor {
         } else {
           currentNode = this.getNextNode(currentNode.id)
         }
-
-        this.notifyUpdate()
       }
 
       this.execution.status = "completed"

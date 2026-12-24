@@ -12,15 +12,16 @@ async function run(body: unknown, headers: HeadersInit = {}) {
   const { id } = await createWorkflow("local", {
     name: "Test",
     description: "",
-    nodes: (["start", "mcp", "end"] as const).map((type) => ({
+    nodes: (["start", "guardrail", "mcp", "end"] as const).map((type) => ({
       id: `my-${type}`,
       type,
       position: { x: 0, y: 0 },
       data: { label: type },
     })),
     connections: [
-      { id: "c1", sourceId: "my-start", targetId: "my-mcp" },
-      { id: "c2", sourceId: "my-mcp", targetId: "my-end" },
+      { id: "c1", sourceId: "my-start", targetId: "my-guardrail" },
+      { id: "c2", sourceId: "my-guardrail", targetId: "my-mcp" },
+      { id: "c3", sourceId: "my-mcp", targetId: "my-end" },
     ],
   })
   const request = new Request("http://localhost", {
@@ -42,16 +43,23 @@ describe("api/workflows/[id]/execute", () => {
     expect((await executionStore.getExecution(execution.id))?.correlationId).toBe("trace-1")
   })
 
-  it("sends each update as one JSON line, when the client asks for it", async () => {
+  it("sends one JSON line for each step, when the client asks for it", async () => {
     const res = await run({ input: "hi" }, { Accept: "application/x-ndjson" })
     const lines = (await res.text()).trimEnd().split("\n")
     const updates: WorkflowExecution[] = lines.map((line) => JSON.parse(line))
 
-    expect(updates.filter(({ status }) => status === "running").length).toBeGreaterThan(1)
-    expect(updates[0]).toMatchObject({ status: "running", currentNodeId: "my-mcp" })
+    expect(updates.map(({ status, currentNodeId }) => [status, currentNodeId])).toEqual([
+      ["running", "my-guardrail"],
+      ["running", "my-mcp"],
+      ["completed", "my-end"],
+    ])
     const last = updates.at(-1)!
-    expect(last).toMatchObject({ status: "completed", currentNodeId: "my-end" })
-    expect(last.logs.map(({ nodeId }) => nodeId)).toEqual(["my-start", "my-mcp", "my-end"])
+    expect(last.logs.map(({ nodeId }) => nodeId)).toEqual([
+      "my-start",
+      "my-guardrail",
+      "my-mcp",
+      "my-end",
+    ])
     expect((await executionStore.getExecution(last.id))?.status).toBe("completed")
   })
 
