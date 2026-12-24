@@ -71,7 +71,8 @@ export class WorkflowExecutor {
         throw new Error("No start node found in workflow")
       }
 
-      this.addLog("start", "info", "Workflow execution started")
+      this.execution.currentNodeId = startNode.id
+      this.addLog(startNode.id, "info", "Workflow execution started")
 
       let currentNode = this.getNextNode(startNode.id)
       const path: WorkflowNode[] = []
@@ -115,14 +116,23 @@ export class WorkflowExecutor {
 
       this.execution.status = "completed"
       this.execution.completedAt = new Date()
-      this.addLog("end", "success", "Workflow execution completed")
+      if (currentNode) this.execution.currentNodeId = currentNode.id
+      this.addLog(
+        this.execution.currentNodeId ?? startNode.id,
+        "success",
+        "Workflow execution completed",
+      )
       this.notifyUpdate()
 
       return this.execution
     } catch (error) {
       this.execution.status = "failed"
       this.execution.completedAt = new Date()
-      this.addLog("system", "error", error instanceof Error ? error.message : "Unknown error")
+      this.addLog(
+        this.execution.currentNodeId ?? "system",
+        "error",
+        error instanceof Error ? error.message : "Unknown error",
+      )
       this.notifyUpdate()
       return this.execution
     }
@@ -139,7 +149,7 @@ export class WorkflowExecutor {
         nodeId: node.id,
         timestamp: new Date(),
         type: "info",
-        message: `${node.data.label}: ${simulatedMessage}`,
+        message: simulatedMessage,
         simulated: true,
       })
       return { success: true, logs }
