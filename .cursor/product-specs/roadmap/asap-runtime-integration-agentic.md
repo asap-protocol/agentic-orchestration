@@ -6,7 +6,7 @@
 > **Last Updated**: 2026-12-24  
 > **Handoff**: [HANDOFF.md](../../dev-planning/HANDOFF.md)  
 > **Related**: [cross-platform-integration-agentic.md](./cross-platform-integration-agentic.md) (Registry UI + SSO — **on main**)  
-> **Integration branch**: `integration/asap-runtime-s2-s3`, with ASAP 3 only. ASAP 2 is postponed until a real agent exists (Hardening 0+0.5 already on `main` via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39))  
+> **PRs**: ASAP 3 is in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). ASAP 2 is postponed until a real agent exists (Hardening 0+0.5 already on `main` via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39))  
 > **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)
 
 ---
@@ -20,7 +20,7 @@
 | **Builder Hardening 0.5** | **On main** | [sprint-0.5-canvas-decomposition.md](../../dev-planning/tasks/builder-hardening/sprint-0.5-canvas-decomposition.md) |
 | **ASAP 1** | **On main** | PR [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) |
 | **ASAP 2** | Postponed until a real agent exists | [sprint-2-playground-asap-tools.md](../../dev-planning/tasks/asap-runtime-integration-agentic/sprint-2-playground-asap-tools.md) |
-| **ASAP 3** | **Done on the branch**, waits for its PR | [sprint-3-marketplace-builder-and-observability.md](../../dev-planning/tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
+| **ASAP 3** | **In review**: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | [sprint-3-marketplace-builder-and-observability.md](../../dev-planning/tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
 
 Auth hydration [#32](https://github.com/asap-protocol/agentic-orchestration/pull/32) and pnpm [#33](https://github.com/asap-protocol/agentic-orchestration/pull/33)/[#35](https://github.com/asap-protocol/agentic-orchestration/pull/35) are on `main`. Use **pnpm**.
 
@@ -31,7 +31,7 @@ Auth hydration [#32](https://github.com/asap-protocol/agentic-orchestration/pull
 ```mermaid
 flowchart LR
   mainBaseline[main_Hardening_plus_ASAP_S1]
-  integ[integration_asap_runtime_s2_s3]
+  integ[feature_branches]
   sprint2[ASAP_Sprint2]
   sprint3[ASAP_Sprint3]
   qa[QA_then_merge_PR]
@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 - Hardening 0 + 0.5 already on **`main`** (#39). Do **not** reopen that train.
-- ASAP S3 commits to `integration/asap-runtime-s2-s3` and goes to `main` in one PR, after the HANDOFF exit criteria.
+- ASAP S3 goes to `main` in two independent PRs, after the HANDOFF exit criteria.
 - ASAP S2 gets a new branch from `main` when a real agent exists.
 
 ---
@@ -55,7 +55,7 @@ flowchart LR
 | **0.5** (Builder) | **main** (done #39) | Canvas hooks ≤800; VersionStore prod fail-loud | `refactor(builder):` / `fix(builder):` |
 | **1** | **main** (done) | Revocation `no-store`; registry TTL; org URLs | — shipped #31 |
 | **2** | new branch, later | `@asap-protocol/client`; Zod chat; ASAP mode; Playground UI; one key per workspace on the server | `feat(playground):` |
-| **3** | integration | Marketplace CTA; `asapAgent` banner; `correlation_id` | `feat(registry):`, `feat(builder):`, `feat(workflow):` |
+| **3** | #60, #61 | Marketplace CTA; `asapAgent` banner; `correlation_id` | `feat(registry):`, `feat(builder):`, `feat(workflow):` |
 
 ---
 
@@ -111,7 +111,7 @@ flowchart LR
 
 ## Success Criteria (program level)
 
-- ASAP S3 lands on `integration/asap-runtime-s2-s3`; **`main` only after** the HANDOFF exit criteria.
+- ASAP S3 goes to **`main` only after** the HANDOFF exit criteria.
 - `/builder` P0 path already on `main` (#39): undo, restore, toolbar, run monitor, viewport usable.
 - Revocation behavior reviewed against [raw-fetch.md](https://github.com/asap-protocol/asap-protocol/blob/main/docs/raw-fetch.md) (already on main via Sprint 1).
 - At least one **documented** ASAP agent completes a tool call through Playground (on integration / preview).

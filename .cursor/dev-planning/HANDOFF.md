@@ -17,35 +17,35 @@
 | Role | Branch | Rule |
 | ---- | ------ | ---- |
 | Stable | `main` | Includes Hardening 0 + 0.5 (#39) + ASAP Sprint 1 (#31) |
-| Active work | `integration/asap-runtime-s2-s3` | ASAP Sprint 3 only |
-| PR | `integration/asap-runtime-s2-s3` → `main` | One PR with ASAP Sprint 3. Sprint 2 gets a branch and a PR of its own later |
-| Merge | Same PR | Merge only when the exit criteria below pass |
+| Active work | `feat/workflow-correlation-id` | ASAP Sprint 3, the correlation id: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) |
+| Active work | `feat/open-in-builder` | ASAP Sprint 3, the link and the banner: [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) |
+| Merge | Both PRs, in any order | Merge only when the exit criteria below pass |
 | Retired | `integration/builder-asap-runtime` | Merged via #39 — delete remote branch when convenient |
 
 ### Rules
 
 1. Cut each new branch **from updated `main`**.
-2. Implement **ASAP 3** as **atomic commits on `integration/asap-runtime-s2-s3`** (Conventional Commits).
+2. Use **atomic commits** (Conventional Commits).
 3. Ask the user before a push, a PR or a merge.
-4. Rebase or merge `main` into integration if `main` moves; avoid force-pushing `main`.
+4. Rebase the branch, or merge `main` into it, if `main` moves; avoid force-pushing `main`.
 5. After merge to `main`, delete the integration branch (or cut a new one for the next train).
 
 ### Exit criteria of ASAP Sprint 3
 
 - [x] Deep link from the registry to the builder, and the correlation id of a run
 - [x] `pnpm run check`, the build and the browser tests pass on the branch
-- [ ] PR `integration/asap-runtime-s2-s3` → `main`, with CI green
+- [ ] [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) on `main`, with CI green
 - [ ] Smoke test after the deploy: `/marketplace` → **Open in Builder** → the banner in `/builder`
 
 ---
 
 ## Where we left off
 
-ASAP Sprint 3 is done on `integration/asap-runtime-s2-s3`, cut from `main` after [#59](https://github.com/asap-protocol/agentic-orchestration/pull/59). When it is on `main`, [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) can start.
+ASAP Sprint 3 is done and in review, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). When it is on `main`, [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) can start.
 
 ```text
 main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59)
-  ├─ integration/asap-runtime-s2-s3   ASAP Sprint 3 → PR → main
+  ├─ #60 and #61                      ASAP Sprint 3 → main
   ├─ integration/builder-experience   experience Sprint 3, after ASAP Sprint 3
   └─ (later)                          ASAP Sprint 2, when a real agent exists
 ```
@@ -66,7 +66,7 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 
 | Topic | Spec / PRD | Roadmap / tasks |
 | ----- | ---------- | --------------- |
-| **Active branch** | — | This handoff § Git strategy (`integration/asap-runtime-s2-s3`) |
+| **Active branches** | — | This handoff § Git strategy |
 | **Builder Hardening** | [builder-state-of-art-plan.md](../product-specs/builder-state-of-art-plan.md) · [audit](../product-specs/open-agentic-flow-production-audit.md) | [tasks/builder-hardening/](./tasks/builder-hardening/) — Sprint 0 + 0.5 **on main** (#39) |
 | ASAP runtime | [prd-asap-runtime-integration-agentic.md](../product-specs/prd-asap-runtime-integration-agentic.md) | [roadmap](../product-specs/roadmap/asap-runtime-integration-agentic.md) · [sprints](./tasks/asap-runtime-integration-agentic/). Sprint 3 first, Sprint 2 postponed |
 | Cross-platform UI/SSO (on main) | [prd-cross-platform-integration-agentic.md](../product-specs/prd-cross-platform-integration-agentic.md) | [roadmap](../product-specs/roadmap/cross-platform-integration-agentic.md) |
@@ -97,7 +97,7 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 | Builder Hardening Sprint 0 | **On main** (#39) | [sprint-0-p0-stability.md](./tasks/builder-hardening/sprint-0-p0-stability.md) |
 | Builder Hardening Sprint 0.5 | **On main** (#39) | [sprint-0.5-canvas-decomposition.md](./tasks/builder-hardening/sprint-0.5-canvas-decomposition.md) |
 | ASAP Runtime Sprint 2 | Postponed until a real agent exists | [sprint-2-playground-asap-tools.md](./tasks/asap-runtime-integration-agentic/sprint-2-playground-asap-tools.md) |
-| ASAP Runtime Sprint 3 | **Done on the branch**, waits for its PR | [sprint-3-marketplace-builder-and-observability.md](./tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
+| ASAP Runtime Sprint 3 | **In review**: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | [sprint-3-marketplace-builder-and-observability.md](./tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
 | Builder P1 / test-coverage drafts | Backlog / other chat | [TEMP triage](./TEMP-test-coverage-prs-triage.md) |
 
 ---

@@ -12,7 +12,7 @@
 > - [prd-cross-platform-integration-asap.md](./prd-cross-platform-integration-asap.md) (ASAP app side)
 > - OAuth setup: [STEP0-oauth-unification-guide.md](../dev-planning/tasks/cross-platform-integration-agentic/STEP0-oauth-unification-guide.md)
 > - Roadmap: [roadmap/asap-runtime-integration-agentic.md](./roadmap/asap-runtime-integration-agentic.md)
-> - Delivery: [HANDOFF](../dev-planning/HANDOFF.md) — Hardening **on main** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)); ASAP S3 on **`integration/asap-runtime-s2-s3`**, then S2 later on its own branch
+> - Delivery: [HANDOFF](../dev-planning/HANDOFF.md) — Hardening **on main** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)); ASAP S3 in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61), then S2 later on its own branch
 > - Builder gate: [Builder Hardening](../dev-planning/tasks/builder-hardening/) Sprint 0 + **0.5** — **on main** (#39)
 
 ---
@@ -36,14 +36,14 @@ The [cross-platform integration PRD](./prd-cross-platform-integration-agentic.md
 | ----- | ----- | ----------------- |
 | Discover | Registry at `/marketplace` + `fetchRegistryAgents()` | Shipped; Sprint 1 revocation/cache [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) **merged** |
 | Build | `/builder` workflows | Graph CRUD on Supabase; **Hardening 0 + 0.5 on main** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)) |
-| Run (ASAP wire) | Playground + future executor hooks | Sprint 3 is done on `integration/asap-runtime-s2-s3`. Sprint 2 is postponed until a real agent exists |
+| Run (ASAP wire) | Playground + future executor hooks | Sprint 3 is in review, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). Sprint 2 is postponed until a real agent exists |
 
 ### 1.3 Prerequisites / Production baseline
 
 Per [open-agentic-flow-production-audit.md](./open-agentic-flow-production-audit.md):
 
 - Reliable **Supabase** configuration is required for durable workflows and execution history in production. ASAP integration **does not** replace fixing in-memory fallbacks or missing persistence for `/runs` and the builder.
-- **Sequencing (2026-12-24):** Hardening 0 + **0.5** **merged to `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). Sprint 3 goes to `main` first, in a PR of its own. Sprint 2 waits for a real agent ([HANDOFF.md](../dev-planning/HANDOFF.md)).
+- **Sequencing (2026-12-24):** Hardening 0 + **0.5** **merged to `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). Sprint 3 goes to `main` first, in two small PRs. Sprint 2 waits for a real agent ([HANDOFF.md](../dev-planning/HANDOFF.md)).
 - Production readiness for multi-user Builder usage still assumes correct `NEXT_PUBLIC_SUPABASE_*` and non-volatile stores for history/versions (Hardening 0 addresses dual-Map / restore; 0.5 fails loud in prod when versions lack Supabase).
 
 ---
@@ -235,7 +235,7 @@ Resume session notes: [HANDOFF.md](../dev-planning/HANDOFF.md).
 | Hardening 0.5 | [sprint-0.5-canvas-decomposition.md](../dev-planning/tasks/builder-hardening/sprint-0.5-canvas-decomposition.md) | Same #39 (canvas hooks + VersionStore prod gate) |
 | 1 | [sprint-1-registry-contract-and-cache.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-1-registry-contract-and-cache.md) | [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) **merged** |
 | 2 | [sprint-2-playground-asap-tools.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-2-playground-asap-tools.md) | Postponed until a real agent exists |
-| 3 | [sprint-3-marketplace-builder-and-observability.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) | Its own PR, head=`integration/asap-runtime-s2-s3` |
+| 3 | [sprint-3-marketplace-builder-and-observability.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) | [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) |
 
 ---
 
@@ -247,8 +247,8 @@ Resume session notes: [HANDOFF.md](../dev-planning/HANDOFF.md).
 - [x] Builder Hardening 0 + 0.5 on `main` ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39))
 - [ ] Playground: ASAP mode off by default; documented reference agent works (Sprint 2)
 - [x] Builder shows context banner for `asapAgent` query (Sprint 3)
-- [x] `pnpm run check` green on `integration/asap-runtime-s2-s3`
-- [ ] PR `integration/asap-runtime-s2-s3` → `main` merged after HANDOFF exit criteria
+- [x] `pnpm run check` green on both branches of Sprint 3
+- [ ] [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) merged after HANDOFF exit criteria
 - [ ] Smoke test after the deploy: `/marketplace` and `/builder?asapAgent=...`
 
 ---

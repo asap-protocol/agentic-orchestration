@@ -2,9 +2,9 @@
 
 > **Roadmap**: [ASAP Runtime Integration](../../../product-specs/roadmap/asap-runtime-integration-agentic.md) · **PRD**: [prd-asap-runtime-integration-agentic](../../../product-specs/prd-asap-runtime-integration-agentic.md)  
 > **Handoff**: [HANDOFF.md](../../HANDOFF.md)  
-> **Integration branch**: `integration/asap-runtime-s2-s3`  
-> **Commit scope**: `feat(integration): …` / `feat(builder): …` on integration  
-> **Status**: **Done on the branch** on 2026-12-24. The PR to `main` is not open yet  
+> **Branches**: `feat/workflow-correlation-id` (tasks 3 and 4) and `feat/open-in-builder` (tasks 1 and 2)  
+> **Commit scope**: `feat(workflow): …`, `feat(builder): …`, `feat(registry): …`  
+> **Status**: **In review** since 2026-12-24, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61)  
 > **Depends on**: Sprint 1 + Hardening 0/0.5 on `main`  
 > **Enables**: Cross-app handoff UX; operator traceability; [Sprint 3 of the experience overhaul](../experience-overhaul/sprint-3-builder.md)  
 > **Order**: The user put this sprint before [Sprint 2](./sprint-2-playground-asap-tools.md), which waits for a real agent
@@ -15,9 +15,7 @@
 
 | Field | Value |
 | ----- | ----- |
-| **Mode** | One branch, one PR to `main` |
-| **Branch** | `integration/asap-runtime-s2-s3` |
-| **PR** | One PR with this sprint only, base=`main` |
+| **Mode** | Two independent PRs to `main`: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) |
 
 ---
 
@@ -46,7 +44,7 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 ## Pre-flight Checklist
 
 1. Hardening 0/0.5 on `main` (#39).
-2. `git checkout integration/asap-runtime-s2-s3 && git pull`
+2. Cut a branch from the updated `main`.
 3. `pnpm install` / `pnpm run build`.
 4. Confirm Builder loads for logged-in user with deep link. See [HANDOFF.md](../../HANDOFF.md).
 
@@ -156,7 +154,7 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 - [x] Execute accepts `correlation_id` and persists when DB available
 - [x] `pnpm run build` passes on the branch
 - [x] Tests updated for new fields where applicable
-- [ ] PR to `main`, with CI green (HANDOFF exit criteria)
+- [ ] Both PRs on `main`, with CI green (HANDOFF exit criteria)
 
 ---
 
