@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import type { RegistryAgent } from "@/types/registry"
 import {
   Dialog,
@@ -132,6 +133,11 @@ export function RegistryAgentDetail({ agent, open, onOpenChange }: RegistryAgent
           )}
 
           <div className="border-border flex flex-wrap gap-2 border-t pt-2">
+            <Button size="sm" asChild>
+              <Link href={`/builder?asapAgent=${encodeURIComponent(agent.id)}`}>
+                Open in Builder
+              </Link>
+            </Button>
             {agent.repository_url && (
               <Button variant="outline" size="sm" asChild>
                 <a href={agent.repository_url} target="_blank" rel="noopener noreferrer">

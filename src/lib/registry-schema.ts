@@ -1,5 +1,11 @@
 import { z } from "zod"
 
+/** The format and the length are AGENT_URN_PATTERN and MAX_URN_LENGTH of the ASAP protocol. */
+export const agentUrnSchema = z
+  .string()
+  .max(256)
+  .regex(/^urn:asap:agent:[a-z0-9-]+(?::[a-z0-9-]+)?$/)
+
 export const registryAgentSchema = z
   .object({
     id: z.string(),
