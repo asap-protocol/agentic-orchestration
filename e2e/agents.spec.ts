@@ -2,11 +2,11 @@ import { test, expect } from "@playwright/test"
 
 test.describe("Agents dashboard", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/")
+    await page.goto("/agents")
   })
 
   test("shows Agents heading and description", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: /Agents/i })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Agents", exact: true })).toBeVisible()
     await expect(page.getByText(/Create and manage your AI agents/i)).toBeVisible()
   })
 
@@ -41,7 +41,7 @@ test.describe("Agents dashboard", () => {
 })
 
 test("one click on a tool changes it once, on the box and on its text", async ({ page }) => {
-  await page.goto("/")
+  await page.goto("/agents")
   await page.getByRole("button", { name: "New Agent" }).click()
   const row = page.getByRole("group", { name: "Tools" }).locator("label").first()
   const tool = row.getByRole("checkbox")

@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test"
 
-test.describe("Connector Registry", () => {
+test.describe("Connectors", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/connectors")
   })
 
-  test("shows Connector Registry heading and description", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: /Connector Registry/i })).toBeVisible()
+  test("shows the Connectors heading and description", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Connectors", exact: true })).toBeVisible()
     await expect(page.getByText(/Manage all your data and tool connections/i)).toBeVisible()
   })
 

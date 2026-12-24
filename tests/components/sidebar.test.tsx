@@ -3,9 +3,8 @@ import { describe, it, expect, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 import { Sidebar } from "@/components/sidebar"
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
-}))
+const pathname = vi.hoisted(() => vi.fn(() => "/"))
+vi.mock("next/navigation", () => ({ usePathname: pathname }))
 
 vi.mock("next-auth/react", () => ({
   useSession: () => ({ data: null, status: "unauthenticated" }),
@@ -27,10 +26,16 @@ vi.mock("@/lib/env", () => ({
 }))
 
 describe("Sidebar", () => {
-  it("shows 'Registry' label instead of 'Marketplace'", () => {
+  it.each([
+    ["/", "Home"],
+    ["/runs/123", "Runs"],
+    ["/registry", "Agent registry"],
+    ["/settings", "Settings"],
+  ])("marks only one link as the page that is open: %s is %s", (path, name) => {
+    pathname.mockReturnValue(path)
     render(<Sidebar />)
-    expect(screen.getByText("Registry")).toBeInTheDocument()
-    expect(screen.queryByText("Marketplace")).not.toBeInTheDocument()
+    const current = screen.getAllByRole("link", { current: "page" })
+    expect(current.map((link) => link.textContent)).toEqual([name])
   })
 
   it("has ASAP Protocol external link", () => {

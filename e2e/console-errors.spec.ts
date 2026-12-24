@@ -2,11 +2,12 @@ import { test, expect } from "@playwright/test"
 
 const ROUTES = [
   "/",
+  "/agents",
   "/builder",
   "/connectors",
   "/login",
-  "/marketplace",
   "/mcp",
+  "/registry",
   "/runs",
   "/settings",
   "/setup",

@@ -4,38 +4,19 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { cn } from "@/lib/utils"
-import {
-  Bot,
-  History,
-  Settings,
-  Wrench,
-  ChevronLeft,
-  ChevronRight,
-  Workflow,
-  LayoutTemplate,
-  Plug,
-  Server,
-  Globe,
-  ExternalLink,
-  Menu,
-} from "lucide-react"
+import { Bot, ChevronLeft, ChevronRight, ExternalLink, Menu } from "lucide-react"
 import { useState } from "react"
+import { NAV_GROUPS, NAV_PAGES, SETTINGS_PAGE } from "@/components/nav-pages"
 import { Button } from "@/components/ui/button"
 import { UserMenu } from "@/components/user-menu"
 import { env } from "@/lib/env"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
-const navItems = [
-  { href: "/", label: "Agents", icon: Bot },
-  { href: "/builder", label: "Builder", icon: Workflow },
-  { href: "/templates", label: "Templates", icon: LayoutTemplate },
-  { href: "/connectors", label: "Connectors", icon: Plug },
-  { href: "/mcp", label: "MCP Servers", icon: Server },
-  { href: "/marketplace", label: "Registry", icon: Globe },
-  { href: "/runs", label: "Runs", icon: History },
-  { href: "/tools", label: "Tools", icon: Wrench },
-  { href: "/settings", label: "Settings", icon: Settings },
-]
+const isCurrent = (pathname: string, href: string) =>
+  pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))
+
+const NAV_ROW =
+  "flex items-center gap-3 rounded-md px-3 py-2 transition-colors active:scale-[0.98] hover:bg-accent"
 
 function SidebarContent({
   pathname,
@@ -53,6 +34,29 @@ function SidebarContent({
   const { data: session, status } = useSession()
   const user = session?.user
   const expanded = isMobile || !collapsed
+
+  const pageLink = ({ href, name, icon: Icon }: (typeof NAV_PAGES)[number]) => {
+    const isActive = isCurrent(pathname, href)
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={onNavClick}
+        aria-current={isActive ? "page" : undefined}
+        aria-label={expanded ? undefined : name}
+        title={expanded ? undefined : name}
+        className={cn(
+          NAV_ROW,
+          "hover:text-accent-foreground",
+          isActive && "bg-accent text-accent-foreground font-medium",
+          !expanded && "justify-center px-2",
+        )}
+      >
+        <Icon className="h-5 w-5 shrink-0" />
+        {expanded && <span>{name}</span>}
+      </Link>
+    )
+  }
 
   return (
     <>
@@ -78,42 +82,30 @@ function SidebarContent({
         )}
       </div>
 
-      <nav className="flex-1 space-y-1 p-2">
-        {navItems.map((item) => {
-          const isActive =
-            pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavClick}
-              aria-label={expanded ? undefined : item.label}
-              title={expanded ? undefined : item.label}
-              className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 transition-colors active:scale-[0.98]",
-                "hover:bg-accent hover:text-accent-foreground",
-                isActive && "bg-accent text-accent-foreground font-medium",
-                collapsed && !isMobile && "justify-center px-2",
-              )}
-            >
-              <item.icon className="h-5 w-5 shrink-0" />
-              {expanded && <span>{item.label}</span>}
-            </Link>
-          )
-        })}
+      <nav aria-label="Main" className="flex-1 space-y-4 overflow-y-auto p-2">
+        {NAV_GROUPS.map(({ label, pages }) => (
+          <div key={label} role="group" aria-label={label} className="space-y-1">
+            {expanded && (
+              <p aria-hidden className="text-muted-foreground px-3 pb-1 text-xs font-medium">
+                {label}
+              </p>
+            )}
+            {pages.map(pageLink)}
+          </div>
+        ))}
       </nav>
 
-      <div className="border-t p-2">
+      <div className="space-y-1 border-t p-2">
+        {pageLink(SETTINGS_PAGE)}
         <a
           href={env.NEXT_PUBLIC_ASAP_PROTOCOL_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Open ASAP Protocol"
           className={cn(
-            "flex items-center gap-3 rounded-md px-3 py-2 transition-colors active:scale-[0.98]",
-            "text-muted-foreground hover:bg-accent hover:text-foreground",
-            collapsed && !isMobile && "justify-center px-2",
+            NAV_ROW,
+            "text-muted-foreground hover:text-foreground",
+            !expanded && "justify-center px-2",
           )}
         >
           <ExternalLink className="h-5 w-5 shrink-0" />
@@ -152,11 +144,10 @@ export function Sidebar() {
   const [isCollapsedIn, setIsCollapsedIn] = useState({ builder: true, pages: false })
   const collapsed = isCollapsedIn[area]
   const [mobileOpen, setMobileOpen] = useState(false)
-
   return (
     <>
       {/* Mobile: hamburger trigger + Sheet (< lg) */}
-      <div className="bg-card fixed inset-x-0 top-0 z-40 flex h-14 items-center border-b px-4 lg:hidden">
+      <div className="bg-card fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-2 border-b px-4 lg:hidden">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button
@@ -183,6 +174,9 @@ export function Sidebar() {
             </div>
           </SheetContent>
         </Sheet>
+        <span className="min-w-0 flex-1 truncate font-semibold">
+          {NAV_PAGES.find(({ href }) => isCurrent(pathname, href))?.name ?? "Agent Builder"}
+        </span>
       </div>
 
       {/* Desktop: sidebar (hidden below lg) */}

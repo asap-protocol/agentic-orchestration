@@ -5,8 +5,8 @@ test.describe("Templates library", () => {
     await page.goto("/templates")
   })
 
-  test("shows Workflow Templates heading", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: /Workflow Templates/i })).toBeVisible({
+  test("shows the Templates heading", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Templates", exact: true })).toBeVisible({
       timeout: 10_000,
     })
   })
