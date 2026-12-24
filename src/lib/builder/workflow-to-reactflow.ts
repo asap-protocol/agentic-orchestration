@@ -14,7 +14,7 @@ const edgeColor = (node: WorkflowNode | undefined) =>
 export function inFlowOrder(nodes: WorkflowNode[], connections: Connection[]): WorkflowNode[] {
   const ordered = new Set(nodes.filter(({ type }) => type === "frame"))
   const visit = (step: WorkflowNode[]) => {
-    const newNodes = step.filter((node) => !ordered.has(node))
+    const newNodes = [...new Set(step)].filter((node) => !ordered.has(node))
     newNodes.forEach((node) => ordered.add(node))
     if (newNodes.length === 0) return
     const targetIds = newNodes.flatMap(({ id }) =>
