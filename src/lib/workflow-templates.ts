@@ -41,7 +41,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
         type: "condition",
         data: {
           label: "Route by Type",
-          condition: "classification === 'technical'",
         },
       },
       {
@@ -64,6 +63,15 @@ export const workflowTemplates: WorkflowTemplate[] = [
         },
       },
       {
+        type: "agent",
+        data: {
+          label: "General Support Agent",
+          model: "openai/gpt-4o",
+          systemPrompt:
+            "You are a customer support specialist. Help customers with questions that are not about billing or a technical issue.",
+        },
+      },
+      {
         type: "end",
         data: { label: "Response Sent" },
       },
@@ -73,8 +81,10 @@ export const workflowTemplates: WorkflowTemplate[] = [
       { sourceId: "node-1", targetId: "node-2" },
       { sourceId: "node-2", targetId: "node-3", label: "technical" },
       { sourceId: "node-2", targetId: "node-4", label: "billing" },
-      { sourceId: "node-3", targetId: "node-5" },
-      { sourceId: "node-4", targetId: "node-5" },
+      { sourceId: "node-2", targetId: "node-5", label: "else" },
+      { sourceId: "node-3", targetId: "node-6" },
+      { sourceId: "node-4", targetId: "node-6" },
+      { sourceId: "node-5", targetId: "node-6" },
     ],
   },
   {
@@ -109,14 +119,13 @@ export const workflowTemplates: WorkflowTemplate[] = [
           label: "Content Analyzer",
           model: "openai/gpt-4o",
           systemPrompt:
-            "Analyze content for policy violations. Rate as: safe, review-needed, or unsafe. Provide reasoning.",
+            "Analyze content for policy violations. Rate it as: safe, review-needed, or unsafe. Respond with only the rating.",
         },
       },
       {
         type: "condition",
         data: {
           label: "Check Safety",
-          condition: "rating === 'safe'",
         },
       },
       {
@@ -137,7 +146,7 @@ export const workflowTemplates: WorkflowTemplate[] = [
       { sourceId: "node-2", targetId: "node-3" },
       { sourceId: "node-3", targetId: "node-4" },
       { sourceId: "node-4", targetId: "node-6", label: "safe" },
-      { sourceId: "node-4", targetId: "node-5", label: "review" },
+      { sourceId: "node-4", targetId: "node-5", label: "else" },
       { sourceId: "node-5", targetId: "node-6" },
     ],
   },
