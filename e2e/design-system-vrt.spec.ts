@@ -94,7 +94,12 @@ const startLog = logOf("start", "info", "Workflow execution started")
 
 const pages: Record<string, (page: Page) => Promise<unknown>> = {
   home: async (page) => {
+    await page.route("**/api/workflows", (route) => route.fulfill({ json: [workflow] }))
     await page.goto("/")
+    await expect(page.getByRole("link", { name: "Support Routing" }).first()).toBeVisible()
+  },
+  agents: async (page) => {
+    await page.goto("/agents")
     await expect(page.getByText("Research Assistant")).toBeVisible()
   },
   connectors: async (page) => {
@@ -113,6 +118,19 @@ const pages: Record<string, (page: Page) => Promise<unknown>> = {
     await page.route("**/api/workflows", (route) => route.fulfill({ json: [workflow] }))
     await page.goto("/runs")
     await expect(page.getByText("Showing 4 runs")).toBeVisible()
+  },
+  run: async (page) => {
+    const nodes = ["start", "agent"].map((id) => ({ id, type: id, data: { label: id } }))
+    const logs = [startLog, logOf("agent", "success", "Agent response generated")]
+    const context = { ...runs[0].context, messages: [{ role: "assistant", content: "Hello" }] }
+    await page.route("**/api/workflows/w1", (route) =>
+      route.fulfill({ json: { ...workflow, nodes } }),
+    )
+    await page.route("**/api/executions/r0", (route) =>
+      route.fulfill({ json: { ...runs[0], context, logs } }),
+    )
+    await page.goto("/runs/r0")
+    await expect(page.getByRole("list", { name: "Steps" })).toContainText("agent")
   },
   settings: async (page) => {
     await page.goto("/settings")
