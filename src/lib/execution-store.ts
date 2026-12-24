@@ -1,4 +1,5 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { INVALID_UUID } from "@/lib/db/agents"
 import { createMemoryRows } from "@/lib/db/memory-rows"
 import type { WorkflowExecution } from "./workflow-types"
 
@@ -71,10 +72,16 @@ class ExecutionStore {
     const supabase = await getSupabaseServerClient()
     if (!supabase) return localRuns().find((run) => run.id === id)
 
-    const { data } = await supabase.from("workflow_executions").select("*").eq("id", id).single()
+    const { data, error } = await supabase
+      .from("workflow_executions")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle()
 
-    if (!data) return undefined
-    return this.mapRow(data)
+    if (error && error.code !== INVALID_UUID) {
+      throw new Error(`Failed to load workflow_executions id=${id}: ${error.message}`)
+    }
+    return data ? this.mapRow(data) : undefined
   }
 
   /** The newest runs first, at most 100: each row carries its whole log. */
