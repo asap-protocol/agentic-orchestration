@@ -4,7 +4,6 @@ import Link from "next/link"
 import type { ConnectorWithStatus } from "@/lib/connector-types"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { ExternalLink, Plug } from "lucide-react"
 
@@ -14,32 +13,37 @@ interface ConnectorCardProps {
   onDisconnect: (connector: ConnectorWithStatus) => void
 }
 
+/** How the user gives access to the service. */
+function accessText({ authType, name }: ConnectorWithStatus): string {
+  switch (authType) {
+    case "api_key":
+      return "API key"
+    case "oauth2":
+      return `Sign in with ${name.split(" ")[0]}`
+    case "basic":
+      return "User name and password"
+    case "mcp":
+      return "MCP server"
+  }
+}
+
 export function ConnectorCard({ connector, onConnect, onDisconnect }: ConnectorCardProps) {
+  // The logos have one color, so they take the color of the text in both themes.
+  const logo = `url(/connectors/${connector.logo}.svg) center / contain no-repeat`
   return (
-    <Card className="gap-0 p-6">
-      <div className="mb-4 flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <div
-            className="flex h-12 w-12 items-center justify-center rounded-md text-2xl"
-            style={{ backgroundColor: `color-mix(in oklch, ${connector.color} 8%, transparent)` }}
-          >
-            {connector.icon}
-          </div>
-          <div>
-            <h3 className="mb-1 font-semibold">{connector.name}</h3>
-            <StatusBadge status={connector.connected ? "connected" : "disconnected"} />
-          </div>
+    <Card className="gap-4 p-6">
+      <div className="flex items-start gap-3">
+        <div className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-md">
+          <span className="bg-foreground size-6" style={{ mask: logo }} />
         </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold">{connector.name}</h3>
+          <p className="text-muted-foreground text-sm">{accessText(connector)}</p>
+        </div>
+        {connector.connected && <StatusBadge status="connected" />}
       </div>
 
-      <p className="text-muted-foreground mb-4 text-sm leading-relaxed">{connector.description}</p>
-
-      <div className="mb-4 flex items-center gap-2">
-        <Badge variant="secondary">{connector.category}</Badge>
-        <Badge variant="secondary">{connector.authType}</Badge>
-        {connector.isOfficial && <Badge variant="secondary">Official</Badge>}
-        {connector.isPremium && <Badge variant="secondary">Premium</Badge>}
-      </div>
+      <p className="text-muted-foreground text-sm">{connector.description}</p>
 
       <div className="mt-auto flex items-center gap-2">
         {connector.connected ? (
@@ -52,8 +56,13 @@ export function ConnectorCard({ connector, onConnect, onDisconnect }: ConnectorC
             Disconnect
           </Button>
         ) : connector.authType === "api_key" ? (
-          <Button size="sm" className="flex-1" onClick={() => onConnect(connector)}>
-            <Plug className="mr-2 h-4 w-4" />
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={() => onConnect(connector)}
+          >
+            <Plug />
             Connect
           </Button>
         ) : connector.authType === "mcp" ? (

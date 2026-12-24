@@ -140,7 +140,7 @@ The color appears on the icon and on the connection, never on the whole node. `s
 - **Background, Card, Popover**: the three surfaces. See Elevation & Depth.
 - **Foreground** and **Muted Foreground**: the two text levels.
 - **Border**: the only line color.
-- **Connector colors** (`--connector-*`): the brand color of a service, on the card of that service only.
+- **Logos of services** (`public/connectors`): one color, the color of the text. A brand color is not a token.
 
 ### Named Rules
 
