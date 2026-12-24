@@ -81,7 +81,7 @@ export function RunView({ runId }: { runId: string }) {
             />
           </section>
         </div>
-        <section className="space-y-3">
+        <section className="min-w-0 space-y-3">
           <h2 className="font-semibold">Steps</h2>
           <RunTimeline run={run} nodes={nodes} />
         </section>

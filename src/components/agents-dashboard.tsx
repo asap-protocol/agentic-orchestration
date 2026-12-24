@@ -96,11 +96,11 @@ export function AgentsDashboard() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {agents.map((agent) => (
-            <Card key={agent.id} className="gap-3">
+            <Card key={agent.id} className="gap-3 wrap-anywhere">
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-md">
+                    <div className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
                       <Bot className="h-5 w-5" />
                     </div>
                     <div>

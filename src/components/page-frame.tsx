@@ -14,7 +14,7 @@ export function PageFrame({ title, description, actions, children }: PageFramePr
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:p-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-3xl leading-snug font-bold tracking-tight">{title}</h1>
+          <h1 className="text-3xl leading-snug font-bold tracking-tight wrap-anywhere">{title}</h1>
           <p className="text-muted-foreground mt-1">{description}</p>
         </div>
         {actions && <div className="flex gap-2">{actions}</div>}
