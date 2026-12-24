@@ -1,10 +1,16 @@
 "use client"
 
 import { useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { setUrlParam } from "@/components/filter-bar"
 import { fetchJsonLines, jsonBody } from "@/lib/fetch-json"
+import { NO_RUN, useSavedRun } from "@/lib/hooks/use-saved-run"
 import type { WorkflowExecution } from "@/lib/workflow-types"
 
-/** The run panel and its last run. The message stays for the next run. */
+/**
+ * The run panel and its last run. The message stays for the next run. With `?run=<id>` in the
+ * address, the panel starts with that run and its message.
+ */
 export function useWorkflowRun({
   workflowId,
   prepareRun,
@@ -16,8 +22,11 @@ export function useWorkflowRun({
   /** The panel says why. */
   isBlocked: boolean
 }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const [message, setMessage] = useState("")
+  const runParam = useSearchParams().get("run")
+  const savedRun = useSavedRun(runParam === NO_RUN ? null : runParam)
+  const [isOpen, setIsOpen] = useState(runParam !== null)
+  const [typedMessage, setMessage] = useState<string | null>(null)
+  const message = typedMessage ?? savedRun.data?.context.input ?? ""
   const [execution, setExecution] = useState<WorkflowExecution | null>(null)
   const [isRunning, setIsRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +42,8 @@ export function useWorkflowRun({
     }
 
     setIsRunning(true)
+    setMessage(message)
+    setUrlParam("run", "")
     setExecution(null)
     setError(null)
     try {
@@ -67,9 +78,9 @@ export function useWorkflowRun({
     message,
     setMessage,
     messageRef,
-    execution,
+    execution: execution ?? savedRun.data ?? null,
     isRunning,
-    error,
+    error: error ?? (savedRun.error ? `Could not open the run: ${savedRun.error.message}` : null),
     run,
   }
 }
