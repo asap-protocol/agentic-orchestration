@@ -7,6 +7,10 @@ export const NO_RUN = "new"
 
 /** A run from the history. While it is running, asks again every two seconds. */
 export const useSavedRun = (runId: string | null) =>
-  useSWR<WorkflowExecution, RequestError>(runId && `/api/executions/${runId}`, fetchJson, {
-    refreshInterval: (run) => (run?.status === "running" ? 2000 : 0),
-  })
+  useSWR<WorkflowExecution, RequestError>(
+    runId && `/api/executions/${encodeURIComponent(runId)}`,
+    fetchJson,
+    {
+      refreshInterval: (run) => (run?.status === "running" ? 2000 : 0),
+    },
+  )

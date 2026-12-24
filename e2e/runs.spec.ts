@@ -63,6 +63,13 @@ test("the address of a run that does not exist says so", async ({ page }) => {
   await expect(page).toHaveURL("/runs")
 })
 
+test("the run in the address of the builder cannot name another route", async ({ page }) => {
+  const { id } = await openNewWorkflow(page)
+  await page.goto(`/builder?workflow=${id}&run=../../api/workflows`)
+  await expect(page.getByText(/^Could not open the run/)).toBeVisible({ timeout: 25_000 })
+  await expect(page.getByTestId("builder-toolbar")).toBeVisible()
+})
+
 test("a workspace without runs of a workflow does not show invented ones", async ({ page }) => {
   const { id } = await openNewWorkflow(page)
   await page.goto(`/runs?workflowId=${id}`)
