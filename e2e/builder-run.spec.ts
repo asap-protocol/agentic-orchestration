@@ -34,7 +34,10 @@ test("the canvas shows the step that works, and then the steps that are done", a
   await expect(nodeOf(page, "mcp").getByLabel("Done")).toHaveCount(0)
   await expect(page.locator(".animate-flow-dash")).toHaveCount(0)
 
-  await panel.getByRole("button", { name: /Writer/ }).click()
+  await panel
+    .getByRole("list", { name: "Steps" })
+    .getByRole("button", { name: /Writer/ })
+    .click()
   await expect(page.locator(".react-flow__node.selected")).toHaveAttribute("data-id", "agent")
 
   await page.keyboard.press("ControlOrMeta+Enter")

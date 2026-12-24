@@ -1,13 +1,14 @@
 "use client"
 
 import type { Ref } from "react"
-import { CheckCircle2, Copy, Loader2, Play, X, XCircle } from "lucide-react"
+import { CheckCircle2, Copy, Loader2, Play, TriangleAlert, X, XCircle } from "lucide-react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { formatRunDuration, SimulatedStepsNotice } from "@/components/run-details"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { StatusBadge } from "@/components/ui/status-badge"
+import type { WorkflowProblem } from "@/lib/builder/validate-workflow"
 import { runSteps, type RunStep } from "@/lib/builder/run-state"
 import type { WorkflowExecution, WorkflowNode } from "@/lib/workflow-types"
 
@@ -24,6 +25,8 @@ interface RunPanelProps {
   isRunning: boolean
   /** Why there is no complete run. */
   error: string | null
+  /** What to look at before a run. */
+  problems: WorkflowProblem[]
 }
 
 /** Docked at the bottom of the canvas: the message, then the result, then the steps. */
@@ -39,6 +42,7 @@ export function RunPanel({
   execution,
   isRunning,
   error,
+  problems,
 }: RunPanelProps) {
   const labelOf = (nodeId: string) => nodes.find(({ id }) => id === nodeId)?.data.label
 
@@ -63,7 +67,11 @@ export function RunPanel({
           value={message}
           onChange={(event) => onMessageChange(event.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={isRunning || !message.trim()}>
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={isRunning || !message.trim() || problems.some(({ isBlocking }) => isBlocking)}
+        >
           {isRunning ? <Loader2 className="animate-spin" /> : <Play />}
           <span className="max-sm:sr-only">{isRunning ? "Running..." : "Run workflow"}</span>
         </Button>
@@ -84,6 +92,30 @@ export function RunPanel({
           <X />
         </Button>
       </form>
+
+      {problems.length > 0 && (
+        <ul
+          aria-label="Before you run"
+          className="max-h-24 shrink-0 space-y-1.5 overflow-y-auto border-t px-4 py-3 text-sm"
+        >
+          {problems.map(({ message: problem, nodeId }) => (
+            <li key={`${nodeId}${problem}`} className="flex items-start gap-2">
+              <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
+              {nodeId ? (
+                <button
+                  type="button"
+                  className="text-left underline underline-offset-4"
+                  onClick={() => onOpenNode(nodeId)}
+                >
+                  {problem}
+                </button>
+              ) : (
+                problem
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {(execution || error) && (
         <div className="grid h-64 min-h-0 content-start gap-6 overflow-y-auto border-t p-4 md:grid-cols-[1fr_22rem]">

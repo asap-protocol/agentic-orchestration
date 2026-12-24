@@ -31,6 +31,8 @@ interface NodePropertiesPanelProps {
   onBranchLabelChange: (connectionId: string, label: string) => void
 }
 
+export const PROPERTIES_PANEL_WIDTH = 320
+
 const GUARDRAIL_TYPES = [
   { value: "jailbreak", label: "Jailbreak Detection" },
   { value: "pii", label: "PII Masking" },
@@ -49,7 +51,10 @@ export function NodePropertiesPanel({
   const formData = node.data
 
   return (
-    <div className="bg-card animate-in slide-in-from-right duration-slow absolute inset-y-0 right-0 z-40 flex w-80 flex-col border-l ease-out">
+    <div
+      style={{ width: PROPERTIES_PANEL_WIDTH }}
+      className="bg-card animate-in slide-in-from-right duration-slow absolute inset-y-0 right-0 z-40 flex flex-col border-l ease-out"
+    >
       <div className="flex items-center gap-3 border-b p-4">
         <NodeIcon type={node.type} />
         <div className="min-w-0 flex-1">

@@ -8,10 +8,50 @@ import type { WorkflowNodeData } from "../canvas-node"
 import { GRID_SIZE } from "../builder-constants"
 import { NODE_TYPES } from "../node-types"
 import { safeFetch } from "../safe-fetch"
+import { NODE_SIZE } from "@/lib/auto-layout"
 import { jsonBody } from "@/lib/fetch-json"
 import { mutate } from "swr"
 
+const COLUMN_WIDTH = NODE_SIZE.width + GRID_SIZE * 4
+
 type SaveToHistory = (snapshot?: Workflow) => void
+
+/** Start, an agent and End, connected. */
+const FIRST_WORKFLOW = {
+  nodes: (["start", "agent", "end"] as const).map((type, i) => ({
+    id: type,
+    type,
+    position: { x: i * COLUMN_WIDTH, y: 0 },
+    data: { label: type === "agent" ? "New Agent" : NODE_TYPES[type].label },
+  })),
+  connections: [
+    { sourceId: "start", targetId: "agent" },
+    { sourceId: "agent", targetId: "end" },
+  ],
+}
+
+/** The first free place to the right of a node, from its own height down. */
+function placeAfter(nodeId: string, nodes: WorkflowNode[]): Position {
+  const onCanvas = (node: WorkflowNode): Position => {
+    const parent = nodes.find(({ id }) => id === node.parentId)
+    return {
+      x: node.position.x + (parent?.position.x ?? 0),
+      y: node.position.y + (parent?.position.y ?? 0),
+    }
+  }
+  const source = onCanvas(nodes.find(({ id }) => id === nodeId)!)
+  const place = { x: source.x + COLUMN_WIDTH, y: source.y }
+  const taken = nodes.filter(({ type }) => type !== "frame").map(onCanvas)
+  while (
+    taken.some(
+      ({ x, y }) =>
+        Math.abs(x - place.x) < NODE_SIZE.width && Math.abs(y - place.y) < NODE_SIZE.height,
+    )
+  ) {
+    place.y += GRID_SIZE
+  }
+  return place
+}
 
 export function useBuilderGraphMutations(options: {
   workflowId: string | null
@@ -187,26 +227,35 @@ export function useBuilderGraphMutations(options: {
     [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
+  /** Resolves to null when the server has no copy. */
+  const createNode = useCallback(
+    async (type: NodeType, position: Position): Promise<WorkflowNode | null> => {
+      const typeLabel = NODE_TYPES[type].label
+      const label = type === "agent" || type === "frame" ? `New ${typeLabel}` : typeLabel
+      const size = type === "frame" && { width: 400, height: 300 }
+      const response = await safeFetch(
+        "Could not add the node",
+        `/api/workflows/${workflowId}/nodes`,
+        jsonBody("POST", {
+          type,
+          position,
+          data: { label, ...size },
+          ...(size && { style: size }),
+        }),
+      )
+      return response.ok ? response.json() : null
+    },
+    [workflowId],
+  )
+
   const handleAddNode = useCallback(
     async (type: NodeType, position?: Position) => {
       if (!workflowId || !workflow) return
       const previous = workflow
-
-      let posX: number
-      let posY: number
-
-      if (position) {
-        posX = Math.round(position.x / GRID_SIZE) * GRID_SIZE
-        posY = Math.round(position.y / GRID_SIZE) * GRID_SIZE
-      } else {
-        const center = screenToFlowPosition({
-          x: typeof window !== "undefined" ? window.innerWidth / 2 : 400,
-          y: typeof window !== "undefined" ? window.innerHeight / 2 : 300,
-        })
-        posX = Math.round(center.x / GRID_SIZE) * GRID_SIZE
-        posY = Math.round(center.y / GRID_SIZE) * GRID_SIZE
-      }
-
+      const { x, y } =
+        position ?? screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+      let posX = Math.round(x / GRID_SIZE) * GRID_SIZE
+      let posY = Math.round(y / GRID_SIZE) * GRID_SIZE
       while (
         workflow.nodes.some(
           (n) => Math.abs(n.position.x - posX) < 10 && Math.abs(n.position.y - posY) < 10,
@@ -216,38 +265,63 @@ export function useBuilderGraphMutations(options: {
         posY += GRID_SIZE * 2
       }
 
-      const finalPosition = { x: posX, y: posY }
-      const typeLabel = NODE_TYPES[type].label
-      const label = type === "agent" || type === "frame" ? `New ${typeLabel}` : typeLabel
-
-      const nodePayload: Record<string, unknown> = {
-        type,
-        position: finalPosition,
-        data: { label },
-      }
-      if (type === "frame") {
-        nodePayload.data = { label, width: 400, height: 300 }
-        nodePayload.style = { width: 400, height: 300 }
-      }
-
-      const response = await safeFetch(
-        "Could not add the node",
-        `/api/workflows/${workflowId}/nodes`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nodePayload),
-        },
-      )
-      if (response.ok) {
-        const node: WorkflowNode = await response.json()
+      const node = await createNode(type, { x: posX, y: posY })
+      if (node) {
         onAdded([node.id])
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition, onAdded],
+    [
+      workflowId,
+      workflow,
+      saveToHistory,
+      mutateWorkflow,
+      screenToFlowPosition,
+      onAdded,
+      createNode,
+    ],
   )
+
+  /** Adds a node to the right of another one, and connects them. */
+  const handleAddNext = useCallback(
+    async (sourceId: string, type: NodeType) => {
+      if (!workflowId || !workflow) return
+      const previous = workflow
+      const node = await createNode(type, placeAfter(sourceId, workflow.nodes))
+      if (node) {
+        const connection = await safeFetch(
+          "Could not connect the nodes",
+          `/api/workflows/${workflowId}/connections`,
+          jsonBody("POST", { sourceId, targetId: node.id }),
+        )
+        const isBranch = workflow.nodes.some((n) => n.id === sourceId && n.type === "condition")
+        // A selected branch without a label asks for it.
+        const branch: Connection | null = isBranch && connection.ok ? await connection.json() : null
+        onAdded(branch ? [node.id, branch.id] : [node.id])
+        saveToHistory(previous)
+      }
+      mutateWorkflow(workflowId)
+    },
+    [workflowId, workflow, saveToHistory, mutateWorkflow, onAdded, createNode],
+  )
+
+  const handleStartWithAgent = useCallback(async () => {
+    if (!workflowId || !workflow) return
+    const previous = workflow
+    const response = await safeFetch(
+      "Could not add the nodes",
+      `/api/workflows/${workflowId}/paste`,
+      jsonBody("POST", FIRST_WORKFLOW),
+    )
+    if (response.ok) {
+      const { nodeIds }: { nodeIds: string[] } = await response.json()
+      onAdded([nodeIds[1]])
+      onArranged()
+      saveToHistory(previous)
+    }
+    mutateWorkflow(workflowId)
+  }, [workflowId, workflow, saveToHistory, mutateWorkflow, onAdded, onArranged])
 
   const handleAddFrame = useCallback(() => {
     handleAddNode("frame")
@@ -327,6 +401,8 @@ export function useBuilderGraphMutations(options: {
     handleBranchLabelChange,
     handleNodeDragStop,
     handleAddNode,
+    handleAddNext,
+    handleStartWithAgent,
     handleAddFrame,
     handleAutoLayout,
     handleDelete,

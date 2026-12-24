@@ -22,12 +22,14 @@ const NODE_CATEGORIES: { name: string; types: NodeType[] }[] = [
 
 interface NodePickerProps {
   onPick: (type: NodeType) => void
+  /** The new node comes after another one, so it cannot be a Start. */
+  isNextNode?: boolean
   /** The user dropped a node of the list on the canvas, or gave up. */
   onDragEnd?: () => void
 }
 
 /** The list of node types, for a popover. A click picks a type, and a drag puts it on the canvas. */
-export function NodePicker({ onPick, onDragEnd }: NodePickerProps) {
+export function NodePicker({ onPick, isNextNode, onDragEnd }: NodePickerProps) {
   return (
     <Command>
       <CommandInput placeholder="Search nodes..." />
@@ -36,6 +38,7 @@ export function NodePicker({ onPick, onDragEnd }: NodePickerProps) {
         {NODE_CATEGORIES.map(({ name, types }) => (
           <CommandGroup key={name} heading={name}>
             {types.map((type) => {
+              if (isNextNode && type === "start") return null
               const { label, description } = NODE_TYPES[type]
               return (
                 <CommandItem

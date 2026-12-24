@@ -10,7 +10,6 @@ import {
   Background,
   MiniMap,
   useReactFlow,
-  useNodesInitialized,
   useNodesState,
   useEdgesState,
   type Node,
@@ -24,16 +23,18 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { fetchJson, jsonBody, type RequestError } from "@/lib/fetch-json"
 import type { NodeType, Workflow, WorkflowVersion } from "@/lib/workflow-types"
+import { EmptyCanvas } from "./empty-canvas"
 import { NodeSidebar } from "./node-sidebar"
 import { CanvasNode } from "./canvas-node"
 import { FrameNode } from "./frame-node"
-import { NodePropertiesPanel } from "./node-properties-panel"
-import useSWR from "swr"
+import { NodePropertiesPanel, PROPERTIES_PANEL_WIDTH } from "./node-properties-panel"
+import useSWR, { mutate } from "swr"
 import { RunPanel } from "./run-panel"
 import { VersionHistoryPanel } from "./version-history-panel"
 import { BuilderToolbar, CanvasControls } from "./builder-toolbar"
 import { BuilderCommandPalette } from "./builder-command-palette"
 import { NodeContextMenu, PaneContextMenu } from "./builder-context-menu"
+import { validateWorkflow } from "@/lib/builder/validate-workflow"
 import { activeConnectionId, nodeRunStates } from "@/lib/builder/run-state"
 import {
   workflowNodesToReactFlow,
@@ -103,7 +104,12 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     await requestsSettled()
     return isSaved
   }, [flushDrafts])
-  const run = useWorkflowRun({ workflowId, prepareRun })
+  const problems = workflow ? validateWorkflow(workflow) : []
+  const run = useWorkflowRun({
+    workflowId,
+    prepareRun,
+    isBlocked: problems.some(({ isBlocking }) => isBlocking),
+  })
   const shownRun = run.isOpen ? run.execution : null
 
   const initialNodes = workflow ? workflowNodesToReactFlow(workflow.nodes) : []
@@ -119,19 +125,16 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     addedIdsRef.current = ids
   }, [])
 
-  const { showWorkflow, showNode, canvasHeight } = useShowWorkflow()
-  const areNodesMeasured = useNodesInitialized()
-  const nextViewRef = useRef<"opened" | "arranged" | null>("opened")
+  const selectedNodeIds = nodes.filter((n) => n.selected).map((n) => n.id)
+  const onlySelectedId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : undefined
+  const { showNext, showNode, canvasHeight } = useShowWorkflow(
+    nodes,
+    onlySelectedId ? PROPERTIES_PANEL_WIDTH : 0,
+  )
+  const requestedViewRef = useRef<"opened" | "arranged" | null>("opened")
   const showWhenArranged = useCallback(() => {
-    nextViewRef.current = "arranged"
+    requestedViewRef.current = "arranged"
   }, [])
-  useEffect(() => {
-    // The first node of an empty workflow must stay where the user put it.
-    if (workflow?.nodes.length === 0) nextViewRef.current = null
-    if (!nextViewRef.current || !areNodesMeasured) return
-    showWorkflow(nextViewRef.current === "arranged" ? { duration: 240 } : undefined)
-    nextViewRef.current = null
-  }, [workflow, nodes, areNodesMeasured, showWorkflow])
 
   const {
     isLayoutTransitioning,
@@ -142,6 +145,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleBranchLabelChange,
     handleNodeDragStop,
     handleAddNode,
+    handleAddNext,
+    handleStartWithAgent,
     handleAddFrame,
     handleAutoLayout,
     handleDelete,
@@ -167,12 +172,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     if (isSafe) await handleRestoreVersion(version)
   }
 
-  const selectedNodeIds = nodes.filter((n) => n.selected).map((n) => n.id)
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
-  const savedNode =
-    selectedNodeIds.length === 1
-      ? workflow?.nodes.find((n) => n.id === selectedNodeIds[0])
-      : undefined
+  const savedNode = workflow?.nodes.find((n) => n.id === onlySelectedId)
   const selectedNode = savedNode && { ...savedNode, data: drafts[savedNode.id] ?? savedNode.data }
 
   const { handleCopy, handlePaste, handleDuplicate, handleDuplicateById, handleCopyById } =
@@ -194,11 +195,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         ...n.data,
         runState: runStates?.get(n.id),
         customOnDelete: () => handleDelete([n.id]),
+        customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
         ...(n.type === "frame" && {
           customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
         }),
       } as WorkflowNodeData & {
-        customOnDelete?: () => void
         customOnLabelChange?: (l: string) => void
       },
     }))
@@ -217,6 +218,16 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
       addedIds.includes(id),
     )
     if (hasAdded) addedIdsRef.current = []
+    const addedNode = workflow.nodes.find(({ id }) => addedIds.includes(id))
+    if (workflow.nodes.length === 0) {
+      // The first node of an empty workflow must stay where the user puts it.
+      if (requestedViewRef.current === "opened") requestedViewRef.current = null
+    } else if (requestedViewRef.current) {
+      showNext(requestedViewRef.current)
+      requestedViewRef.current = null
+    } else if (addedNode) {
+      showNext({ nodeId: addedNode.id })
+    }
     const isSelectedIn = (current: { id: string; selected?: boolean }[], id: string) =>
       hasAdded ? addedIds.includes(id) : current.some((c) => c.id === id && c.selected)
     setNodes((current) =>
@@ -248,8 +259,10 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     shownRun,
     isLayoutTransitioning,
     handleDelete,
+    handleAddNext,
     handleFrameLabelChange,
     handleBranchLabelChange,
+    showNext,
     setNodes,
     setEdges,
   ])
@@ -332,10 +345,15 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     help: openCommands,
   })
 
-  const openNode = (nodeId: string) => {
-    handleSelect([nodeId])
-    showNode(nodeId)
+  const openCreated = ({ id }: Workflow) => {
+    void mutate("/api/workflows")
+    router.push(workflowHref(id))
   }
+
+  // The panel of a selected node must not cover the node.
+  useEffect(() => {
+    if (onlySelectedId) showNode(onlySelectedId)
+  }, [onlySelectedId, showNode])
 
   const currentNodeId = shownRun?.currentNodeId
   useEffect(() => {
@@ -384,6 +402,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
           <WorkflowSwitcher
             workflow={workflow}
             onOpen={(id) => router.push(workflowHref(id))}
+            onCreated={openCreated}
             onDeleted={() => router.replace("/builder")}
           />
         </h1>
@@ -536,6 +555,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                 </div>
               )}
             </ReactFlow>
+            {workflow.nodes.length === 0 && (
+              <EmptyCanvas onStartWithAgent={handleStartWithAgent} onImported={openCreated} />
+            )}
 
             <NodePropertiesPanel
               node={selectedNode}
@@ -570,10 +592,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               onMessageChange={run.setMessage}
               onRun={run.run}
               onClose={run.close}
-              onOpenNode={openNode}
+              onOpenNode={(nodeId) => handleSelect([nodeId])}
               execution={run.execution}
               isRunning={run.isRunning}
               error={run.error}
+              problems={problems}
             />
           )}
         </div>

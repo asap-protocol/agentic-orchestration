@@ -8,10 +8,13 @@ import type { WorkflowExecution } from "@/lib/workflow-types"
 export function useWorkflowRun({
   workflowId,
   prepareRun,
+  isBlocked,
 }: {
   workflowId: string
   /** Waits until the server has the last changes. Resolves to false when it does not have them. */
   prepareRun: () => Promise<boolean>
+  /** The panel says why. */
+  isBlocked: boolean
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [message, setMessage] = useState("")
@@ -23,7 +26,7 @@ export function useWorkflowRun({
   /** Without a message, asks for it. */
   const run = async () => {
     setIsOpen(true)
-    if (isRunning) return
+    if (isRunning || isBlocked) return
     if (!message.trim()) {
       messageRef.current?.focus()
       return
