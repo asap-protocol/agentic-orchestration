@@ -27,4 +27,4 @@ Platform for building, configuring, and running AI agents with tool execution, w
 
 This app is integrated with ASAP Protocol to provide one registry of agents and one navigation.
 
-Use the `/setup` route after starting the app to validate the connection and run migrations if needed.
+Use the `/setup` route after starting the app to see which variables are missing and to test the connection.
