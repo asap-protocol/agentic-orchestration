@@ -65,13 +65,23 @@ test("⌘Enter asks for a message when there is none", async ({ page }) => {
   await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
 })
 
-test("the canvas follows the step that works, when it is out of view", async ({ page }) => {
+test("on a phone the user can look, run and read the result, but not edit", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openWriterWorkflow(page)
+  await expect(page.getByText("Open on a larger screen to edit.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Add node" })).toHaveCount(0)
+  // The name of the workflow, and Run.
+  await expect(page.getByTestId("builder-toolbar").getByRole("button")).toHaveCount(2)
+  await nodeOf(page, "start").click()
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.press("Delete")
+  await expect(page.locator(".react-flow__node.selected")).toHaveCount(0)
+
   await expect(nodeOf(page, "end")).not.toBeInViewport()
   await runWorkflow(page, "Hello there")
   await expect(page.getByText("Answer to: Hello there")).toBeVisible()
 
+  // The canvas follows the step that works.
   const canvas = (await page.getByTestId("builder-canvas").boundingBox())!
   await expect
     .poll(async () => {
@@ -84,4 +94,17 @@ test("the canvas follows the step that works, when it is out of view", async ({ 
       )
     })
     .toBe(true)
+})
+
+test("a selected connection loses its Delete button when the window gets narrow", async ({
+  page,
+}) => {
+  await openWriterWorkflow(page)
+  const start = (await nodeOf(page, "start").boundingBox())!
+  await page.mouse.click(start.x + start.width + 40, start.y + start.height / 2)
+  const deleteConnection = page.getByRole("button", { name: "Delete connection" })
+  await expect(deleteConnection).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByText("Open on a larger screen to edit.")).toBeVisible()
+  await expect(deleteConnection).toBeHidden()
 })

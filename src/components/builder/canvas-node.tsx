@@ -97,21 +97,23 @@ export function CanvasNode({ data, selected, type }: WorkflowNodeProps) {
       )}
       {runState === "failed" && <XCircle className="text-destructive-text size-4 shrink-0" />}
 
-      <Button
-        variant="outline"
-        size="icon"
-        className="nodrag nopan bg-card hover:text-destructive-text absolute -top-3.5 right-3 h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-        // Tab goes from node to node. The Delete key does the same as this button.
-        tabIndex={selected ? undefined : -1}
-        onClick={(e) => {
-          e.stopPropagation()
-          data.customOnDelete?.()
-        }}
-        aria-label="Delete node"
-        title="Delete node"
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </Button>
+      {data.customOnDelete && (
+        <Button
+          variant="outline"
+          size="icon"
+          className="nodrag nopan bg-card hover:text-destructive-text absolute -top-3.5 right-3 h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          // Tab goes from node to node. The Delete key does the same as this button.
+          tabIndex={selected ? undefined : -1}
+          onClick={(e) => {
+            e.stopPropagation()
+            data.customOnDelete?.()
+          }}
+          aria-label="Delete node"
+          title="Delete node"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      )}
 
       {type !== "end" && (
         <Handle

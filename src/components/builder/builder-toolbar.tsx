@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 interface BuilderToolbarProps {
   /** Left side: the name of the workflow. */
   children: ReactNode
+  canEdit: boolean
   canUndo: boolean
   canRedo: boolean
   onUndo: () => void
@@ -34,6 +35,7 @@ interface BuilderToolbarProps {
 /** Spans the panels too, so an open panel never takes the space of Run and Save version. */
 export function BuilderToolbar({
   children,
+  canEdit,
   canUndo,
   canRedo,
   onUndo,
@@ -51,47 +53,51 @@ export function BuilderToolbar({
       data-testid="builder-toolbar"
     >
       <div className="mr-auto flex min-w-0 items-center gap-3">{children}</div>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onUndo}
-        disabled={!canUndo}
-        aria-label="Undo"
-        title="Undo"
-      >
-        <Undo />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onRedo}
-        disabled={!canRedo}
-        aria-label="Redo"
-        title="Redo"
-      >
-        <Redo />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onToggleVersionHistory}
-        aria-expanded={isVersionHistoryOpen}
-        aria-label="Version history"
-        title="Version history"
-      >
-        <History />
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="ml-1"
-        onClick={onSaveVersion}
-        aria-label="Save version"
-        title="Save version"
-      >
-        <Save />
-        <span className="hidden sm:inline">Save version</span>
-      </Button>
+      {canEdit && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="Undo"
+            title="Undo"
+          >
+            <Undo />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label="Redo"
+            title="Redo"
+          >
+            <Redo />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onToggleVersionHistory}
+            aria-expanded={isVersionHistoryOpen}
+            aria-label="Version history"
+            title="Version history"
+          >
+            <History />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-1"
+            onClick={onSaveVersion}
+            aria-label="Save version"
+            title="Save version"
+          >
+            <Save />
+            <span className="hidden sm:inline">Save version</span>
+          </Button>
+        </>
+      )}
       <Button
         size="sm"
         className="ml-1"

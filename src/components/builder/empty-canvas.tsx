@@ -15,12 +15,13 @@ import type { Workflow } from "@/lib/workflow-types"
 import { ImportWorkflowDialog } from "./import-workflow-dialog"
 
 interface EmptyCanvasProps {
+  canEdit: boolean
   onStartWithAgent: () => void
   onImported: (workflow: Workflow) => void
 }
 
 /** Lies over a workflow without nodes. A drop and a right click go through to the canvas. */
-export function EmptyCanvas({ onStartWithAgent, onImported }: EmptyCanvasProps) {
+export function EmptyCanvas({ canEdit, onStartWithAgent, onImported }: EmptyCanvasProps) {
   const [isImporting, setIsImporting] = useState(false)
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex">
@@ -30,14 +31,18 @@ export function EmptyCanvas({ onStartWithAgent, onImported }: EmptyCanvasProps) 
             <h2 className="text-lg font-semibold">This workflow is empty</h2>
           </EmptyTitle>
           <EmptyDescription>
-            Choose how to start. You can also add one node at a time with +.
+            {canEdit
+              ? "Choose how to start. You can also add one node at a time with +."
+              : "Choose how to start."}
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent className="pointer-events-auto max-w-none flex-row flex-wrap justify-center">
-          <Button variant="outline" onClick={onStartWithAgent}>
-            <Bot />
-            Start with an agent
-          </Button>
+          {canEdit && (
+            <Button variant="outline" onClick={onStartWithAgent}>
+              <Bot />
+              Start with an agent
+            </Button>
+          )}
           <Button variant="outline" asChild>
             <Link href="/templates">
               <LayoutTemplate />

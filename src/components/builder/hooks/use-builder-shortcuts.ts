@@ -105,13 +105,18 @@ const isTyping = () => {
   return Boolean(element?.matches("input, textarea") || element?.isContentEditable)
 }
 
-export function useBuilderShortcuts(actions: Record<keyof typeof SHORTCUTS, () => void>) {
+export function useBuilderShortcuts(
+  /** Without it, only the run has a shortcut. */
+  canEdit: boolean,
+  actions: Record<keyof typeof SHORTCUTS, () => void>,
+) {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     // A menu or a dialog used the key, for example to close.
     if (event.defaultPrevented) return
     const isMod = event.ctrlKey || event.metaKey
     for (const [id, shortcut] of Object.entries<Shortcut>(SHORTCUTS)) {
       if (!shortcut.matches(event, isMod) || (isTyping() && !shortcut.isGlobal)) continue
+      if (!canEdit && id !== "run") return
       event.preventDefault()
       actions[id as keyof typeof SHORTCUTS]()
       return

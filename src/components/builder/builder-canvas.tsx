@@ -19,6 +19,7 @@ import "@xyflow/react/dist/style.css"
 import { FileQuestion } from "lucide-react"
 import { setUrlParam } from "@/components/filter-bar"
 import { Button } from "@/components/ui/button"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { fetchJson, jsonBody, type RequestError } from "@/lib/fetch-json"
@@ -64,6 +65,8 @@ const workflowHref = (id: string) => `/builder?workflow=${id}`
 
 function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const router = useRouter()
+  /** A phone has no room for the panels: look and run only. */
+  const canEdit = !useIsMobile()
   const { screenToFlowPosition, zoomIn, zoomOut, fitView } = useReactFlow()
 
   const [showVersionHistory, setShowVersionHistory] = useState(false)
@@ -132,7 +135,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const onlySelectedId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : undefined
   const { showNext, showNode, canvasHeight } = useShowWorkflow(
     nodes,
-    onlySelectedId ? PROPERTIES_PANEL_WIDTH : 0,
+    canEdit && onlySelectedId ? PROPERTIES_PANEL_WIDTH : 0,
   )
   const requestedViewRef = useRef<"opened" | "arranged" | null>("opened")
   const showWhenArranged = useCallback(() => {
@@ -198,10 +201,12 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         data: {
           ...n.data,
           runState: runStates?.get(n.id),
-          customOnDelete: () => handleDelete([n.id]),
-          customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
-          ...(n.type === "frame" && {
-            customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
+          ...(canEdit && {
+            customOnDelete: () => handleDelete([n.id]),
+            customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
+            ...(n.type === "frame" && {
+              customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
+            }),
           }),
         } as WorkflowNodeData & {
           customOnLabelChange?: (l: string) => void
@@ -252,15 +257,17 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         selected: isSelectedIn(current, edge.id),
         data: {
           ...edge.data,
-          onDelete: () => handleDelete([], [edge.id]),
-          ...(workflow.nodes.some(({ id, type }) => id === edge.source && type === "condition") && {
-            onLabelChange: (label: string) => handleBranchLabelChange(edge.id, label),
-          }),
+          ...(canEdit && { onDelete: () => handleDelete([], [edge.id]) }),
+          ...(canEdit &&
+            workflow.nodes.some(({ id, type }) => id === edge.source && type === "condition") && {
+              onLabelChange: (label: string) => handleBranchLabelChange(edge.id, label),
+            }),
         },
       })),
     )
   }, [
     workflow,
+    canEdit,
     shownRun,
     isLayoutTransitioning,
     handleDelete,
@@ -332,7 +339,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }, [handleCloseMenu])
 
   const openCommands = () => setCommandPaletteOpen(true)
-  useBuilderShortcuts({
+  useBuilderShortcuts(canEdit, {
     run: () => void run.run(),
     openCommands,
     saveVersion: () => void saveVersion(),
@@ -393,6 +400,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   return (
     <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
       <BuilderToolbar
+        canEdit={canEdit}
         canUndo={canUndoNow}
         canRedo={canRedoNow}
         onUndo={handleUndo}
@@ -414,12 +422,19 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         </h1>
         <DraftStatusText status={draftStatus} onRetry={flushDrafts} />
       </BuilderToolbar>
+      {!canEdit && (
+        <p className="bg-muted text-muted-foreground shrink-0 border-b px-4 py-2 text-xs">
+          Open on a larger screen to edit.
+        </p>
+      )}
 
       {/* Clip, not hidden: a panel that slides in must not scroll the canvas, which closes the menus. */}
       <div className="relative flex min-h-0 flex-1 overflow-clip">
-        <NodeSidebar onAddNode={handleAddNode}>
-          <CanvasControls onAutoLayout={handleAutoLayout} />
-        </NodeSidebar>
+        {canEdit && (
+          <NodeSidebar onAddNode={handleAddNode}>
+            <CanvasControls onAutoLayout={handleAutoLayout} />
+          </NodeSidebar>
+        )}
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div
@@ -455,8 +470,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               onEdgesChange={onEdgesChange}
               onConnect={handleConnect}
               onNodeDragStop={handleNodeDragStop}
-              onPaneContextMenu={handlePaneContextMenu}
-              onNodeContextMenu={handleNodeContextMenu}
+              onPaneContextMenu={canEdit ? handlePaneContextMenu : undefined}
+              onNodeContextMenu={canEdit ? handleNodeContextMenu : undefined}
+              nodesDraggable={canEdit}
+              nodesConnectable={canEdit}
+              elementsSelectable={canEdit}
               onPaneClick={handleCloseMenu}
               onNodeClick={handleCloseMenu}
               nodeTypes={nodeTypes}
@@ -562,11 +580,15 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               )}
             </ReactFlow>
             {workflow.nodes.length === 0 && (
-              <EmptyCanvas onStartWithAgent={handleStartWithAgent} onImported={openCreated} />
+              <EmptyCanvas
+                canEdit={canEdit}
+                onStartWithAgent={handleStartWithAgent}
+                onImported={openCreated}
+              />
             )}
 
             <NodePropertiesPanel
-              node={selectedNode}
+              node={canEdit ? selectedNode : undefined}
               onClose={() => handleSelect([])}
               onChange={(data) => selectedNode && editNode(selectedNode.id, data)}
               onCommit={flushDrafts}
@@ -583,7 +605,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
             <VersionHistoryPanel
               workflow={workflow}
-              isOpen={showVersionHistory}
+              isOpen={canEdit && showVersionHistory}
               onClose={() => setShowVersionHistory(false)}
               onRestoreVersion={restoreVersion}
             />
