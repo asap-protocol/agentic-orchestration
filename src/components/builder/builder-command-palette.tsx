@@ -16,6 +16,7 @@ import { NODE_TYPES } from "./node-types"
 export interface BuilderCommandPaletteProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onRun: () => void
   onSave: () => void
   onUndo: () => void
   onRedo: () => void
@@ -32,6 +33,7 @@ export interface BuilderCommandPaletteProps {
 export function BuilderCommandPalette({
   open,
   onOpenChange,
+  onRun,
   onSave,
   onUndo,
   onRedo,
@@ -61,6 +63,10 @@ export function BuilderCommandPalette({
         <CommandEmpty>No results found.</CommandEmpty>
 
         <CommandGroup heading="Actions">
+          <CommandItem onSelect={() => runAndClose(onRun)}>
+            Run
+            <CommandShortcut>⌘Enter</CommandShortcut>
+          </CommandItem>
           <CommandItem onSelect={() => runAndClose(onSave)}>
             Save version
             <CommandShortcut>⌘S</CommandShortcut>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { durationMs } from "@/lib/execution-duration"
 import { cn } from "@/lib/utils"
-import type { ExecutionLog, WorkflowExecution } from "@/lib/workflow-types"
+import type { ExecutionLog, WorkflowExecution, WorkflowNode } from "@/lib/workflow-types"
 
 /** Null while the run is not finished. */
 export function formatRunDuration({ startedAt, completedAt }: WorkflowExecution): string | null {
@@ -22,39 +22,38 @@ const LOG_ICONS: Record<ExecutionLog["type"], { icon: typeof Play; className: st
   "tool-result": { icon: CheckCircle2, className: "text-success" },
 }
 
-interface RunLogsProps {
-  logs: ExecutionLog[]
-  currentNodeId?: string
-  onSelectNode?: (nodeId: string) => void
+export function SimulatedStepsNotice({ logs }: { logs: ExecutionLog[] }) {
+  if (!logs.some((log) => log.simulated)) return null
+  return (
+    <p className="bg-warning/12 text-warning rounded-lg p-3 text-sm">
+      This run has simulated steps. They did no real work, so do not trust their result.
+    </p>
+  )
 }
 
-export function RunLogs({ logs, currentNodeId, onSelectNode }: RunLogsProps) {
+interface RunLogsProps {
+  logs: ExecutionLog[]
+  /** The nodes of the workflow now, for the names. */
+  nodes?: WorkflowNode[]
+}
+
+export function RunLogs({ logs, nodes }: RunLogsProps) {
   return (
     <div className="space-y-2">
-      {logs.some((log) => log.simulated) && (
-        <p className="bg-warning/12 text-warning rounded-lg p-3 text-sm">
-          This run has simulated steps. They did no real work, so do not trust their result.
-        </p>
-      )}
+      <SimulatedStepsNotice logs={logs} />
       {logs.map((log) => {
         const { icon: Icon, className } = LOG_ICONS[log.type]
         return (
-          <div
-            key={log.id}
-            className={cn(
-              "space-y-1 rounded-lg border p-3",
-              onSelectNode && "hover:bg-accent cursor-pointer transition-colors",
-              currentNodeId === log.nodeId && "border-primary-text ring-primary-text ring-1",
-            )}
-            onClick={() => onSelectNode?.(log.nodeId)}
-          >
+          <div key={log.id} className="space-y-1 rounded-lg border p-3">
             <div className="flex items-start gap-2">
               <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", className)} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{log.message}</p>
                 <div className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
                   {log.simulated && <StatusBadge status="simulated" />}
-                  <span>{log.nodeId}</span>
+                  <span>
+                    {nodes?.find(({ id }) => id === log.nodeId)?.data.label ?? log.nodeId}
+                  </span>
                   {log.duration !== undefined && <span>• {log.duration}ms</span>}
                 </div>
                 {log.data ? <JsonViewer data={log.data} /> : null}
@@ -81,10 +80,7 @@ function JsonViewer({ data }: { data: unknown }) {
         variant="secondary"
         size="icon"
         className="absolute top-2 right-2 h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
-        onClick={(e) => {
-          e.stopPropagation()
-          handleCopy()
-        }}
+        onClick={handleCopy}
         title="Copy JSON"
       >
         {copied ? <CheckCircle2 className="text-success h-3 w-3" /> : <Copy className="h-3 w-3" />}

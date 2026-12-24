@@ -11,7 +11,6 @@ const DEFAULT_HEIGHT = 300
 export type FrameNodeData = NodeData & {
   width?: number
   height?: number
-  isHighlighted?: boolean
   customOnDelete?: () => void
   customOnLabelChange?: (newLabel: string) => void
 }

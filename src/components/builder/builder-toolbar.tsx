@@ -5,6 +5,7 @@ import { useReactFlow, useViewport } from "@xyflow/react"
 import {
   ArrowDownUp,
   History,
+  Loader2,
   Maximize2,
   Play,
   Redo,
@@ -26,7 +27,8 @@ interface BuilderToolbarProps {
   onToggleVersionHistory: () => void
   onSaveVersion: () => void
   isRunOpen: boolean
-  onToggleRun: () => void
+  isRunning: boolean
+  onRun: () => void
 }
 
 /** Spans the panels too, so an open panel never takes the space of Run and Save version. */
@@ -40,7 +42,8 @@ export function BuilderToolbar({
   onToggleVersionHistory,
   onSaveVersion,
   isRunOpen,
-  onToggleRun,
+  isRunning,
+  onRun,
 }: BuilderToolbarProps) {
   return (
     <div
@@ -89,8 +92,15 @@ export function BuilderToolbar({
         <Save />
         <span className="hidden sm:inline">Save version</span>
       </Button>
-      <Button size="sm" className="ml-1" onClick={onToggleRun} aria-expanded={isRunOpen}>
-        <Play />
+      <Button
+        size="sm"
+        className="ml-1"
+        onClick={onRun}
+        disabled={isRunning}
+        aria-expanded={isRunOpen}
+        title="Run the workflow (⌘Enter)"
+      >
+        {isRunning ? <Loader2 className="animate-spin" /> : <Play />}
         Run
       </Button>
     </div>

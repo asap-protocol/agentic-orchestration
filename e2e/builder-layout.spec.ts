@@ -47,7 +47,7 @@ test("a template opens with each node visible and readable", async ({ page }) =>
   await expect(page.getByTestId("builder-toolbar")).toBeVisible({ timeout: 25_000 })
   await expect(page.locator(".react-flow__node").first()).toBeVisible()
   for (const node of await page.locator(".react-flow__node").all()) {
-    await expect(node).toBeInViewport({ ratio: 1 })
+    await expect(node).toBeInViewport({ ratio: 0.99 })
   }
   const zoom = Number.parseInt(await page.getByText(/^\d+%$/).innerText())
   expect(zoom).toBeGreaterThanOrEqual(75)

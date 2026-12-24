@@ -1,8 +1,9 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
+import { CheckCircle2, Loader2, Trash2, XCircle } from "lucide-react"
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react"
 import { NODE_SIZE } from "@/lib/auto-layout"
+import type { NodeRunState } from "@/lib/builder/run-state"
 import { cn } from "@/lib/utils"
 import { SIMULATED_STEPS, type NodeType, type NodeData } from "@/lib/workflow-types"
 import { modelName } from "@/lib/models"
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { NodeIcon } from "./node-icon"
 import { NODE_TYPES } from "./node-types"
 
-export type WorkflowNodeData = NodeData & { isHighlighted?: boolean; customOnDelete?: () => void }
+export type WorkflowNodeData = NodeData & { runState?: NodeRunState; customOnDelete?: () => void }
 export type WorkflowNodeType = Node<WorkflowNodeData, NodeType>
 
 export type WorkflowNodeProps = NodeProps<WorkflowNodeType>
@@ -26,9 +27,15 @@ function detailOf(type: NodeType, { label, model, tools }: NodeData) {
   return label === NODE_TYPES[type].label ? null : NODE_TYPES[type].label
 }
 
+const RUN_BORDERS: Partial<Record<NodeRunState, string>> = {
+  running: "border-info ring-info ring-1",
+  failed: "border-destructive ring-destructive ring-1",
+  "not-reached": "opacity-60",
+}
+
 export function CanvasNode({ data, selected, type }: WorkflowNodeProps) {
+  const { runState } = data
   const detail = detailOf(type, data)
-  const isMarked = selected || data.isHighlighted
   const handleClasses = cn(
     "!bg-background !z-30 !h-5 !w-5 !rounded-full !border-[3px] !transition-colors",
     selected ? "!border-primary-text" : "!border-muted-foreground",
@@ -38,8 +45,10 @@ export function CanvasNode({ data, selected, type }: WorkflowNodeProps) {
     <div
       style={NODE_SIZE}
       className={cn(
-        "group bg-card animate-in fade-in duration-slow relative flex items-center gap-3 rounded-lg border px-4 transition-[border-color,box-shadow]",
-        isMarked ? "border-primary-text ring-primary-text ring-1" : "hover:border-muted-foreground",
+        "group bg-card animate-in fade-in duration-slow relative flex items-center gap-3 rounded-lg border px-4 transition-[border-color,box-shadow,opacity]",
+        selected
+          ? "border-primary-text ring-primary-text ring-1"
+          : ((runState && RUN_BORDERS[runState]) ?? "hover:border-muted-foreground"),
         "cursor-grab active:cursor-grabbing",
       )}
     >
@@ -52,17 +61,31 @@ export function CanvasNode({ data, selected, type }: WorkflowNodeProps) {
         />
       )}
 
-      <NodeIcon type={type} />
+      {runState === "running" ? (
+        <span className="bg-info/12 text-info shrink-0 rounded-md p-2">
+          <Loader2 className="size-4 animate-spin" />
+        </span>
+      ) : (
+        <NodeIcon type={type} />
+      )}
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-sm font-medium" title={data.label}>
           {data.label}
         </h3>
-        {SIMULATED_STEPS[type] ? (
+        {runState === "running" ? (
+          <p className="text-info text-xs">Running</p>
+        ) : runState === "failed" ? (
+          <p className="text-destructive-text text-xs">Failed</p>
+        ) : SIMULATED_STEPS[type] ? (
           <StatusBadge status="simulated" />
         ) : (
           detail && <p className="text-muted-foreground truncate text-xs">{detail}</p>
         )}
       </div>
+      {runState === "done" && (
+        <CheckCircle2 className="text-success size-4 shrink-0" aria-label="Done" />
+      )}
+      {runState === "failed" && <XCircle className="text-destructive-text size-4 shrink-0" />}
 
       <Button
         variant="outline"

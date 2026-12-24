@@ -13,6 +13,12 @@ interface Shortcut {
 const letter = (event: KeyboardEvent) => event.key.toLowerCase()
 
 export const SHORTCUTS = {
+  run: {
+    label: "Run the workflow",
+    keys: "⌘Enter",
+    matches: (event, isMod) => isMod && event.key === "Enter",
+    isGlobal: true,
+  },
   openCommands: {
     label: "Find a command",
     keys: "⌘K",

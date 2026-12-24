@@ -59,7 +59,8 @@ export function GradientEdge({
         fill="none"
         stroke={`url(#${gradientId})`}
         strokeWidth={selected ? 4 : 2}
-        className="react-flow__edge-path"
+        strokeDasharray={data?.isRunning ? "8 4" : undefined}
+        className={cn("react-flow__edge-path", Boolean(data?.isRunning) && "animate-flow-dash")}
       />
       {(label || selected || onLabelChange) && (
         <EdgeLabelRenderer>

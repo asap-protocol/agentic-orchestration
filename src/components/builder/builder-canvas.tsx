@@ -29,11 +29,12 @@ import { CanvasNode } from "./canvas-node"
 import { FrameNode } from "./frame-node"
 import { NodePropertiesPanel } from "./node-properties-panel"
 import useSWR from "swr"
-import { ExecutionMonitor } from "./execution-monitor"
+import { RunPanel } from "./run-panel"
 import { VersionHistoryPanel } from "./version-history-panel"
 import { BuilderToolbar, CanvasControls } from "./builder-toolbar"
 import { BuilderCommandPalette } from "./builder-command-palette"
 import { NodeContextMenu, PaneContextMenu } from "./builder-context-menu"
+import { activeConnectionId, nodeRunStates } from "@/lib/builder/run-state"
 import {
   workflowNodesToReactFlow,
   workflowConnectionsToEdges,
@@ -45,8 +46,8 @@ import type { FrameNodeData } from "./frame-node"
 import { GRID_SIZE } from "./builder-constants"
 import { NODE_TYPES } from "./node-types"
 import { useBuilderHistory } from "./hooks/use-builder-history"
-import { useBuilderExecutionHighlight } from "./hooks/use-builder-execution-highlight"
 import { useBuilderShortcuts } from "./hooks/use-builder-shortcuts"
+import { useWorkflowRun } from "./hooks/use-workflow-run"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
 import { useShowWorkflow } from "./hooks/use-show-workflow"
 import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
@@ -97,22 +98,17 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const canUndoNow = canUndo && !isHistoryTransitioning && !hasDrafts
   const canRedoNow = canRedo && !isHistoryTransitioning && !hasDrafts
 
-  const {
-    showExecutionMonitor,
-    highlightedNodeId,
-    highlightedEdgeIds,
-    handleNodeHighlight,
-    handleExecutionPath,
-    handleCloseExecutionMonitor,
-    handleToggleExecutionMonitor,
-  } = useBuilderExecutionHighlight(workflow?.connections)
+  const prepareRun = useCallback(async () => {
+    const isSaved = await flushDrafts()
+    await requestsSettled()
+    return isSaved
+  }, [flushDrafts])
+  const run = useWorkflowRun({ workflowId, prepareRun })
+  const shownRun = run.isOpen ? run.execution : null
 
   const initialNodes = workflow ? workflowNodesToReactFlow(workflow.nodes) : []
   const initialEdges = workflow
-    ? workflowConnectionsToEdges(workflow.connections, {
-        nodes: workflow.nodes,
-        runningEdgeIds: highlightedEdgeIds,
-      })
+    ? workflowConnectionsToEdges(workflow.connections, { nodes: workflow.nodes })
     : []
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
@@ -123,7 +119,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     addedIdsRef.current = ids
   }, [])
 
-  const showWorkflow = useShowWorkflow()
+  const { showWorkflow, showNode, canvasHeight } = useShowWorkflow()
   const areNodesMeasured = useNodesInitialized()
   const nextViewRef = useRef<"opened" | "arranged" | null>("opened")
   const showWhenArranged = useCallback(() => {
@@ -171,12 +167,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     if (isSafe) await handleRestoreVersion(version)
   }
 
-  const prepareRun = useCallback(async () => {
-    const isSaved = await flushDrafts()
-    await requestsSettled()
-    return isSaved
-  }, [flushDrafts])
-
   const selectedNodeIds = nodes.filter((n) => n.selected).map((n) => n.id)
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
   const savedNode =
@@ -197,11 +187,12 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   useEffect(() => {
     if (!workflow) return
+    const runStates = shownRun && nodeRunStates(shownRun, workflow.nodes)
     let flowNodes = workflowNodesToReactFlow(workflow.nodes).map((n) => ({
       ...n,
       data: {
         ...n.data,
-        isHighlighted: n.id === highlightedNodeId,
+        runState: runStates?.get(n.id),
         customOnDelete: () => handleDelete([n.id]),
         ...(n.type === "frame" && {
           customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
@@ -239,7 +230,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     setEdges((current) =>
       workflowConnectionsToEdges(workflow.connections, {
         nodes: workflow.nodes,
-        runningEdgeIds: highlightedEdgeIds,
+        runningEdgeId: shownRun ? activeConnectionId(shownRun, workflow.connections) : undefined,
       }).map((edge) => ({
         ...edge,
         selected: isSelectedIn(current, edge.id),
@@ -254,8 +245,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     )
   }, [
     workflow,
-    highlightedNodeId,
-    highlightedEdgeIds,
+    shownRun,
     isLayoutTransitioning,
     handleDelete,
     handleFrameLabelChange,
@@ -325,6 +315,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   const openCommands = () => setCommandPaletteOpen(true)
   useBuilderShortcuts({
+    run: () => void run.run(),
     openCommands,
     saveVersion: () => void saveVersion(),
     undo: () => canUndoNow && handleUndo(),
@@ -340,6 +331,16 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     fitView: handleResetView,
     help: openCommands,
   })
+
+  const openNode = (nodeId: string) => {
+    handleSelect([nodeId])
+    showNode(nodeId)
+  }
+
+  const currentNodeId = shownRun?.currentNodeId
+  useEffect(() => {
+    if (currentNodeId) showNode(currentNodeId)
+  }, [currentNodeId, canvasHeight, showNode])
 
   if (workflowError?.status === 404) {
     return (
@@ -375,8 +376,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         isVersionHistoryOpen={showVersionHistory}
         onToggleVersionHistory={() => setShowVersionHistory(!showVersionHistory)}
         onSaveVersion={saveVersion}
-        isRunOpen={showExecutionMonitor}
-        onToggleRun={handleToggleExecutionMonitor}
+        isRunOpen={run.isOpen}
+        isRunning={run.isRunning}
+        onRun={run.run}
       >
         <h1 className="flex min-w-0">
           <WorkflowSwitcher
@@ -534,44 +536,53 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                 </div>
               )}
             </ReactFlow>
+
+            <NodePropertiesPanel
+              node={selectedNode}
+              onClose={() => handleSelect([])}
+              onChange={(data) => selectedNode && editNode(selectedNode.id, data)}
+              onCommit={flushDrafts}
+              branches={workflow.connections
+                .filter(({ sourceId }) => sourceId === selectedNode?.id)
+                .map(({ id, label, targetId }) => ({
+                  id,
+                  label,
+                  targetLabel:
+                    workflow.nodes.find((n) => n.id === targetId)?.data.label ?? targetId,
+                }))}
+              onBranchLabelChange={handleBranchLabelChange}
+            />
+
+            <VersionHistoryPanel
+              workflow={workflow}
+              isOpen={showVersionHistory}
+              onClose={() => setShowVersionHistory(false)}
+              onRestoreVersion={restoreVersion}
+            />
           </div>
+
+          {run.isOpen && (
+            <RunPanel
+              workflowId={workflowId}
+              nodes={workflow.nodes}
+              message={run.message}
+              messageRef={run.messageRef}
+              onMessageChange={run.setMessage}
+              onRun={run.run}
+              onClose={run.close}
+              onOpenNode={openNode}
+              execution={run.execution}
+              isRunning={run.isRunning}
+              error={run.error}
+            />
+          )}
         </div>
-
-        <NodePropertiesPanel
-          node={selectedNode}
-          onClose={() => handleSelect([])}
-          onChange={(data) => selectedNode && editNode(selectedNode.id, data)}
-          onCommit={flushDrafts}
-          branches={workflow.connections
-            .filter(({ sourceId }) => sourceId === selectedNode?.id)
-            .map(({ id, label, targetId }) => ({
-              id,
-              label,
-              targetLabel: workflow.nodes.find((n) => n.id === targetId)?.data.label ?? targetId,
-            }))}
-          onBranchLabelChange={handleBranchLabelChange}
-        />
-
-        <VersionHistoryPanel
-          workflow={workflow}
-          isOpen={showVersionHistory}
-          onClose={() => setShowVersionHistory(false)}
-          onRestoreVersion={restoreVersion}
-        />
-
-        <ExecutionMonitor
-          workflowId={workflowId}
-          isOpen={showExecutionMonitor}
-          onClose={handleCloseExecutionMonitor}
-          prepareRun={prepareRun}
-          onNodeHighlight={handleNodeHighlight}
-          onExecutionPath={handleExecutionPath}
-        />
       </div>
 
       <BuilderCommandPalette
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
+        onRun={run.run}
         onSave={saveVersion}
         onUndo={handleUndo}
         onRedo={handleRedo}

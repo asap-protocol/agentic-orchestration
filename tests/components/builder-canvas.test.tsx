@@ -85,6 +85,7 @@ vi.mock("@xyflow/react", async () => {
     }),
     useViewport: () => ({ x: 0, y: 0, zoom: 1 }),
     useStoreApi: () => ({ getState: () => ({ width: 0, height: 0 }) }),
+    useStore: () => 0,
     useNodesInitialized: () => false,
     useNodesState: (initial: unknown[]) => [initial, mockSetNodes, vi.fn()],
     useEdgesState: (initial: unknown[]) => [initial, mockSetEdges, vi.fn()],

@@ -14,8 +14,9 @@ for (const [message, agent, otherAgent] of [
     await page.goto(`/builder?workflow=${id}`)
     await runWorkflow(page, message)
     await expect(page.getByText("Completed", { exact: true })).toBeVisible()
-    await expect(page.getByText(`Executing agent: ${agent}`)).toBeVisible()
-    await expect(page.getByText(`Executing agent: ${otherAgent}`)).toHaveCount(0)
+    const steps = page.getByRole("list", { name: "Steps" })
+    await expect(steps).toContainText(agent)
+    await expect(steps).not.toContainText(otherAgent)
   })
 }
 
