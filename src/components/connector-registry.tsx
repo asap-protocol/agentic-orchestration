@@ -5,19 +5,10 @@ import useSWR from "swr"
 import type { ConnectorWithStatus } from "@/lib/connector-types"
 import { FilterBar, type ListFilter, useListFilter } from "@/components/filter-bar"
 import { PageFrame } from "@/components/page-frame"
-import { Card } from "@/components/ui/card"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Plug, CheckCircle2 } from "lucide-react"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { Info, Plug } from "lucide-react"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
@@ -37,7 +28,6 @@ const CATEGORY_FILTER: ListFilter = {
     { value: "communication", label: "Communication" },
     { value: "database", label: "Database" },
     { value: "mcp", label: "MCP" },
-    { value: "analytics", label: "Analytics" },
   ],
 }
 
@@ -58,7 +48,9 @@ export function ConnectorRegistry() {
     if (oauthError) toast.error("Connection failed", { id: "oauth-error", description: oauthError })
   }, [oauthError])
 
-  const filteredConnectors = connectors.filter((c) => matches(c.category, [c.name, c.description]))
+  const filteredConnectors = connectors
+    .filter((c) => matches(c.category, [c.name, c.description]))
+    .sort((a, b) => Number(b.connected) - Number(a.connected))
 
   const handleConnect = (connector: ConnectorWithStatus) => {
     setSelectedConnector(connector)
@@ -70,54 +62,25 @@ export function ConnectorRegistry() {
     mutate()
   }
 
-  const handleDisconnect = async () => {
-    if (!disconnecting) return
+  const disconnect = async ({ id, name }: ConnectorWithStatus) => {
     try {
-      await fetchJson(`/api/connections?connectorId=${disconnecting.id}`, { method: "DELETE" })
-      toast.success(`${disconnecting.name} disconnected`)
+      await fetchJson(`/api/connections?connectorId=${id}`, { method: "DELETE" })
+      toast.success(`${name} disconnected`)
       mutate()
     } catch (err) {
-      toast.error(`Could not disconnect ${disconnecting.name}`, {
-        description: (err as Error).message,
-      })
-    } finally {
-      setDisconnecting(null)
+      toast.error(`Could not disconnect ${name}`, { description: (err as Error).message })
     }
   }
 
-  const connectedCount = connectors.filter((c) => c.connected).length
-  const totalCount = connectors.length
-
   return (
-    <PageFrame
-      title="Connectors"
-      description="Manage all your data and tool connections in one place"
-    >
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="p-6">
-          <div className="flex items-center gap-3">
-            <div className="bg-muted text-muted-foreground rounded-md p-3">
-              <CheckCircle2 className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-sm">Connected</p>
-              <p className="text-2xl font-bold">{connectedCount}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center gap-3">
-            <div className="bg-muted text-muted-foreground rounded-md p-3">
-              <Plug className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-sm">Available</p>
-              <p className="text-2xl font-bold">{totalCount}</p>
-            </div>
-          </div>
-        </Card>
-      </div>
+    <PageFrame title="Connectors" description="Save your access to other services">
+      <Alert role="note">
+        <Info />
+        <AlertTitle>Workflows do not use these connections yet</AlertTitle>
+        <AlertDescription>
+          You can save an API key now. The app keeps it encrypted until a step can use it.
+        </AlertDescription>
+      </Alert>
 
       <FilterBar
         filter={CATEGORY_FILTER}
@@ -163,25 +126,13 @@ export function ConnectorRegistry() {
         />
       )}
 
-      <AlertDialog open={disconnecting !== null} onOpenChange={() => setDisconnecting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Disconnect {disconnecting?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This deletes the saved API key. To connect again, you must enter the key again.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDisconnect}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Disconnect
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        title={disconnecting && `Disconnect ${disconnecting.name}?`}
+        description="This deletes the saved API key. No workflow uses it. To connect again, you must enter the key again."
+        action="Disconnect"
+        onConfirm={() => disconnecting && disconnect(disconnecting)}
+        onClose={() => setDisconnecting(null)}
+      />
     </PageFrame>
   )
 }

@@ -47,7 +47,7 @@ Open work: the app shows the registry, but a workflow cannot call a registry age
 
 - `src/lib/workflow-templates.ts` has five real templates.
 - The registry has real agents. The app reads them from the ASAP Protocol repository.
-- There are no customer names, testimonials or usage numbers. Do not invent them. The `usageCount` values in the templates are sample data.
+- There are no customer names, testimonials or usage numbers. Do not invent them.
 
 ## Product Principles
 

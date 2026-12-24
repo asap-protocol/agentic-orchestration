@@ -77,3 +77,18 @@ test("an agent goes into a new workflow with its model, prompt and tools", async
   await expect(page.getByRole("checkbox", { name: /calculate/ })).toBeChecked()
   await expect(page.getByRole("combobox", { name: "Model" })).toHaveText("GPT-4o mini")
 })
+
+test("the delete dialog names the agent, and says what happens to its workflows", async ({
+  page,
+}) => {
+  const name = `E2E ${crypto.randomUUID()}`
+  const agent = { name, model: "openai/gpt-4o", systemPrompt: "Help.", tools: [] }
+  await page.request.post("/api/agents", { data: agent })
+  await page.goto("/agents")
+  await page.getByRole("button", { name: `Actions of ${name}` }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  const dialog = page.getByRole("alertdialog", { name: `Delete ${name}?` })
+  await expect(dialog).toContainText("A workflow that has a copy of it keeps that copy.")
+  await dialog.getByRole("button", { name: "Delete agent" }).click()
+  await expect(page.getByText(name)).toHaveCount(0)
+})

@@ -7,6 +7,7 @@ import { PageFrame } from "@/components/page-frame"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
+import { StatusBadge } from "@/components/ui/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { ErrorState } from "@/components/ui/error-state"
 import { fetchJson } from "@/lib/fetch-json"
@@ -40,7 +41,10 @@ export function ToolsLibrary() {
   )
 
   return (
-    <PageFrame title="Tools" description="Browse and explore available tools for your agents">
+    <PageFrame
+      title="Tools"
+      description="What an agent can do besides write. A simulated tool gives invented answers"
+    >
       <FilterBar
         filter={CATEGORY_FILTER}
         placeholder="Search tools..."
@@ -65,9 +69,12 @@ export function ToolsLibrary() {
                     <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-md">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <Badge variant="outline" className="capitalize">
-                      {tool.category}
-                    </Badge>
+                    <div className="flex gap-1.5">
+                      {tool.simulated && <StatusBadge status="simulated" />}
+                      <Badge variant="outline" className="capitalize">
+                        {tool.category}
+                      </Badge>
+                    </div>
                   </div>
                   <CardTitle className="mt-3">{tool.name}</CardTitle>
                   <CardDescription>{tool.description}</CardDescription>

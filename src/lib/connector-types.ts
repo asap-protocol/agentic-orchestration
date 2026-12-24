@@ -4,7 +4,6 @@ export type ConnectorCategory =
   | "ai"
   | "productivity"
   | "communication"
-  | "analytics"
   | "database"
   | "mcp"
 
@@ -14,12 +13,9 @@ export interface Connector {
   description: string
   category: ConnectorCategory
   authType: AuthType
-  icon: string
-  color: string
+  /** The name of an SVG file in `public/connectors`. */
+  logo: string
   website?: string
-  docsUrl?: string
-  isOfficial?: boolean
-  isPremium?: boolean
 }
 
 export type ConnectorWithStatus = Connector & { connected: boolean }

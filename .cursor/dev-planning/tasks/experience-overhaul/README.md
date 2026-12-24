@@ -1,6 +1,6 @@
 # Experience overhaul: sprint tasks
 
-> **Status**: Sprints 0, 1 and 2 are on `main` (PRs #55 to #58). Sprint 3 is done and in review (PRs #62 to #64). Sprints 4 and 5 are planned.
+> **Status**: Sprints 0 to 3 are on `main` (PRs #55 to #58, #62 to #64). Sprint 4 is done and in review (PRs #65 to #67). Sprint 5 is planned.
 > **Source**: full review of the running app, the code and the design system at `6b20736`
 > **Evidence**: [findings.md](./findings.md)
 > **Handoff and git**: [HANDOFF.md](../../HANDOFF.md)
@@ -30,7 +30,7 @@ Two separate reviews gave these scores. They did not see the results of each oth
 | 1 | [sprint-1-trust.md](./sprint-1-trust.md) | Every action has an honest result. No lost work | 11 PRs, small | 0, task 1.0 only |
 | 2 | [sprint-2-design-system.md](./sprint-2-design-system.md) | One look and one meaning per color | 8 to 12 PRs | 1 |
 | 3 | [sprint-3-builder.md](./sprint-3-builder.md) | A canvas that shows the work and the run | 1 train | 2 (2.0, 3.0), ASAP S3 |
-| 4 | [sprint-4-pages.md](./sprint-4-pages.md) | Clear names, a useful home, real run details | 8 PRs | 2 |
+| 4 | [sprint-4-pages.md](./sprint-4-pages.md) | Clear names, a useful home, real run details | 1 train | 2 |
 | 5 | [sprint-5-motion-access-speed.md](./sprint-5-motion-access-speed.md) | Works with a keyboard, with less motion, and fast | 5 PRs | 3 and 4 for the parts they create |
 
 ```text
@@ -54,7 +54,7 @@ Each decision has a default. The plan uses the default until the user changes it
 | 2 | Simulated steps (guardrail, approval, MCP, file search) | Keep them, with a clear "Simulated" tag | Hide them until they work |
 | 3 | How a condition chooses | Match the label of the branch with the last output | Ask a model to choose, which costs one call per condition |
 | 4 | Builder on a phone | Look and run, no edit | Full edit |
-| 5 | Name of the product | Open. The page title says "Agent Builder", and the domain says "open-agentic-flow" | |
+| 5 | Name of the product | Agent Builder (decided in Sprint 2). The domain stays "open-agentic-flow" | |
 | 6 | Animated background of the sign-in page. It is invisible today | Remove it | Make it visible, for 227 KB |
 | 7 | Order with the ASAP train | Sprint 0 and Sprint 1 go to `main` first, as small PRs. Sprint 3 waited for ASAP S3 only, which is on `main` since 2026-12-24. ASAP S2 is postponed | Put them on the train |
 | 8 | Tools of an agent in a workflow run | Call only `calculate`. Show the four tools that give invented answers as "Simulated" (decided on 2026-12-23) | Call all five, or leave the field out |

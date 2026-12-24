@@ -4,16 +4,7 @@ import { useState } from "react"
 import useSWR, { mutate } from "swr"
 import { toast } from "sonner"
 import { Check, ChevronsUpDown, Copy, Download, Pencil, Plus, Trash2, Upload } from "lucide-react"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Command,
@@ -227,25 +218,13 @@ export function WorkflowSwitcher({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={dialog === "delete"} onOpenChange={(open) => !open && setDialog(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {workflow.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Its saved versions and its runs are deleted too. You cannot undo this.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={remove}
-            >
-              Delete workflow
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        title={dialog === "delete" ? `Delete ${workflow.name}?` : null}
+        description="Its saved versions and its runs are deleted too. You cannot undo this."
+        action="Delete workflow"
+        onConfirm={remove}
+        onClose={() => setDialog(null)}
+      />
     </>
   )
 }

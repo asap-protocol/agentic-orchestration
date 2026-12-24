@@ -88,8 +88,8 @@ describe("RegistryAgentDetail", () => {
   it("renders SLA section when agent has sla", () => {
     render(<RegistryAgentDetail agent={mockAgent} open={true} onOpenChange={vi.fn()} />)
 
-    expect(screen.getByText("SLA")).toBeInTheDocument()
-    expect(screen.getByText(/Max response time/)).toBeInTheDocument()
+    expect(screen.getByText("Response time")).toBeInTheDocument()
+    expect(screen.getByText("Answers in less than 5s")).toBeInTheDocument()
   })
 
   it("renders repository and documentation links", () => {
@@ -105,7 +105,7 @@ describe("RegistryAgentDetail", () => {
   it("opens the agent in the builder", () => {
     render(<RegistryAgentDetail agent={mockAgent} open={true} onOpenChange={vi.fn()} />)
 
-    expect(screen.getByRole("link", { name: "Open in Builder" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open in builder" })).toHaveAttribute(
       "href",
       "/builder?asapAgent=urn%3Aasap%3Aagent%3Atest%3Aagent-1",
     )

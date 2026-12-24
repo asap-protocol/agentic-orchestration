@@ -1,15 +1,7 @@
 "use client"
 
-import {
-  type LucideIcon,
-  Sparkles,
-  Users,
-  BarChart3,
-  FileText,
-  Zap,
-  ArrowRight,
-  LayoutTemplate,
-} from "lucide-react"
+import useSWR from "swr"
+import { ArrowRight, LayoutTemplate, Loader2 } from "lucide-react"
 import { FilterBar, type ListFilter, useListFilter } from "@/components/filter-bar"
 import { PageFrame } from "@/components/page-frame"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -18,20 +10,11 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import type { WorkflowTemplate } from "@/lib/workflow-templates"
-import useSWR, { mutate as mutateKey } from "swr"
-import { toast } from "sonner"
 import { ErrorState } from "@/components/ui/error-state"
-import { fetchJson, jsonBody } from "@/lib/fetch-json"
-import type { Workflow } from "@/lib/workflow-types"
-import { useRouter } from "next/navigation"
-
-const CATEGORY_ICONS: Record<WorkflowTemplate["category"], LucideIcon> = {
-  "customer-support": Users,
-  "data-analysis": BarChart3,
-  "content-creation": FileText,
-  automation: Zap,
-  research: Sparkles,
-}
+import { fetchJson } from "@/lib/fetch-json"
+import { useCreateWorkflow } from "@/lib/hooks/use-create-workflow"
+import { SIMULATED_STEPS } from "@/lib/workflow-types"
+import { TemplatePicture } from "./template-picture"
 
 const CATEGORY_FILTER: ListFilter = {
   param: "category",
@@ -47,42 +30,20 @@ const CATEGORY_FILTER: ListFilter = {
 }
 
 export function TemplatesLibrary() {
-  const router = useRouter()
-  const { search, selected, matches } = useListFilter(CATEGORY_FILTER)
-
+  const { matches } = useListFilter(CATEGORY_FILTER)
   const {
-    data: allTemplates,
+    data: templates,
     error,
     mutate,
-  } = useSWR<WorkflowTemplate[]>("/api/templates", fetchJson)
-  const { data: popularTemplates } = useSWR<WorkflowTemplate[]>(
-    "/api/templates?popular=true",
-    fetchJson,
-  )
+  } = useSWR<WorkflowTemplate[], Error>("/api/templates", fetchJson)
+  const { creatingFrom, createWorkflow } = useCreateWorkflow()
 
-  const filteredTemplates = allTemplates?.filter(({ category, name, description, tags }) =>
+  const filteredTemplates = templates?.filter(({ category, name, description, tags }) =>
     matches(category, [name, description, ...tags]),
   )
-  const isFiltered = search !== "" || selected !== "all"
-
-  const handleUseTemplate = async ({ id, name }: WorkflowTemplate) => {
-    try {
-      const workflow = await fetchJson<Workflow>(
-        `/api/templates/${id}`,
-        jsonBody("POST", { name: `${name} (Copy)` }),
-      )
-      await mutateKey("/api/workflows")
-      router.push(`/builder?workflow=${workflow.id}`)
-    } catch (error) {
-      toast.error(`Could not copy ${name}`, { description: (error as Error).message })
-    }
-  }
 
   return (
-    <PageFrame
-      title="Templates"
-      description="Start with pre-built workflows and customize them for your needs"
-    >
+    <PageFrame title="Templates" description="Copy a workflow, then change it for your needs">
       <FilterBar
         filter={CATEGORY_FILTER}
         placeholder="Search templates..."
@@ -90,73 +51,77 @@ export function TemplatesLibrary() {
         count={filteredTemplates?.length}
       />
 
-      {!isFiltered && popularTemplates && (
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Popular Templates</h2>
-          <TemplateGrid templates={popularTemplates} onUse={handleUseTemplate} />
-        </section>
+      {filteredTemplates?.length === 0 ? (
+        <EmptyState
+          icon={LayoutTemplate}
+          title="No templates found"
+          description="Try adjusting your search or filters."
+        />
+      ) : filteredTemplates ? (
+        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredTemplates.map((template) => (
+            <li key={template.id}>
+              <TemplateCard
+                template={template}
+                isCreating={creatingFrom === template.id}
+                isDisabled={creatingFrom !== null}
+                onUse={() =>
+                  createWorkflow(
+                    template.id,
+                    { name: `${template.name} (Copy)` },
+                    `/api/templates/${template.id}`,
+                  )
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      ) : error ? (
+        <ErrorState title="Could not load the templates" error={error} onRetry={() => mutate()} />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-[340px] w-full rounded-lg" />
+          ))}
+        </div>
       )}
-
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">{isFiltered ? "Search Results" : "All Templates"}</h2>
-        {filteredTemplates?.length === 0 ? (
-          <EmptyState
-            icon={LayoutTemplate}
-            title="No templates found"
-            description="Try adjusting your search or filters."
-          />
-        ) : filteredTemplates ? (
-          <TemplateGrid templates={filteredTemplates} onUse={handleUseTemplate} />
-        ) : error ? (
-          <ErrorState title="Could not load the templates" error={error} onRetry={() => mutate()} />
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-[220px] w-full rounded-lg" />
-            ))}
-          </div>
-        )}
-      </section>
     </PageFrame>
   )
 }
 
-interface TemplateGridProps {
-  templates: WorkflowTemplate[]
-  onUse: (template: WorkflowTemplate) => void
+interface TemplateCardProps {
+  template: WorkflowTemplate
+  isCreating: boolean
+  isDisabled: boolean
+  onUse: () => void
 }
 
-function TemplateGrid({ templates, onUse }: TemplateGridProps) {
+function TemplateCard({ template, isCreating, isDisabled, onUse }: TemplateCardProps) {
+  const { name, description, tags, nodes } = template
+  const simulatedCount = nodes.filter(({ type }) => SIMULATED_STEPS[type]).length
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {templates.map((template) => {
-        const Icon = CATEGORY_ICONS[template.category]
-        return (
-          <Card key={template.id} className="gap-0 p-6">
-            <div className="mb-4 flex items-start justify-between">
-              <div className="bg-muted text-muted-foreground rounded-md p-2.5">
-                <Icon className="h-5 w-5" />
-              </div>
-              <span className="text-muted-foreground text-xs">{template.usageCount} uses</span>
-            </div>
-            <h3 className="mb-2 font-semibold">{template.name}</h3>
-            <p className="text-muted-foreground mb-4 line-clamp-2 text-sm">
-              {template.description}
-            </p>
-            <div className="mb-4 flex flex-wrap gap-1.5">
-              {template.tags.slice(0, 3).map((tag) => (
-                <Badge key={tag} variant="secondary">
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-            <Button className="mt-auto w-full" variant="outline" onClick={() => onUse(template)}>
-              Use Template
-              <ArrowRight />
-            </Button>
-          </Card>
-        )
-      })}
-    </div>
+    <Card className="h-full gap-4 p-4">
+      <TemplatePicture template={template} />
+      <div className="space-y-1">
+        <h2 className="font-semibold">{name}</h2>
+        <p className="text-muted-foreground text-sm">{description}</p>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {tags.slice(0, 3).map((tag) => (
+          <Badge key={tag} variant="secondary">
+            {tag}
+          </Badge>
+        ))}
+      </div>
+      {simulatedCount > 0 && (
+        <p className="text-warning text-sm">
+          {simulatedCount} of {nodes.length} steps {simulatedCount === 1 ? "is" : "are"} simulated
+        </p>
+      )}
+      <Button className="mt-auto w-full" variant="outline" onClick={onUse} disabled={isDisabled}>
+        {isCreating ? "Creating..." : "Use template"}
+        {isCreating ? <Loader2 className="animate-spin" /> : <ArrowRight />}
+      </Button>
+    </Card>
   )
 }
