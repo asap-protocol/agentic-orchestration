@@ -4,11 +4,10 @@
 > **Handoff**: [HANDOFF.md](../../HANDOFF.md)  
 > **Integration branch**: `integration/asap-runtime-s2-s3`  
 > **Commit scope**: `feat(integration): …` / `feat(builder): …` on integration  
-> **Status**: Queued — after Sprint 2 on the **same branch / same train PR**  
-> **Depends on**: Sprint 1 + Hardening 0/0.5 on `main`; Sprint 2 on integration  
-> **Enables**: Cross-app handoff UX; operator traceability; **last package** before merging the ASAP train PR  
-> **Previous**: [Sprint 2](./sprint-2-playground-asap-tools.md)  
-> **Ship**: After exit criteria → HANDOFF checklist → **merge the existing** `integration/asap-runtime-s2-s3` → `main` PR (do not open a new one)
+> **Status**: **Done on the branch** on 2026-12-24. The PR to `main` is not open yet  
+> **Depends on**: Sprint 1 + Hardening 0/0.5 on `main`  
+> **Enables**: Cross-app handoff UX; operator traceability; [Sprint 3 of the experience overhaul](../experience-overhaul/sprint-3-builder.md)  
+> **Order**: The user put this sprint before [Sprint 2](./sprint-2-playground-asap-tools.md), which waits for a real agent
 
 ---
 
@@ -16,10 +15,9 @@
 
 | Field | Value |
 | ----- | ----- |
-| **Mode** | `integration-train` |
+| **Mode** | One branch, one PR to `main` |
 | **Branch** | `integration/asap-runtime-s2-s3` |
-| **PR** | Same draft/ship PR as Sprint 2 (head=integration → base=`main`) |
-| **Notes** | No Sprint-3-only PR to `main`. Merge train PR only after QA. |
+| **PR** | One PR with this sprint only, base=`main` |
 
 ---
 
@@ -35,22 +33,22 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 | ---- | ------- |
 | `src/components/registry/registry-agent-detail.tsx` (or equivalent detail dialog) | Add **Open in Builder** CTA |
 | `src/app/builder/page.tsx` | Read `searchParams.asapAgent`; show context UI |
+| `src/components/builder/asap-agent-banner.tsx` | The banner |
+| `src/lib/registry-schema.ts` | `agentUrnSchema`: the format of an agent id |
+| `e2e/builder-asap-agent.spec.ts` | Browser test of the link and the banner |
 | `src/app/api/workflows/[id]/execute/route.ts` | Parse optional `correlation_id` from JSON body |
 | `src/lib/workflow-types.ts` (or execution types) | Extend execution model |
 | `src/lib/execution-store.ts` | Persist correlation (column or `steps` JSON) |
-| `scripts/001_create_schema.sql` or Supabase migration | If adding DB column `correlation_id` |
 | `prd-asap-runtime-integration-agentic.md` | Update §8 query matrix if params change |
 
 ---
 
 ## Pre-flight Checklist
 
-1. Hardening 0/0.5 on `main` (#39) + Sprint 2 complete on `integration/asap-runtime-s2-s3` (or Sprint 2 demos deferred with note).
+1. Hardening 0/0.5 on `main` (#39).
 2. `git checkout integration/asap-runtime-s2-s3 && git pull`
 3. `pnpm install` / `pnpm run build`.
 4. Confirm Builder loads for logged-in user with deep link. See [HANDOFF.md](../../HANDOFF.md).
-
-**Do not** merge to `main` via a new sprint PR — push to integration and merge the **train PR** only when HANDOFF exit criteria pass.
 
 ---
 
@@ -64,7 +62,7 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 
 ---
 
-- [ ] 1.1 Add CTA component
+- [x] 1.1 Add CTA component
   - **File**: Registry detail component under `src/components/registry/`
   - **What**: Link or `useRouter().push` with query string.
   - **Why**: PRD US-3 / FR-6.
@@ -77,13 +75,14 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 **Acceptance Criteria:**
 
 - When `asapAgent` present and non-empty:
-  - Parse and validate **basic** shape (non-empty string, max length e.g. 512).
-  - Show dismissible **banner** or inline alert: agent name if resolvable (optional server call to match URN) else raw URN.
+  - Parse and validate the shape. The value must match the agent id format of the ASAP protocol, with 256 characters at most. A different value shows no banner, so a link cannot put its own text on the page.
+  - Show dismissible **banner**: the agent name, if the registry has it, and the URN. The canvas does not wait for the registry.
+  - The builder opens the latest workflow with a redirect. The redirect keeps `asapAgent`. A change of workflow in the menu drops it.
 - No blocking modal that traps sidebar navigation (see production audit §2.3 — avoid regressions).
 
 ---
 
-- [ ] 2.1 Read `searchParams` in `src/app/builder/page.tsx`
+- [x] 2.1 Read `searchParams` in `src/app/builder/page.tsx`
   - **Pattern**: App Router: page component receives `searchParams` prop (Next.js 15+).
   - **Why**: Phase 1 metadata-only handoff.
   - **Verify**: E2E or manual with sample URN.
@@ -91,7 +90,7 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 ---
 
 - [ ] 2.2 (Optional Phase 2) Seed canvas
-  - **Out of Sprint 3 unless trivial**: document follow-up issue if adding a default “ASAP Agent” node.
+  - **Out of this sprint.** It is task 8.0 of [Sprint 3 of the experience overhaul](../experience-overhaul/sprint-3-builder.md).
 
 ---
 
@@ -105,7 +104,7 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 
 ---
 
-- [ ] 3.1 Extend execute route Zod/body parser
+- [x] 3.1 Extend execute route Zod/body parser
   - **File**: `src/app/api/workflows/[id]/execute/route.ts`
   - **Verify**: Unit or integration test; else vitest on parser only.
 
@@ -115,25 +114,24 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 
 **Acceptance Criteria:**
 
-- **Preferred:** new nullable column `correlation_id` on `workflow_executions` + migration script.
-- **Fallback (v1):** store under `steps` JSON blob with typed key `correlationId` if schema changes are blocked — document tradeoff in PR.
+- **Decision of the user (2026-12-24):** store under the `steps` JSON with the key `correlationId`. No schema change.
+- **Limit:** the database cannot search for a run by this id with an index. If that need comes, add a column.
 
 ---
 
-- [ ] 4.1 Update `WorkflowExecution` type
+- [x] 4.1 Update `WorkflowExecution` type
   - **File**: `src/lib/workflow-types.ts` (or equivalent)
   - **What**: `correlationId?: string`
 
 ---
 
-- [ ] 4.2 Update `ExecutionStore.addExecution` / `mapRow`
+- [x] 4.2 Update `ExecutionStore.addExecution` / `mapRow`
   - **File**: `src/lib/execution-store.ts`
-  - **What**: Map to/from DB column or `steps`.
+  - **What**: Map to/from `steps`.
 
 ---
 
-- [ ] 4.3 SQL migration
-  - **File**: extend `scripts/001_create_schema.sql` **or** add `scripts/00x_add_correlation_id.sql` + README note
+- [x] 4.3 SQL migration: not necessary, because of the decision above
 
 ---
 
@@ -146,7 +144,7 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 
 ---
 
-- [ ] 5.1 PRD tweak
+- [x] 5.1 PRD tweak
   - **File**: `.cursor/product-specs/prd-asap-runtime-integration-agentic.md`
   - **What**: Confirm param name matches implementation.
 
@@ -154,11 +152,11 @@ Sprint 3 lands users on `/builder?asapAgent=…`. Hardening 0 P0 fixes (undo, re
 
 ## Sprint 3 Exit Criteria
 
-- [ ] Deep link works: Registry → Builder with visible context
-- [ ] Execute accepts `correlation_id` and persists when DB available
-- [ ] `pnpm run build` passes on **integration** tip
-- [ ] Tests updated for new fields where applicable
-- [ ] Full train QA + draft PR `integration/asap-runtime-s2-s3` → `main` ready to merge (HANDOFF exit criteria)
+- [x] Deep link works: Registry → Builder with visible context
+- [x] Execute accepts `correlation_id` and persists when DB available
+- [x] `pnpm run build` passes on the branch
+- [x] Tests updated for new fields where applicable
+- [ ] PR to `main`, with CI green (HANDOFF exit criteria)
 
 ---
 

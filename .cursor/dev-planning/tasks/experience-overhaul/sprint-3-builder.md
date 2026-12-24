@@ -1,6 +1,6 @@
 # Sprint 3: The builder
 
-> **Status:** Queued. Sprint 2 is on `main`. The start waits for the ASAP S2 and S3 train to be on `main`, which the user confirmed on 2026-12-23. The branch exists and has only documents.
+> **Status:** Queued. Sprint 2 is on `main`. The start waits for [ASAP Sprint 3](../asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) to be on `main`. ASAP Sprint 2 is postponed, and this sprint does not wait for it (2026-12-24). The branch exists and has only documents.
 > **Findings:** B1 to B12 in [findings.md](./findings.md)
 > **Goal:** the graph shows what the workflow does and what the run is doing. This is the part of the product that no other page can give.
 

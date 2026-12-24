@@ -2,9 +2,9 @@
 
 > **Product Requirements Document**
 >
-> **Version**: 1.3  
+> **Version**: 1.4  
 > **Created**: 2026-05-10  
-> **Last Updated**: 2026-07-27  
+> **Last Updated**: 2026-12-24  
 > **Target Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)  
 > **Handoff**: [HANDOFF.md](../dev-planning/HANDOFF.md)  
 > **Companion**:
@@ -12,8 +12,8 @@
 > - [prd-cross-platform-integration-asap.md](./prd-cross-platform-integration-asap.md) (ASAP app side)
 > - OAuth setup: [STEP0-oauth-unification-guide.md](../dev-planning/tasks/cross-platform-integration-agentic/STEP0-oauth-unification-guide.md)
 > - Roadmap: [roadmap/asap-runtime-integration-agentic.md](./roadmap/asap-runtime-integration-agentic.md)
-> - Delivery: [HANDOFF](../dev-planning/HANDOFF.md) — Hardening **on main** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)); ASAP S2/S3 on **`integration/asap-runtime-s2-s3`** (one new draft PR → `main`)
-> - Builder gate: [Builder Hardening](../dev-planning/tasks/builder-hardening/) Sprint 0 + **0.5** — **on main** (#39); next = Sprint 2
+> - Delivery: [HANDOFF](../dev-planning/HANDOFF.md) — Hardening **on main** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)); ASAP S3 on **`integration/asap-runtime-s2-s3`**, then S2 later on its own branch
+> - Builder gate: [Builder Hardening](../dev-planning/tasks/builder-hardening/) Sprint 0 + **0.5** — **on main** (#39)
 
 ---
 
@@ -32,18 +32,18 @@ The [cross-platform integration PRD](./prd-cross-platform-integration-agentic.md
 
 ### 1.2 Strategic Context
 
-| Layer | Owner | Status (2026-07-27) |
+| Layer | Owner | Status (2026-12-24) |
 | ----- | ----- | ----------------- |
 | Discover | Registry at `/marketplace` + `fetchRegistryAgents()` | Shipped; Sprint 1 revocation/cache [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) **merged** |
 | Build | `/builder` workflows | Graph CRUD on Supabase; **Hardening 0 + 0.5 on main** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)) |
-| Run (ASAP wire) | Playground + future executor hooks | **Next train**: Sprint 2 → Sprint 3 on `integration/asap-runtime-s2-s3` → **one new PR** to `main` |
+| Run (ASAP wire) | Playground + future executor hooks | Sprint 3 is done on `integration/asap-runtime-s2-s3`. Sprint 2 is postponed until a real agent exists |
 
 ### 1.3 Prerequisites / Production baseline
 
 Per [open-agentic-flow-production-audit.md](./open-agentic-flow-production-audit.md):
 
 - Reliable **Supabase** configuration is required for durable workflows and execution history in production. ASAP integration **does not** replace fixing in-memory fallbacks or missing persistence for `/runs` and the builder.
-- **Sequencing (2026-07-27):** Hardening 0 + **0.5** **merged to `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). Implement Sprint 2 + Sprint 3 on **`integration/asap-runtime-s2-s3`** (cut from `main`); open **one new draft PR** to `main`; merge after QA ([HANDOFF.md](../dev-planning/HANDOFF.md)). Do **not** reopen #39 or open separate Sprint 2/3 PRs to `main`.
+- **Sequencing (2026-12-24):** Hardening 0 + **0.5** **merged to `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). Sprint 3 goes to `main` first, in a PR of its own. Sprint 2 waits for a real agent ([HANDOFF.md](../dev-planning/HANDOFF.md)).
 - Production readiness for multi-user Builder usage still assumes correct `NEXT_PUBLIC_SUPABASE_*` and non-volatile stores for history/versions (Hardening 0 addresses dual-Map / restore; 0.5 fails loud in prod when versions lack Supabase).
 
 ---
@@ -148,15 +148,15 @@ Per [open-agentic-flow-production-audit.md](./open-agentic-flow-production-audit
 
 The TypeScript SDK documents browser `LocalStorage` for host/agent identity; `chat/route.ts` is a **server** route.
 
-**Options (documented choice: start with A):**
+**Decision (2026-12-24): option C, in the database.** The server signs each call with one key per workspace. The key is encrypted in the database, and the browser sees neither the key nor a token. Option A does not work for a chat: the ASAP server accepts each agent token one time, for at most 60 seconds, and one message can make several calls.
+
+**Options that were compared:**
 
 | Option | Description | Risk |
 | ------ | ----------- | ---- |
-| **A (recommended v1)** | Short-lived **`agentJwt`** issued or proxied via a **new authenticated API** (e.g. `/api/asap/session` or `/api/playground/asap-token`) that runs only for signed-in users; Playground sends JWT only over POST to same origin. | Medium implementation effort; good security boundaries |
+| **A** | Short-lived **`agentJwt`** issued or proxied via a **new authenticated API** (e.g. `/api/asap/session` or `/api/playground/asap-token`) that runs only for signed-in users; Playground sends JWT only over POST to same origin. | Medium implementation effort; good security boundaries |
 | **B** | Move ASAP calls to **`use client`** with SDK in browser | CORS exposure; secret handling harder |
-| **C** | Server-side token store (DB/Redis) keyed by session | Heavier ops; best for scale |
-
-**v1 scope:** Implement **A** unless spike proves **B** is unavoidable for a specific public agent (document exception).
+| **C (chosen)** | The server keeps the key and signs each call | Needs a new table and its SQL script in production |
 
 ### FR-6: Registry → Builder deep link
 
@@ -170,7 +170,7 @@ The TypeScript SDK documents browser `LocalStorage` for host/agent identity; `ch
 **Locations:** `src/app/api/workflows/[id]/execute/route.ts` (or equivalent), `src/lib/execution-store.ts`
 
 - Accept optional `correlation_id` (string, max length e.g. 128) on execute payload.
-- Persist on execution record when database path is used; include in structured logs.
+- Persist in the `steps` JSON of the execution record, without a schema change. The error log of a run includes it.
 
 ### FR-8: Query parameter matrix (documentation)
 
@@ -234,8 +234,8 @@ Resume session notes: [HANDOFF.md](../dev-planning/HANDOFF.md).
 | Hardening 0 | [sprint-0-p0-stability.md](../dev-planning/tasks/builder-hardening/sprint-0-p0-stability.md) | [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39) **merged** |
 | Hardening 0.5 | [sprint-0.5-canvas-decomposition.md](../dev-planning/tasks/builder-hardening/sprint-0.5-canvas-decomposition.md) | Same #39 (canvas hooks + VersionStore prod gate) |
 | 1 | [sprint-1-registry-contract-and-cache.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-1-registry-contract-and-cache.md) | [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) **merged** |
-| 2 | [sprint-2-playground-asap-tools.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-2-playground-asap-tools.md) | New train PR (head=`integration/asap-runtime-s2-s3` → `main`) — open draft at S2 start |
-| 3 | [sprint-3-marketplace-builder-and-observability.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) | Same new train PR (no separate PR to `main`) |
+| 2 | [sprint-2-playground-asap-tools.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-2-playground-asap-tools.md) | Postponed until a real agent exists |
+| 3 | [sprint-3-marketplace-builder-and-observability.md](../dev-planning/tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) | Its own PR, head=`integration/asap-runtime-s2-s3` |
 
 ---
 
@@ -246,10 +246,10 @@ Resume session notes: [HANDOFF.md](../dev-planning/HANDOFF.md).
 - [x] Tooling on `main`: pnpm + CI (#33/#35); stub auth hydration (#32)
 - [x] Builder Hardening 0 + 0.5 on `main` ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39))
 - [ ] Playground: ASAP mode off by default; documented reference agent works (Sprint 2)
-- [ ] Builder shows context banner for `asapAgent` query (Sprint 3; Hardening already on main)
-- [ ] `pnpm run check` green on `integration/asap-runtime-s2-s3` tip (train PR CI)
-- [ ] Staging smoke: `/marketplace` + Playground + `/builder?asapAgent=...`
-- [ ] Train PR `integration/asap-runtime-s2-s3` → `main` merged after HANDOFF exit criteria
+- [x] Builder shows context banner for `asapAgent` query (Sprint 3)
+- [x] `pnpm run check` green on `integration/asap-runtime-s2-s3`
+- [ ] PR `integration/asap-runtime-s2-s3` → `main` merged after HANDOFF exit criteria
+- [ ] Smoke test after the deploy: `/marketplace` and `/builder?asapAgent=...`
 
 ---
 

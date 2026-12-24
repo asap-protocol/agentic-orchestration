@@ -2,13 +2,13 @@
 
 > **Roadmap**: [ASAP Runtime Integration](../../../product-specs/roadmap/asap-runtime-integration-agentic.md) · **PRD**: [prd-asap-runtime-integration-agentic](../../../product-specs/prd-asap-runtime-integration-agentic.md)  
 > **Handoff**: [HANDOFF.md](../../HANDOFF.md)  
-> **Integration branch**: `integration/asap-runtime-s2-s3`  
-> **Commit scope**: `feat(playground): …` on integration  
-> **Status**: **Start here** — Hardening 0 + **0.5** on `main` (#39); cut new train from `main`  
+> **Branch**: a new one from `main`  
+> **Commit scope**: `feat(playground): …`  
+> **Status**: **Postponed** on 2026-12-24, until a real agent exists to test it. Sprint 3 goes first  
 > **Depends on**: [Sprint 1](./sprint-1-registry-contract-and-cache.md) — **on main** ([#31](https://github.com/asap-protocol/agentic-orchestration/pull/31)); [Hardening 0](../builder-hardening/sprint-0-p0-stability.md) + [0.5](../builder-hardening/sprint-0.5-canvas-decomposition.md) — **on main** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39))  
-> **Enables**: End-to-end ASAP demos; Sprint 3 on same train / same PR  
+> **Enables**: End-to-end ASAP demos  
 > **Previous**: [Builder Hardening 0.5](../builder-hardening/sprint-0.5-canvas-decomposition.md) · [Hardening 0](../builder-hardening/sprint-0-p0-stability.md) · [Sprint 1](./sprint-1-registry-contract-and-cache.md)  
-> **Next**: [Sprint 3](./sprint-3-marketplace-builder-and-observability.md) (same branch / same train PR)
+> **Related**: [Sprint 3](./sprint-3-marketplace-builder-and-observability.md) goes to `main` before this one
 
 ---
 
@@ -16,10 +16,21 @@
 
 | Field | Value |
 | ----- | ----- |
-| **Mode** | `integration-train` |
-| **Branch** | `integration/asap-runtime-s2-s3` (cut from `main` after #39) |
-| **PR** | **One** draft/ship PR: head=`integration/asap-runtime-s2-s3` → base=`main` (open at S2 start; S3 updates it) |
-| **Notes** | Do **not** open a Sprint-2-only PR to `main`. Do **not** reuse closed [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39). |
+| **Mode** | One branch from `main`, one PR to `main` |
+
+---
+
+## What the investigation of 2026-12-24 found
+
+Read this before the tasks. The tasks were written before it.
+
+- **No agent answers.** All 120 agents of the public registry are examples at `example.com`. The route `/asap/capability/execute` of the Python server checks the token and the permissions, and then answers only `"status": "executed"`. Task 3.1 needs an agent that does real work.
+- **The client works with `ai` 7.** `@asap-protocol/client` 2.4.1 asks for `ai` `^6.0.0`, and this repo has 7.0.31. A scratch project completed one full tool call with `asapToolsForVercel` and `ai` 7.0.31, and the types passed. The mismatch gives only a warning at install time. The full fix is a wider peer range in the client.
+- **A token for the browser does not work.** The server accepts each agent token one time, for at most 60 seconds. One chat message can make several calls, so the first plan, one token in the browser for the chat, does not work.
+- **Decision of the user for Task 5.0.** The server signs each call. Each workspace has one key, encrypted in the database with `src/lib/secret-box.ts`. The browser sees neither the key nor a token. This needs a new table, and the user runs its SQL script in production. Tasks 2.0 and 5.0 below already follow this decision.
+- **A new host needs an approval** at the provider before its agents get permissions.
+- **No UI exists.** No page or component calls `/api/playground/chat`, and `src/app/playground` does not exist. This answers Task 4.1.
+- **Existing code to use:** `assertPublicUrl` in `src/lib/public-url.ts` and the guarded fetch in `src/lib/mcp-client.ts`, for the URL of the provider.
 
 ---
 
@@ -38,7 +49,7 @@
 | ---- | ------- |
 | `package.json` / `pnpm-lock.yaml` | Add `@asap-protocol/client` (semver aligned to ASAP v2.3.0) |
 | `src/app/api/playground/chat/route.ts` | Branch `standard` vs `asap`; Zod-validated body |
-| New: `src/app/api/playground/asap-token/route.ts` (or `src/app/api/asap/session/route.ts`) | Optional JWT/session proxy (PRD option **A**) — authenticated only |
+| New: a store for the key of each workspace, and its SQL script | The server signs each call (Task 5.0) |
 | `src/lib/**` | Shared Zod schema for chat request if reused |
 | Playground UI | **Audit**: repo may only expose API route today; add or wire UI (see Task 4.0) |
 
@@ -47,16 +58,10 @@
 ## Pre-flight Checklist
 
 1. Confirm [Builder Hardening Sprint 0](../builder-hardening/sprint-0-p0-stability.md) + [0.5](../builder-hardening/sprint-0.5-canvas-decomposition.md) are on **`main`** ([#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)).
-2. `git checkout main && git pull`
-3. Cut/push `integration/asap-runtime-s2-s3` if missing (HANDOFF Bootstrap); `git checkout integration/asap-runtime-s2-s3`
-4. Open draft train PR if missing: `gh pr create --draft --base main --head integration/asap-runtime-s2-s3`
-5. `pnpm install`
-6. `pnpm run build` / `pnpm run test:run` — green baseline on integration tip.
-7. Confirm `ai` and `zod` versions satisfy `@asap-protocol/client` peer requirements (read client’s `package.json` on npm).
-   - **Open on 2026-12-23**: `@asap-protocol/client` 2.4.1 asks for `ai` `^6.0.0`, and this repo has `ai` 7.0.31. `zod` 4.3.6 is fine. Solve this before Task 1.0.
-   - **Audit for Task 4.1**: no page or component calls `/api/playground/chat`, and `src/app/playground` does not exist.
-
-**Do not** open a PR targeting `main` for this sprint alone — use the **new train PR** (HANDOFF). **Do not** push to closed #39.
+2. Find an agent that is online and does real work. Write its URL and its capabilities here.
+3. Cut a branch from the updated `main`.
+4. `pnpm install`
+5. `pnpm run build` / `pnpm run test:run`: green baseline.
 
 ---
 
@@ -86,7 +91,6 @@
   - `providerBaseUrl`: optional `z.string().url().optional()` (HTTPS only in production)
   - `registryAgentId`: optional string (URN) — server may resolve from cached registry fetch **or** reject until resolved
   - `capabilities`: `z.array(z.string()).max(32).optional()`
-  - `agentJwt`: optional `z.string().min(1).max(8192).optional()` — required when provider requires auth (policy TBD)
 - Invalid body → **400** with safe message (no stack leak).
 
 ---
@@ -142,19 +146,25 @@
 
 ---
 
-## Task 5.0: JWT / session proxy (PRD option A)
+## Task 5.0: The server signs each call (PRD option C)
 
 **Acceptance Criteria:**
 
-- New route **requires session** (`auth()`).
-- Returns short-lived token or opaque handle usable only by same-origin Playground POST.
-- Does **not** return Ed25519 private keys to browser.
+- Each workspace has one key. The database keeps it encrypted, with `src/lib/secret-box.ts`.
+- The server makes a new agent token for each call. A token works one time, for at most 60 seconds.
+- The browser never gets the key or a token, and no log shows them.
+- Only a signed-in user of the workspace can use its key.
 
 ---
 
-- [ ] 5.1 Implement `/api/playground/asap-token` (name flexible)
-  - **Methods**: POST — body may include `registryAgentId` for scoped issuance if needed.
-  - **Verify**: 401 when unauthenticated.
+- [ ] 5.1 Table and SQL script for the key
+  - **What**: A new script in `scripts/`. The user runs it in production.
+  - **Verify**: Unit test: the store saves the key encrypted, and one workspace cannot read the key of another.
+
+---
+
+- [ ] 5.2 Sign each call in the ASAP branch of `route.ts`
+  - **Verify**: 401 when unauthenticated. Two calls in one message use two tokens.
 
 ---
 
@@ -176,9 +186,8 @@
 
 - [ ] Documented **reference agent** URL + capability list used in QA
 - [ ] ASAP mode **off** by default
-- [ ] No secrets in client bundle; JWT only via authenticated sub-route if used
-- [ ] `pnpm run build` + vitest pass on **integration** tip (`integration/asap-runtime-s2-s3`)
-- [ ] Continue Sprint 3 on the **same** branch; merge to `main` only after full train QA (HANDOFF)
+- [ ] No key and no token in the browser
+- [ ] `pnpm run build` + vitest pass on the branch
 
 ---
 
