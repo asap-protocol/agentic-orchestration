@@ -46,6 +46,7 @@ import { GRID_SIZE } from "./builder-constants"
 import { NODE_TYPES } from "./node-types"
 import { useBuilderHistory } from "./hooks/use-builder-history"
 import { useBuilderExecutionHighlight } from "./hooks/use-builder-execution-highlight"
+import { useBuilderShortcuts } from "./hooks/use-builder-shortcuts"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
 import { useShowWorkflow } from "./hooks/use-show-workflow"
 import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
@@ -322,104 +323,23 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     }
   }, [handleCloseMenu])
 
-  useEffect(() => {
-    const handleCommandPaletteKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
-        e.preventDefault()
-        setCommandPaletteOpen(true)
-        return
-      }
-
-      const activeTag = document.activeElement?.tagName.toLowerCase()
-      const isInput =
-        activeTag === "input" ||
-        activeTag === "textarea" ||
-        (document.activeElement as HTMLElement)?.isContentEditable
-      if (isInput) return
-
-      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault()
-        setCommandPaletteOpen(true)
-      }
-    }
-    window.addEventListener("keydown", handleCommandPaletteKey)
-    return () => window.removeEventListener("keydown", handleCommandPaletteKey)
-  }, [])
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-        e.preventDefault()
-        void saveVersion()
-        return
-      }
-
-      const activeTag = document.activeElement?.tagName.toLowerCase()
-      const isInput =
-        activeTag === "input" ||
-        activeTag === "textarea" ||
-        (document.activeElement as HTMLElement)?.isContentEditable
-      if (isInput) return
-
-      if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.shiftKey) {
-        e.preventDefault()
-        if (canUndoNow) handleUndo()
-      } else if ((e.ctrlKey || e.metaKey) && (e.key === "y" || (e.key === "z" && e.shiftKey))) {
-        e.preventDefault()
-        if (canRedoNow) handleRedo()
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "c") {
-        if (window.getSelection()?.toString()) return
-        e.preventDefault()
-        handleCopy()
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "v") {
-        e.preventDefault()
-        handlePaste()
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "d") {
-        e.preventDefault()
-        handleDuplicate()
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "a") {
-        e.preventDefault()
-        handleSelectAll()
-      } else if (
-        (e.key === "Delete" || e.key === "Backspace") &&
-        selectedNodeIds.length + selectedEdgeIds.length > 0
-      ) {
-        e.preventDefault()
-        void handleDelete(selectedNodeIds, selectedEdgeIds)
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "=") {
-        e.preventDefault()
-        handleZoomIn()
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "-") {
-        e.preventDefault()
-        handleZoomOut()
-      } else if ((e.ctrlKey || e.metaKey) && e.key === "0") {
-        e.preventDefault()
-        handleResetView()
-      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "L") {
-        e.preventDefault()
-        void handleAutoLayout()
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [
-    handleUndo,
-    handleRedo,
-    handleCopy,
-    handlePaste,
-    handleDuplicate,
-    handleSelectAll,
-    handleDelete,
-    saveVersion,
-    canUndoNow,
-    canRedoNow,
-    handleZoomIn,
-    handleZoomOut,
-    handleResetView,
-    handleAutoLayout,
-    selectedNodeIds,
-    selectedEdgeIds,
-  ])
+  const openCommands = () => setCommandPaletteOpen(true)
+  useBuilderShortcuts({
+    openCommands,
+    saveVersion: () => void saveVersion(),
+    undo: () => canUndoNow && handleUndo(),
+    redo: () => canRedoNow && handleRedo(),
+    copy: handleCopy,
+    paste: handlePaste,
+    duplicate: handleDuplicate,
+    selectAll: handleSelectAll,
+    deleteSelected: () => void handleDelete(selectedNodeIds, selectedEdgeIds),
+    autoLayout: () => void handleAutoLayout(),
+    zoomIn: handleZoomIn,
+    zoomOut: handleZoomOut,
+    fitView: handleResetView,
+    help: openCommands,
+  })
 
   if (workflowError?.status === 404) {
     return (
@@ -541,7 +461,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                 variant="outline"
                 size="sm"
                 className="bg-card text-muted-foreground absolute right-4 bottom-4 hidden text-xs xl:inline-flex"
-                onClick={() => setCommandPaletteOpen(true)}
+                onClick={openCommands}
                 aria-label="Open command palette"
               >
                 <kbd className="font-mono">⌘K</kbd>
