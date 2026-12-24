@@ -114,6 +114,31 @@ describe("executionStore.updateExecution", () => {
   })
 })
 
+describe("the correlation id of a run", () => {
+  it("goes into the steps and comes back from them", async () => {
+    const insert = vi.fn(async (_row: { steps: unknown }) => ({ error: null }))
+    mockGetSupabase.mockResolvedValue({ from: () => ({ insert }) })
+    await executionStore.addExecution("ws-1", runningExecution({ correlationId: "trace-1" }))
+
+    const { steps } = insert.mock.calls[0][0]
+    expect(steps).toMatchObject({ correlationId: "trace-1" })
+
+    const row = { id: "exec-1", workflow_id: "wf-1", status: "running", started_at: "2026-08-13" }
+    const { chain } = createMockChain({ selectData: { ...row, steps } as never })
+    mockGetSupabase.mockResolvedValue({ from: () => chain })
+    expect((await executionStore.getExecution("exec-1"))?.correlationId).toBe("trace-1")
+  })
+
+  it("stays there after a later update", async () => {
+    const { chain, updateFn } = createMockChain({
+      selectData: { steps: { correlationId: "trace-1" } },
+    })
+    mockGetSupabase.mockResolvedValue({ from: () => chain })
+    await executionStore.updateExecution("exec-1", runningExecution())
+    expect(updateFn.mock.calls[0][0].steps).toMatchObject({ correlationId: "trace-1" })
+  })
+})
+
 describe("executionStore.addExecution", () => {
   beforeEach(() => {
     mockGetSupabase.mockReset()

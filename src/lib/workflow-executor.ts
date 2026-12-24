@@ -18,6 +18,7 @@ export class WorkflowExecutor {
     workflow: Workflow,
     input: string,
     onUpdate?: (execution: WorkflowExecution) => void,
+    correlationId?: string,
   ) {
     this.workflow = workflow
     this.onUpdate = onUpdate
@@ -32,6 +33,7 @@ export class WorkflowExecutor {
         messages: [{ role: "user", content: input }],
       },
       logs: [],
+      correlationId,
     }
   }
 

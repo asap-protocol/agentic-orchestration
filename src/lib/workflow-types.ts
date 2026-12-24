@@ -98,6 +98,8 @@ export interface WorkflowExecution {
   result?: unknown
   steps?: unknown
   error?: string
+  /** An id from the caller, to find this run in the logs of another system. */
+  correlationId?: string
 }
 
 export interface ExecutionContext {
