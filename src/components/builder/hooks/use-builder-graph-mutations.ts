@@ -9,24 +9,11 @@ import { GRID_SIZE } from "../builder-constants"
 import { NODE_TYPES } from "../node-types"
 import { safeFetch } from "../safe-fetch"
 import { COLUMN_WIDTH, FRAME_SIZE, NODE_SIZE } from "@/lib/auto-layout"
+import { agentWorkflow } from "@/lib/builder/agent-workflow"
 import { jsonBody } from "@/lib/fetch-json"
 import { mutate } from "swr"
 
 type SaveToHistory = (snapshot?: Workflow) => void
-
-/** Start, an agent and End, connected. */
-const FIRST_WORKFLOW = {
-  nodes: (["start", "agent", "end"] as const).map((type, i) => ({
-    id: type,
-    type,
-    position: { x: i * COLUMN_WIDTH, y: 0 },
-    data: { label: type === "agent" ? "New Agent" : NODE_TYPES[type].label },
-  })),
-  connections: [
-    { sourceId: "start", targetId: "agent" },
-    { sourceId: "agent", targetId: "end" },
-  ],
-}
 
 /** A new branch of it asks for its label, when the branch is selected. */
 export const isCondition = ({ nodes }: Workflow, nodeId: string) =>
@@ -309,7 +296,7 @@ export function useBuilderGraphMutations(options: {
     const response = await safeFetch(
       "Could not add the nodes",
       `/api/workflows/${workflowId}/paste`,
-      jsonBody("POST", FIRST_WORKFLOW),
+      jsonBody("POST", agentWorkflow({ label: "New Agent" })),
     )
     if (response.ok) {
       const { nodeIds }: { nodeIds: string[] } = await response.json()
