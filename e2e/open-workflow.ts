@@ -16,3 +16,9 @@ export async function addNode(page: Page, label: string) {
   await page.getByRole("button", { name: "Add node" }).click()
   await page.getByRole("option", { name: label }).click()
 }
+
+export async function runWorkflow(page: Page, message: string) {
+  await page.getByRole("button", { name: "Run", exact: true }).click()
+  await page.getByPlaceholder("Enter your message...").fill(message)
+  await page.getByRole("button", { name: "Run Workflow" }).click()
+}

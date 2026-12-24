@@ -25,7 +25,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `PORT=${E2E_PORT} AUTH_URL=${baseURL} NEXT_PUBLIC_APP_URL=${baseURL} NODE_ENV=test PLAYWRIGHT_E2E=1 npm start`,
+    command: `PORT=${E2E_PORT} AUTH_URL=${baseURL} NEXT_PUBLIC_APP_URL=${baseURL} NODE_ENV=test PLAYWRIGHT_E2E=1 AI_GATEWAY_API_KEY=fake NODE_OPTIONS=--import=./e2e/fake-model.mjs npm start`,
     url: baseURL,
     reuseExistingServer: process.env.CI ? false : true,
     timeout: 60_000,
