@@ -1,6 +1,6 @@
 "use client"
 
-import { X } from "lucide-react"
+import { ArrowRight, X } from "lucide-react"
 import { ModelSelect } from "@/components/model-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import type { WorkflowNode } from "@/lib/workflow-types"
+import { BranchLabelInput } from "./branch-label-input"
 import { NodeIcon } from "./node-icon"
 import { NODE_TYPES } from "./node-types"
 
@@ -24,6 +25,9 @@ interface NodePropertiesPanelProps {
   onChange: (data: WorkflowNode["data"]) => void
   /** The user finished with a field. */
   onCommit: () => void
+  /** The connections that leave the node. */
+  branches: { id: string; label?: string; targetLabel: string }[]
+  onBranchLabelChange: (connectionId: string, label: string) => void
 }
 
 const GUARDRAIL_TYPES = [
@@ -37,6 +41,8 @@ export function NodePropertiesPanel({
   onClose,
   onChange,
   onCommit,
+  branches,
+  onBranchLabelChange,
 }: NodePropertiesPanelProps) {
   if (!node) return null
   const formData = node.data
@@ -136,17 +142,30 @@ export function NodePropertiesPanel({
 
         {/* Condition-specific fields */}
         {node.type === "condition" && (
-          <div className="space-y-2">
-            <Label htmlFor="condition">Condition Expression</Label>
-            <Textarea
-              id="condition"
-              value={formData.condition || ""}
-              onChange={(e) => onChange({ ...formData, condition: e.target.value })}
-              rows={3}
-              placeholder="e.g., intent === 'support'"
-              className="resize-none font-mono"
-            />
-          </div>
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-medium">Branches</legend>
+            <p className="text-muted-foreground text-xs">
+              The run takes the branch whose label is a word in the last answer. The label
+              &ldquo;else&rdquo; takes all other answers.
+            </p>
+            {branches.map(({ id, label, targetLabel }) => (
+              <div key={id} className="flex items-center gap-2">
+                <BranchLabelInput
+                  className="w-32 shrink-0"
+                  aria-label={`Label of the branch to ${targetLabel}`}
+                  label={label}
+                  onSave={(newLabel) => onBranchLabelChange(id, newLabel)}
+                />
+                <ArrowRight className="text-muted-foreground h-4 w-4 shrink-0" />
+                <span className="truncate text-sm" title={targetLabel}>
+                  {targetLabel}
+                </span>
+              </div>
+            ))}
+            {branches.length === 0 && (
+              <p className="text-sm">No branches yet. Connect this step to the next steps.</p>
+            )}
+          </fieldset>
         )}
 
         {/* MCP-specific fields */}

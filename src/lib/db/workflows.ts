@@ -190,6 +190,24 @@ export async function addWorkflowConnection(
   return await updateWorkflow(workflowId, { connections: updatedConnections }, workspaceId)
 }
 
+export async function labelWorkflowConnection(
+  workflowId: string,
+  connectionId: string,
+  label: string,
+  workspaceId: string,
+): Promise<Connection> {
+  const workflow = await getWorkflow(workflowId, workspaceId)
+  const connection = workflow?.connections.find(({ id }) => id === connectionId)
+  if (!workflow || !connection) {
+    throw new Error(`Connection ${connectionId} does not exist in workflow ${workflowId}`)
+  }
+
+  const labelled = { ...connection, label }
+  const connections = workflow.connections.map((c) => (c === connection ? labelled : c))
+  await updateWorkflow(workflowId, { connections }, workspaceId)
+  return labelled
+}
+
 export async function deleteWorkflowConnection(
   workflowId: string,
   connectionId: string,

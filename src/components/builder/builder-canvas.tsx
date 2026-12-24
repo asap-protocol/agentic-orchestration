@@ -117,9 +117,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
 
-  const addedNodeIdsRef = useRef<string[]>([])
-  const selectWhenLoaded = useCallback((nodeIds: string[]) => {
-    addedNodeIdsRef.current = nodeIds
+  const addedIdsRef = useRef<string[]>([])
+  const selectWhenLoaded = useCallback((ids: string[]) => {
+    addedIdsRef.current = ids
   }, [])
 
   const showWorkflow = useShowWorkflow()
@@ -142,6 +142,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleRemoveFromFrame,
     handleFrameLabelChange,
     handleConnect,
+    handleBranchLabelChange,
     handleNodeDragStop,
     handleAddNode,
     handleAddFrame,
@@ -154,7 +155,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     saveToHistory,
     mutateWorkflow,
     screenToFlowPosition,
-    onNodesAdded: selectWhenLoaded,
+    onAdded: selectWhenLoaded,
     onArranged: showWhenArranged,
   })
 
@@ -218,12 +219,14 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         },
       }))
     }
-    // The server does not know what is selected: keep it, or move it to the nodes just added.
-    const addedNodeIds = addedNodeIdsRef.current
-    const hasAddedNodes = flowNodes.some((n) => addedNodeIds.includes(n.id))
-    if (hasAddedNodes) addedNodeIdsRef.current = []
+    // The server does not know what is selected: keep it, or move it to what the user just added.
+    const addedIds = addedIdsRef.current
+    const hasAdded = [...workflow.nodes, ...workflow.connections].some(({ id }) =>
+      addedIds.includes(id),
+    )
+    if (hasAdded) addedIdsRef.current = []
     const isSelectedIn = (current: { id: string; selected?: boolean }[], id: string) =>
-      hasAddedNodes ? addedNodeIds.includes(id) : current.some((c) => c.id === id && c.selected)
+      hasAdded ? addedIds.includes(id) : current.some((c) => c.id === id && c.selected)
     setNodes((current) =>
       flowNodes.map((n) => ({
         ...n,
@@ -239,7 +242,13 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
       }).map((edge) => ({
         ...edge,
         selected: isSelectedIn(current, edge.id),
-        data: { ...edge.data, onDelete: () => handleDelete([], [edge.id]) },
+        data: {
+          ...edge.data,
+          onDelete: () => handleDelete([], [edge.id]),
+          ...(workflow.nodes.some(({ id, type }) => id === edge.source && type === "condition") && {
+            onLabelChange: (label: string) => handleBranchLabelChange(edge.id, label),
+          }),
+        },
       })),
     )
   }, [
@@ -249,6 +258,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     isLayoutTransitioning,
     handleDelete,
     handleFrameLabelChange,
+    handleBranchLabelChange,
     setNodes,
     setEdges,
   ])
@@ -612,6 +622,14 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
           onClose={() => handleSelect([])}
           onChange={(data) => selectedNode && editNode(selectedNode.id, data)}
           onCommit={flushDrafts}
+          branches={workflow.connections
+            .filter(({ sourceId }) => sourceId === selectedNode?.id)
+            .map(({ id, label, targetId }) => ({
+              id,
+              label,
+              targetLabel: workflow.nodes.find((n) => n.id === targetId)?.data.label ?? targetId,
+            }))}
+          onBranchLabelChange={handleBranchLabelChange}
         />
 
         <VersionHistoryPanel
