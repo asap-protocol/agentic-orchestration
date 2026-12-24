@@ -3,7 +3,7 @@
 > **Goal**: Elevate `/builder` to Figma/Linear/Vercel Canvas level with world-class Developer Experience (DX) and User Experience (UX).
 
 > **Branch**: historical SoA on `main` via [#2](https://github.com/asap-protocol/agentic-orchestration/pull/2); P0 hardening **0 + 0.5 on `main`** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)  
-**Status**: Partial — many SoA features landed; **Hardening Sprint 0 + 0.5 shipped to `main`** (2026-07-27, #39). Next: ASAP Sprint 2 on **`integration/asap-runtime-s2-s3`**. MiniMap still not implemented (P1).  
+**Status**: Partial — many SoA features landed; **Hardening Sprint 0 + 0.5 shipped to `main`** (2026-07-27, #39). Next: ASAP Sprint 2 on **`integration/asap-runtime-s2-s3`**. The MiniMap came with Sprint 3 of the experience overhaul (2026-12-24).  
 **Created**: 2025-03-02  
 **Last Updated**: 2026-07-27  
 **Tasks**: [tasks-builder-state-of-art-plan.md](../dev-planning/tasks/tasks-builder-state-of-art-plan.md) · [builder-hardening](../dev-planning/tasks/builder-hardening/) · [HANDOFF git strategy](../dev-planning/HANDOFF.md)
@@ -18,8 +18,8 @@
 | **Auto Layout**  | API + CSS transition on layout              | —                                                  |
 | **Add Node**     | Sidebar DnD + click-to-add                  | Custom drag ghost (P1)                             |
 | **Organization** | Frames (create/assign/label)                | Resize / NodeResizer; Frame in sidebar (P1)        |
-| **Navigation**   | —                                           | **MiniMap not implemented** (was false ✅ in tasks) |
-| **Context Menu** | Pane/node menus                             | “Add Comment” still Coming soon                    |
+| **Navigation**   | MiniMap for more than 12 nodes              | —                                                  |
+| **Context Menu** | Pane/node menus                             | —                                                  |
 | **Shortcuts**    | CMD+K command palette                       | —                                                  |
 | **Keyboard**     | Broad shortcuts; select-all (#39)           | —                                                  |
 | **Persistence**  | Workflow CRUD + executions → Supabase; undo/versions/canvas hooks (#39) | P1 polish deferred |

@@ -18,7 +18,7 @@
 
 | Spec | Status | Links |
 | ---- | ------ | ----- |
-| [builder-state-of-art-plan.md](./builder-state-of-art-plan.md) | Hardening 0 + 0.5 **on main** (#39); P1 / MiniMap backlog | [Sprint 0](../dev-planning/tasks/builder-hardening/) · [SoA tasks](../dev-planning/tasks/tasks-builder-state-of-art-plan.md) |
+| [builder-state-of-art-plan.md](./builder-state-of-art-plan.md) | Hardening 0 + 0.5 **on main** (#39); P1 backlog | [Sprint 0](../dev-planning/tasks/builder-hardening/) · [SoA tasks](../dev-planning/tasks/tasks-builder-state-of-art-plan.md) |
 | [prd-asap-runtime-integration-agentic.md](./prd-asap-runtime-integration-agentic.md) | **Active** — S1 + Hardening on main; S3 on main; S2 postponed | [Roadmap](./roadmap/asap-runtime-integration-agentic.md) · [Sprints](../dev-planning/tasks/asap-runtime-integration-agentic/) |
 | [prd-cross-platform-integration-agentic.md](./prd-cross-platform-integration-agentic.md) | Shipped (Builder) | [Roadmap](./roadmap/cross-platform-integration-agentic.md) · [STEP0 OAuth](../dev-planning/tasks/cross-platform-integration-agentic/STEP0-oauth-unification-guide.md) |
 | [prd-cross-platform-integration-asap.md](./prd-cross-platform-integration-asap.md) | DRAFT (ASAP app) | Companion to Builder cross-platform PRD |
