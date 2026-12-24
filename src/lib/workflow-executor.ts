@@ -7,11 +7,12 @@ import {
   type ExecutionLog,
   type NodeExecutionResult,
 } from "./workflow-types"
+import { calculateTool } from "./calculate-tool"
 import { toGatewayModel } from "./models"
-import { generateText, type ModelMessage } from "ai"
+import { generateText, isStepCount, type ModelMessage } from "ai"
 
-/** A run that goes in a circle stops after this many steps. */
-const MAX_STEPS = 50
+/** A run that goes in a circle stops after it did one step this many times. */
+const MAX_VISITS = 10
 
 /**
  * The branch of a condition that the output selects: the one whose label is a word of the output.
@@ -71,16 +72,17 @@ export class WorkflowExecutor {
         throw new Error("No start node found in workflow")
       }
 
-      this.addLog("start", "info", "Workflow execution started")
+      this.execution.currentNodeId = startNode.id
+      this.addLog(startNode.id, "info", "Workflow execution started")
 
       let currentNode = this.getNextNode(startNode.id)
       const path: WorkflowNode[] = []
 
       while (currentNode && currentNode.type !== "end") {
-        if (path.length >= MAX_STEPS && path.includes(currentNode)) {
+        if (path.filter((node) => node === currentNode).length === MAX_VISITS) {
           const circle = [...path.slice(path.lastIndexOf(currentNode)), currentNode]
           throw new Error(
-            `The run stopped after ${path.length} steps, because it goes in a circle: ${circle.map((n) => n.data.label).join(" → ")}. Add a condition that leaves the circle, or remove one of these connections.`,
+            `The run stopped, because it goes in a circle and did the same step ${MAX_VISITS} times: ${circle.map((n) => n.data.label).join(" → ")}. Add a condition that leaves the circle, or remove one of these connections.`,
           )
         }
         path.push(currentNode)
@@ -109,20 +111,27 @@ export class WorkflowExecutor {
         } else {
           currentNode = this.getNextNode(currentNode.id)
         }
-
-        this.notifyUpdate()
       }
 
       this.execution.status = "completed"
       this.execution.completedAt = new Date()
-      this.addLog("end", "success", "Workflow execution completed")
+      if (currentNode) this.execution.currentNodeId = currentNode.id
+      this.addLog(
+        this.execution.currentNodeId ?? startNode.id,
+        "success",
+        "Workflow execution completed",
+      )
       this.notifyUpdate()
 
       return this.execution
     } catch (error) {
       this.execution.status = "failed"
       this.execution.completedAt = new Date()
-      this.addLog("system", "error", error instanceof Error ? error.message : "Unknown error")
+      this.addLog(
+        this.execution.currentNodeId ?? "system",
+        "error",
+        error instanceof Error ? error.message : "Unknown error",
+      )
       this.notifyUpdate()
       return this.execution
     }
@@ -139,7 +148,7 @@ export class WorkflowExecutor {
         nodeId: node.id,
         timestamp: new Date(),
         type: "info",
-        message: `${node.data.label}: ${simulatedMessage}`,
+        message: simulatedMessage,
         simulated: true,
       })
       return { success: true, logs }
@@ -199,6 +208,11 @@ export class WorkflowExecutor {
         model,
         system: systemPrompt,
         messages: this.execution.context.messages as ModelMessage[],
+        // The other tools give invented answers, so a run does not call them.
+        ...(node.data.tools?.includes("calculate") && {
+          tools: { calculate: calculateTool },
+          stopWhen: isStepCount(5),
+        }),
       })
 
       this.execution.context.messages.push({

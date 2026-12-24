@@ -12,10 +12,13 @@ import {
 } from "@/components/ui/command"
 import type { NodeType } from "@/lib/workflow-types"
 import { NODE_TYPES } from "./node-types"
+import { SHORTCUTS } from "./hooks/use-builder-shortcuts"
 
 export interface BuilderCommandPaletteProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onRun: () => void
+  onShowShortcuts: () => void
   onSave: () => void
   onUndo: () => void
   onRedo: () => void
@@ -32,6 +35,8 @@ export interface BuilderCommandPaletteProps {
 export function BuilderCommandPalette({
   open,
   onOpenChange,
+  onRun,
+  onShowShortcuts,
   onSave,
   onUndo,
   onRedo,
@@ -61,21 +66,29 @@ export function BuilderCommandPalette({
         <CommandEmpty>No results found.</CommandEmpty>
 
         <CommandGroup heading="Actions">
+          <CommandItem onSelect={() => runAndClose(onRun)}>
+            Run
+            <CommandShortcut>{SHORTCUTS.run.keys}</CommandShortcut>
+          </CommandItem>
           <CommandItem onSelect={() => runAndClose(onSave)}>
             Save version
-            <CommandShortcut>⌘S</CommandShortcut>
+            <CommandShortcut>{SHORTCUTS.saveVersion.keys}</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runAndClose(onUndo)} disabled={!canUndo}>
             Undo
-            <CommandShortcut>⌘Z</CommandShortcut>
+            <CommandShortcut>{SHORTCUTS.undo.keys}</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runAndClose(onRedo)} disabled={!canRedo}>
             Redo
-            <CommandShortcut>⌘⇧Z</CommandShortcut>
+            <CommandShortcut>{SHORTCUTS.redo.keys}</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runAndClose(onAutoLayout)}>
             Auto Layout
-            <CommandShortcut>⌘⇧L</CommandShortcut>
+            <CommandShortcut>{SHORTCUTS.autoLayout.keys}</CommandShortcut>
+          </CommandItem>
+          <CommandItem onSelect={() => runAndClose(onShowShortcuts)}>
+            Show the shortcuts
+            <CommandShortcut>{SHORTCUTS.help.keys}</CommandShortcut>
           </CommandItem>
         </CommandGroup>
 
@@ -84,15 +97,15 @@ export function BuilderCommandPalette({
         <CommandGroup heading="Navigation">
           <CommandItem onSelect={() => runAndClose(onZoomIn)}>
             Zoom In
-            <CommandShortcut>⌘+</CommandShortcut>
+            <CommandShortcut>{SHORTCUTS.zoomIn.keys}</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runAndClose(onZoomOut)}>
             Zoom Out
-            <CommandShortcut>⌘-</CommandShortcut>
+            <CommandShortcut>{SHORTCUTS.zoomOut.keys}</CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runAndClose(onFitView)}>
             Fit View
-            <CommandShortcut>⌘0</CommandShortcut>
+            <CommandShortcut>{SHORTCUTS.fitView.keys}</CommandShortcut>
           </CommandItem>
         </CommandGroup>
 

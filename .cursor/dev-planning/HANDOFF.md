@@ -4,7 +4,7 @@
 > **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)  
 > **Local remote**: `origin` → `https://github.com/asap-protocol/agentic-orchestration.git`  
 > **Note**: `.cursor/` is in git and the repository is public. Do not write a secret here, or a security hole that is still open.  
-> **Experience overhaul**: Sprints 0 to 2 are on `main` (#55 to #58). [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) can start, because ASAP Sprint 3 is on `main`. Its branch is `integration/builder-experience`.
+> **Experience overhaul**: Sprints 0 to 2 are on `main` (#55 to #58). [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) is done and in review (#62 to #64). Its task 8.0 (an ASAP agent as a node) waits for a spec.
 
 ---
 
@@ -17,7 +17,7 @@
 | Role | Branch | Rule |
 | ---- | ------ | ---- |
 | Stable | `main` | Includes Hardening 0 + 0.5 (#39) + ASAP Sprint 1 (#31) and 3 (#60, #61) |
-| Next work | `integration/builder-experience` | [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) |
+| In review (#62 to #64) | `integration/builder-experience` | [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) |
 | Retired | `integration/builder-asap-runtime` | Merged via #39 — delete remote branch when convenient |
 
 ### Rules
@@ -39,11 +39,11 @@
 
 ## Where we left off
 
-ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). The next work is [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md).
+ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) is in review: [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62) (plans), [#63](https://github.com/asap-protocol/agentic-orchestration/pull/63) (tasks 1.0 to 3.0) and [#64](https://github.com/asap-protocol/agentic-orchestration/pull/64) (tasks 4.0 to 7.0). Merge them in this order. After it comes [Sprint 4](./tasks/experience-overhaul/sprint-4-pages.md).
 
 ```text
 main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59 · ASAP S3 via #60 and #61)
-  ├─ integration/builder-experience   experience Sprint 3  ← next
+  ├─ integration/builder-experience   experience Sprint 3  ← in review, #62 to #64
   └─ (later)                          ASAP Sprint 2, when a real agent exists
 ```
 
@@ -71,7 +71,7 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 | Cross-platform UI/SSO (on main) | [prd-cross-platform-integration-agentic.md](../product-specs/prd-cross-platform-integration-agentic.md) | [roadmap](../product-specs/roadmap/cross-platform-integration-agentic.md) |
 | ASAP app companion | [prd-cross-platform-integration-asap.md](../product-specs/prd-cross-platform-integration-asap.md) | DRAFT |
 | Design system (on main) | [design-system-agent-builder.md](../product-specs/design-system-agent-builder.md) | [revamp](./tasks/design-system-revamp/tasks-design-system-revamp-roadmap.md) |
-| Builder SoA checklist | — | [tasks-builder-state-of-art-plan.md](./tasks/tasks-builder-state-of-art-plan.md) (MiniMap unchecked) |
+| Builder SoA checklist | — | [tasks-builder-state-of-art-plan.md](./tasks/tasks-builder-state-of-art-plan.md) |
 
 ---
 
@@ -82,7 +82,7 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 | Workstream | Evidence (PRs) | What’s in the product |
 | ---------- | -------------- | --------------------- |
 | Cross-platform (Builder) | [#4](https://github.com/asap-protocol/agentic-orchestration/pull/4), [#5](https://github.com/asap-protocol/agentic-orchestration/pull/5) | Registry `/marketplace`, ASAP sidebar, `?from=asap` |
-| Builder SoA (partial) | [#2](https://github.com/asap-protocol/agentic-orchestration/pull/2) | Palette, context menu, DnD, edges, frames — not MiniMap |
+| Builder SoA (partial) | [#2](https://github.com/asap-protocol/agentic-orchestration/pull/2) | Palette, context menu, DnD, edges, frames. The mini map comes with experience Sprint 3 |
 | Design System S1–S5 | [#7](https://github.com/asap-protocol/agentic-orchestration/pull/7)–[#11](https://github.com/asap-protocol/agentic-orchestration/pull/11), [#15](https://github.com/asap-protocol/agentic-orchestration/pull/15) | Glass/Bento, CSP/proxy, OAuth improvements |
 | Supabase persistence pass | [#13](https://github.com/asap-protocol/agentic-orchestration/pull/13) | Workflow CRUD / executions toward Supabase |
 | ASAP Runtime Sprint 1 | [#31](https://github.com/asap-protocol/agentic-orchestration/pull/31) | Registry TTL + revoked `no-store` |

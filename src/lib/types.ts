@@ -15,4 +15,6 @@ export interface Tool {
   description: string
   inputSchema: Record<string, unknown>
   category: "web" | "data" | "code" | "utility"
+  /** Gives invented answers. */
+  simulated?: boolean
 }

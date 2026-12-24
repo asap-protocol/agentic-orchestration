@@ -42,11 +42,17 @@ import { safeFetch } from "./safe-fetch"
 interface WorkflowSwitcherProps {
   workflow: Workflow
   onOpen: (workflowId: string) => void
+  onCreated: (workflow: Workflow) => void
   onDeleted: () => void
 }
 
 /** The name of the open workflow. Opens a menu to go to another one, or to change this one. */
-export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitcherProps) {
+export function WorkflowSwitcher({
+  workflow,
+  onOpen,
+  onCreated,
+  onDeleted,
+}: WorkflowSwitcherProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<"import" | "rename" | "delete" | null>(null)
   const { data: workflows, error } = useSWR<Workflow[]>("/api/workflows", fetchJson, {
@@ -59,15 +65,10 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
     action()
   }
 
-  const openCreated = ({ id }: Workflow) => {
-    void mutate("/api/workflows")
-    onOpen(id)
-  }
-
   const create = async (content: Partial<Workflow>) => {
     const init = jsonBody("POST", content)
     const res = await safeFetch("Could not create the workflow", "/api/workflows", init)
-    if (res.ok) openCreated(await res.json())
+    if (res.ok) onCreated(await res.json())
   }
 
   const download = async () => {
@@ -196,7 +197,7 @@ export function WorkflowSwitcher({ workflow, onOpen, onDeleted }: WorkflowSwitch
       <ImportWorkflowDialog
         open={dialog === "import"}
         onClose={() => setDialog(null)}
-        onImported={openCreated}
+        onImported={onCreated}
       />
 
       <Dialog open={dialog === "rename"} onOpenChange={(open) => !open && setDialog(null)}>

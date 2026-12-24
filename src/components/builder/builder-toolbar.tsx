@@ -5,6 +5,7 @@ import { useReactFlow, useViewport } from "@xyflow/react"
 import {
   ArrowDownUp,
   History,
+  Loader2,
   Maximize2,
   Play,
   Redo,
@@ -14,10 +15,12 @@ import {
   ZoomOut,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { SHORTCUTS } from "./hooks/use-builder-shortcuts"
 
 interface BuilderToolbarProps {
   /** Left side: the name of the workflow. */
   children: ReactNode
+  canEdit: boolean
   canUndo: boolean
   canRedo: boolean
   onUndo: () => void
@@ -26,12 +29,14 @@ interface BuilderToolbarProps {
   onToggleVersionHistory: () => void
   onSaveVersion: () => void
   isRunOpen: boolean
-  onToggleRun: () => void
+  isRunning: boolean
+  onRun: () => void
 }
 
 /** Spans the panels too, so an open panel never takes the space of Run and Save version. */
 export function BuilderToolbar({
   children,
+  canEdit,
   canUndo,
   canRedo,
   onUndo,
@@ -40,7 +45,8 @@ export function BuilderToolbar({
   onToggleVersionHistory,
   onSaveVersion,
   isRunOpen,
-  onToggleRun,
+  isRunning,
+  onRun,
 }: BuilderToolbarProps) {
   return (
     <div
@@ -48,49 +54,60 @@ export function BuilderToolbar({
       data-testid="builder-toolbar"
     >
       <div className="mr-auto flex min-w-0 items-center gap-3">{children}</div>
+      {canEdit && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="Undo"
+            title="Undo"
+          >
+            <Undo />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label="Redo"
+            title="Redo"
+          >
+            <Redo />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onToggleVersionHistory}
+            aria-expanded={isVersionHistoryOpen}
+            aria-label="Version history"
+            title="Version history"
+          >
+            <History />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-1"
+            onClick={onSaveVersion}
+            aria-label="Save version"
+            title="Save version"
+          >
+            <Save />
+            <span className="hidden sm:inline">Save version</span>
+          </Button>
+        </>
+      )}
       <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onUndo}
-        disabled={!canUndo}
-        aria-label="Undo"
-        title="Undo"
-      >
-        <Undo />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onRedo}
-        disabled={!canRedo}
-        aria-label="Redo"
-        title="Redo"
-      >
-        <Redo />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onToggleVersionHistory}
-        aria-expanded={isVersionHistoryOpen}
-        aria-label="Version history"
-        title="Version history"
-      >
-        <History />
-      </Button>
-      <Button
-        variant="outline"
         size="sm"
         className="ml-1"
-        onClick={onSaveVersion}
-        aria-label="Save version"
-        title="Save version"
+        onClick={onRun}
+        disabled={isRunning}
+        aria-expanded={isRunOpen}
+        title={`Run the workflow (${SHORTCUTS.run.keys})`}
       >
-        <Save />
-        <span className="hidden sm:inline">Save version</span>
-      </Button>
-      <Button size="sm" className="ml-1" onClick={onToggleRun} aria-expanded={isRunOpen}>
-        <Play />
+        {isRunning ? <Loader2 className="animate-spin" /> : <Play />}
         Run
       </Button>
     </div>

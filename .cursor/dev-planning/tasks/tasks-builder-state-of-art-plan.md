@@ -235,21 +235,21 @@
 
 **Acceptance Criteria:**
 
-- [ ] MiniMap appears in bottom-left corner with glassmorphic styling (`backdrop-blur`, `border-white/10`).
-- [ ] MiniMap allows pan/zoom navigation (click to jump).
+- [x] MiniMap appears in the bottom-left corner. It uses the design tokens, because `DESIGN.md` has no glass style.
+- [x] A drag or a scroll on the MiniMap moves and zooms the canvas. A click does not jump.
 - [x] Frame node type: glassmorphic rectangle that can contain child nodes (`parentId`).
 - [x] UI to add a frame (button or lasso) and to assign nodes to a frame.
 - [x] Frame has editable label (e.g. "Fase 1: Preparação de Dados").
 
 ---
 
-- [ ] 5.1 Add MiniMap to builder canvas
+- [x] 5.1 Add MiniMap to builder canvas
   - **File**: `src/components/builder/builder-canvas.tsx` (modify existing)
   - **What**: Import `MiniMap` from `@xyflow/react`. Add `<MiniMap className="!bottom-4 !left-4 !top-auto !right-auto rounded-lg border border-white/10 bg-card/40 backdrop-blur-xl" nodeColor="#fff" nodeStrokeColor="#fff" maskColor="rgba(0,0,0,0.6)" />` inside the ReactFlow component. Ensure it doesn't overlap with the command palette trigger or other UI. Position `absolute bottom-4 left-4`.
   - **Why**: Enables navigation in large workflows.
   - **Pattern**: ReactFlow MiniMap API; style with Tailwind.
   - **Verify**: MiniMap visible in bottom-left; click on minimap pans/zooms main view.
-  - **Status**: Not implemented — schedule after Hardening 0 + 0.5 (**on main** via [#39](https://github.com/asap-protocol/agentic-orchestration/pull/39)); prefer P1 on ASAP S2–S3 train if small, else next train. See [Sprint 0](./builder-hardening/sprint-0-p0-stability.md) · [0.5](./builder-hardening/sprint-0.5-canvas-decomposition.md).
+  - **Status**: Done in [Sprint 3 of the experience overhaul](./experience-overhaul/sprint-3-builder.md), task 2.5, for workflows with more than 12 nodes. The colors come from the design tokens, not from this list.
 
 - [x] 5.2 Add `frame` node type to workflow types
   - **File**: `src/lib/workflow-types.ts` (modify existing)

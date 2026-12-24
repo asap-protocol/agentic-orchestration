@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { openNewWorkflow } from "./open-workflow"
+import { nodeOf, openNewWorkflow, runWorkflow } from "./open-workflow"
 
 // The images come from Linux, as in CI, because text looks different on each system.
 // After an intended change of the look, make them again with Docker, in the root of the repo:
@@ -48,6 +48,50 @@ const runs = ["completed", "running", "failed", "paused"].map((status, i) => ({
   logs: [],
 }))
 
+/** Opens a workflow of three steps, and answers its run with this one update. */
+async function showRun(page: Page, answer: string | null, update: Record<string, unknown>) {
+  const messages = answer ? [{ role: "assistant", content: answer }] : []
+  await page.addInitScript(
+    (line) => {
+      const realFetch = window.fetch
+      window.fetch = async (url, init) => {
+        if (!String(url).endsWith("/execute")) return realFetch(url, init)
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(line))
+            // A run that works keeps its connection open.
+            if (!line.includes('"status":"running"')) controller.close()
+          },
+        })
+        return new Response(body)
+      }
+    },
+    `${JSON.stringify({ startedAt: minutesAgo(1), context: { messages }, ...update })}\n`,
+  )
+  await openNewWorkflow(page, {
+    name: "Visual test",
+    nodes: (["start", "agent", "end"] as const).map((type, i) => ({
+      id: type,
+      type,
+      position: { x: i * 300, y: 0 },
+      data: { label: type },
+    })),
+    connections: [
+      { id: "c1", sourceId: "start", targetId: "agent" },
+      { id: "c2", sourceId: "agent", targetId: "end" },
+    ],
+  })
+  await runWorkflow(page, "Hello there")
+}
+const logOf = (nodeId: string, type: string, message: string) => ({
+  id: nodeId,
+  nodeId,
+  type,
+  message,
+  timestamp: minutesAgo(1),
+})
+const startLog = logOf("start", "info", "Workflow execution started")
+
 const pages: Record<string, (page: Page) => Promise<unknown>> = {
   home: async (page) => {
     await page.goto("/")
@@ -85,8 +129,34 @@ const pages: Record<string, (page: Page) => Promise<unknown>> = {
       })),
       connections: [{ id: "c1", sourceId: "start", targetId: "agent" }],
     })
-    await page.locator('.react-flow__node[data-id="agent"]').click()
+    await nodeOf(page, "agent").click()
     await expect(page.getByLabel("Label")).toHaveValue("agent")
+  },
+  "run-running": async (page) => {
+    await showRun(page, null, { status: "running", currentNodeId: "agent", logs: [startLog] })
+    await expect(nodeOf(page, "agent")).toContainText("Running")
+  },
+  "run-done": async (page) => {
+    await showRun(page, "Hello to you too", {
+      status: "completed",
+      completedAt: minutesAgo(0),
+      logs: [
+        startLog,
+        logOf("agent", "success", "Agent response generated"),
+        logOf("end", "success", "Workflow completed"),
+      ],
+    })
+    await expect(page.getByText("Hello to you too")).toBeVisible()
+  },
+  "run-failed": async (page) => {
+    await showRun(page, null, {
+      status: "failed",
+      completedAt: minutesAgo(0),
+      currentNodeId: "agent",
+      error: "The model is not available",
+      logs: [startLog, logOf("agent", "error", "The model is not available")],
+    })
+    await expect(nodeOf(page, "agent")).toContainText("Failed")
   },
 }
 

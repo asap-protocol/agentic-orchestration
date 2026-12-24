@@ -62,7 +62,9 @@ test("a run says which steps are simulated", async ({ page }) => {
 })
 
 test("a run that the server stops says so", async ({ page }) => {
-  await openNewWorkflow(page)
+  await openNewWorkflow(page, {
+    nodes: [{ id: "start", type: "start", position: { x: 0, y: 0 }, data: { label: "start" } }],
+  })
   await page.route("**/execute", (route) =>
     route.fulfill({ status: 504, contentType: "text/plain", body: "FUNCTION_INVOCATION_TIMEOUT" }),
   )

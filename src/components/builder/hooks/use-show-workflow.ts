@@ -1,23 +1,32 @@
 "use client"
 
-import { useCallback } from "react"
-import { getViewportForBounds, useReactFlow, useStoreApi } from "@xyflow/react"
+import { useCallback, useEffect, useRef } from "react"
+import { getViewportForBounds, useReactFlow, useStore, useStoreApi, type Node } from "@xyflow/react"
 
 const READABLE_ZOOM = 0.75
 const MARGIN = 40
 
-/** Shows the whole workflow. When that makes the text too small, shows the Start node first. */
-export function useShowWorkflow() {
-  const { getNodes, getNodesBounds, setViewport } = useReactFlow()
+/** What to show when the canvas has the next nodes. */
+type NextView = "opened" | "arranged" | { nodeId: string }
+
+/**
+ * Moves the canvas, so that the user sees what matters now.
+ *
+ * `nodes` are the nodes of the canvas, which has them a little later than the workflow.
+ * `coveredWidth` is the part on the right that lies under a panel.
+ */
+export function useShowWorkflow(nodes: Node[], coveredWidth: number) {
+  const { getNode, getNodes, getNodesBounds, getViewport, setViewport } = useReactFlow()
   const store = useStoreApi()
 
-  return useCallback(
+  /** Shows the whole workflow. When that makes the text too small, shows the Start node first. */
+  const showWorkflow = useCallback(
     (options?: { duration: number }) => {
-      const nodes = getNodes()
-      if (nodes.length === 0) return
-      const { width, height } = store.getState()
-      const all = getNodesBounds(nodes)
-      const start = getNodesBounds([nodes.find(({ type }) => type === "start") ?? nodes[0]])
+      const allNodes = getNodes()
+      const { height, width: fullWidth } = store.getState()
+      const width = fullWidth - coveredWidth
+      const all = getNodesBounds(allNodes)
+      const start = getNodesBounds([allNodes.find(({ type }) => type === "start") ?? allNodes[0]])
       const { x, y, zoom } = getViewportForBounds(all, width, height, READABLE_ZOOM, 1, 0.1)
       void setViewport(
         {
@@ -28,6 +37,52 @@ export function useShowWorkflow() {
         options,
       )
     },
-    [getNodes, getNodesBounds, setViewport, store],
+    [getNodes, getNodesBounds, setViewport, store, coveredWidth],
   )
+
+  /** Moves the canvas only as much as needed to see the whole node. */
+  const showNode = useCallback(
+    (nodeId: string) => {
+      if (!getNode(nodeId)?.measured?.width) return
+      const { x, y, zoom } = getViewport()
+      const { width, height } = store.getState()
+      const node = getNodesBounds([nodeId])
+      const moveInto = (start: number, size: number, available: number) => {
+        const end = start + size
+        if (start >= 0 && end <= available) return 0
+        return end > available ? Math.max(available - MARGIN - end, MARGIN - start) : MARGIN - start
+      }
+      const moveX = moveInto(node.x * zoom + x, node.width * zoom, width - coveredWidth)
+      const moveY = moveInto(node.y * zoom + y, node.height * zoom, height)
+      if (moveX || moveY) void setViewport({ x: x + moveX, y: y + moveY, zoom }, { duration: 240 })
+    },
+    [getNode, getNodesBounds, getViewport, setViewport, store, coveredWidth],
+  )
+
+  const nextViewRef = useRef<NextView | null>(null)
+  const showNext = useCallback((view: NextView) => {
+    nextViewRef.current = view
+  }, [])
+  useEffect(() => {
+    const view = nextViewRef.current
+    // React Flow needs a moment to measure a new node.
+    if (!view || nodes.length === 0 || nodes.some(({ measured }) => !measured?.width)) return
+    nextViewRef.current = null
+    if (typeof view === "object") showNode(view.nodeId)
+    else showWorkflow(view === "arranged" ? { duration: 240 } : undefined)
+  }, [nodes, showNode, showWorkflow])
+
+  // The run panel takes a part of the height. What is in the middle stays in the middle.
+  const canvasHeight = useStore(({ height }) => height)
+  const lastHeightRef = useRef(canvasHeight)
+  useEffect(() => {
+    const change = canvasHeight - lastHeightRef.current
+    if (lastHeightRef.current > 0 && change !== 0) {
+      const { x, y, zoom } = getViewport()
+      void setViewport({ x, y: y + change / 2, zoom })
+    }
+    lastHeightRef.current = canvasHeight
+  }, [canvasHeight, getViewport, setViewport])
+
+  return { showNext, showNode, canvasHeight }
 }

@@ -4,9 +4,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render } from "@testing-library/react"
 import { Position } from "@xyflow/react"
+import { ShownRunContext } from "../shown-run-context"
 import { GradientEdge } from "./gradient-edge"
-import { AnimatedFlowEdge } from "./animated-flow-edge"
-import { edgeTypes } from "./index"
 
 const mockPath = "M 0 0 L 100 100"
 
@@ -116,66 +115,18 @@ describe("GradientEdge", () => {
   })
 })
 
-describe("AnimatedFlowEdge", () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it("renders GradientEdge when data.isRunning is false", () => {
+describe("GradientEdge in a run", () => {
+  it.each([
+    ["e1", true],
+    ["another", false],
+    [undefined, false],
+  ])("moves only while its step works: %s", (activeConnectionId, moves) => {
     const { container } = render(
-      <AnimatedFlowEdge {...defaultEdgeProps} data={{ isRunning: false }} />,
+      <ShownRunContext value={{ activeConnectionId }}>
+        <GradientEdge {...defaultEdgeProps} />
+      </ShownRunContext>,
     )
-    const gradient = container.querySelector("defs linearGradient")
-    expect(gradient?.getAttribute("id")).toBe("gradient-e1")
-    const paths = container.querySelectorAll("path")
-    expect(paths).toHaveLength(2)
-  })
-
-  it("renders GradientEdge when data is empty", () => {
-    const { container } = render(<AnimatedFlowEdge {...defaultEdgeProps} />)
-    expect(container.querySelector("defs linearGradient")).toBeInTheDocument()
-  })
-
-  it("renders animated path with strokeDasharray when data.isRunning is true", () => {
-    const { container } = render(
-      <AnimatedFlowEdge {...defaultEdgeProps} data={{ isRunning: true }} />,
-    )
-    const paths = container.querySelectorAll("path")
-    const strokePath = Array.from(paths).find((p) => p.getAttribute("stroke")?.startsWith("url"))
-    expect(strokePath).toBeInTheDocument()
-    expect(
-      strokePath?.getAttribute("stroke-dasharray") ?? strokePath?.getAttribute("strokeDasharray"),
-    ).toBe("8 4")
-    expect(
-      strokePath?.getAttribute("stroke-dashoffset") ?? strokePath?.getAttribute("strokeDashoffset"),
-    ).toBe("0")
-    expect(strokePath?.classList.contains("animate-flow-dash")).toBe(true)
-  })
-
-  it("uses custom sourceColor and targetColor when isRunning and provided in data", () => {
-    const { container } = render(
-      <AnimatedFlowEdge
-        {...defaultEdgeProps}
-        data={{
-          isRunning: true,
-          sourceColor: "#aabbcc",
-          targetColor: "#ddeeff",
-        }}
-      />,
-    )
-    const stops = container.querySelectorAll("stop")
-    expect(stops[0].getAttribute("stop-color") ?? stops[0].getAttribute("stopColor")).toBe(
-      "#aabbcc",
-    )
-    expect(stops[1].getAttribute("stop-color") ?? stops[1].getAttribute("stopColor")).toBe(
-      "#ddeeff",
-    )
-  })
-})
-
-describe("edgeTypes", () => {
-  it("exports gradient and animatedFlow components", () => {
-    expect(edgeTypes.gradient).toBe(GradientEdge)
-    expect(edgeTypes.animatedFlow).toBe(AnimatedFlowEdge)
+    const line = container.querySelector(".react-flow__edge-path")
+    expect(line?.classList.contains("animate-flow-dash")).toBe(moves)
   })
 })

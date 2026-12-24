@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test"
 import type { Workflow } from "../src/lib/workflow-types"
-import { openNewWorkflow, runWorkflow } from "./open-workflow"
+import { nodeOf, openNewWorkflow, runWorkflow } from "./open-workflow"
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -14,8 +14,9 @@ for (const [message, agent, otherAgent] of [
     await page.goto(`/builder?workflow=${id}`)
     await runWorkflow(page, message)
     await expect(page.getByText("Completed", { exact: true })).toBeVisible()
-    await expect(page.getByText(`Executing agent: ${agent}`)).toBeVisible()
-    await expect(page.getByText(`Executing agent: ${otherAgent}`)).toHaveCount(0)
+    const steps = page.getByRole("list", { name: "Steps" })
+    await expect(steps).toContainText(agent)
+    await expect(steps).not.toContainText(otherAgent)
   })
 }
 
@@ -33,10 +34,9 @@ test("a new branch asks for its label, and the label can change", async ({ page 
     return workflow.connections.map(({ label }) => label)
   }
 
-  const nodeOf = (nodeId: string) => page.locator(`.react-flow__node[data-id="${nodeId}"]`)
-  await nodeOf("condition")
+  await nodeOf(page, "condition")
     .locator('[data-handleid="output"]')
-    .dragTo(nodeOf("end").locator('[data-handleid="input"]'))
+    .dragTo(nodeOf(page, "end").locator('[data-handleid="input"]'))
   const field = page.getByRole("textbox", { name: "Branch label" })
   await expect(field).toBeFocused()
   await field.fill("billing")
@@ -44,7 +44,7 @@ test("a new branch asks for its label, and the label can change", async ({ page 
   await expect(page.getByRole("button", { name: "billing" })).toBeVisible()
   expect(await savedLabels()).toEqual(["billing"])
 
-  await nodeOf("condition").click()
+  await nodeOf(page, "condition").click()
   const inPanel = page.getByRole("textbox", { name: "Label of the branch to Finish" })
   await expect(inPanel).toHaveValue("billing")
   await inPanel.fill("else")

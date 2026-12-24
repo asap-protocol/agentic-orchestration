@@ -28,24 +28,51 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: "Workflow not found" }, { status: 404 })
     }
 
-    const saveProgress = (execution: WorkflowExecution) => {
+    let lines: ReadableStreamDefaultController<Uint8Array> | undefined
+    const encoder = new TextEncoder()
+    const onUpdate = (execution: WorkflowExecution) => {
+      lines?.enqueue(encoder.encode(`${JSON.stringify(execution)}\n`))
       // Live progress for realtime subscribers. Terminal-status writes are
       // awaited below; in-flight running patches cannot clobber them.
       executionStore.updateExecution(execution.id, execution).catch(console.error)
     }
-    const executor = new WorkflowExecutor(workflow, input, saveProgress, correlationId)
-
+    const executor = new WorkflowExecutor(workflow, input, onUpdate, correlationId)
     await executionStore.addExecution(result.workspace.id, executor.getExecution())
-    const execution = await executor.execute()
-    await executionStore.updateExecution(execution.id, execution)
+    const runToEnd = async () => {
+      const execution = await executor.execute()
+      await executionStore.updateExecution(execution.id, execution)
+      return execution
+    }
 
-    return NextResponse.json(execution)
+    if (!request.headers.get("accept")?.includes("application/x-ndjson")) {
+      return NextResponse.json(await runToEnd())
+    }
+
+    // One JSON line for each update. When the client goes away, the run still goes to its end.
+    const updates = new ReadableStream<Uint8Array>({
+      start(controller) {
+        lines = controller
+        runToEnd()
+          .catch((error) => logRunError(error, correlationId))
+          .finally(() => lines?.close())
+      },
+      cancel() {
+        lines = undefined
+      },
+    })
+    return new Response(updates, {
+      headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" },
+    })
   } catch (error) {
-    console.error(
-      "Workflow execution error:",
-      JSON.stringify({ correlation_id: correlationId }),
-      error instanceof Error ? error.message : String(error),
-    )
+    logRunError(error, correlationId)
     return NextResponse.json({ error: "Failed to execute workflow" }, { status: 500 })
   }
+}
+
+function logRunError(error: unknown, correlationId: string | undefined) {
+  console.error(
+    "Workflow execution error:",
+    JSON.stringify({ correlation_id: correlationId }),
+    error instanceof Error ? error.message : String(error),
+  )
 }

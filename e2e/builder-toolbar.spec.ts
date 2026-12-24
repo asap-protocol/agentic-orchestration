@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test"
 import { openNewWorkflow } from "./open-workflow"
 
-for (const width of [375, 1024, 1280, 1440, 1920]) {
+for (const width of [768, 1024, 1280, 1440, 1920]) {
   test(`the toolbar shows Run and Save version at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await openNewWorkflow(page)

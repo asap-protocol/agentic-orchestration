@@ -21,7 +21,6 @@ import {
   Copy,
   Layers,
   Trash2,
-  MessageSquare,
   ClipboardPaste,
   ArrowDownUp,
   Frame,
@@ -99,12 +98,6 @@ export function NodeContextMenu({
         <DropdownMenuItem onSelect={onDelete} variant="destructive">
           <Trash2 className="h-4 w-4" />
           Delete
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled>
-          <MessageSquare className="h-4 w-4" />
-          Add Comment
-          <span className="text-muted-foreground ml-auto text-xs">Coming soon</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

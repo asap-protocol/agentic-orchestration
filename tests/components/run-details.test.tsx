@@ -12,7 +12,7 @@ it("shows no loose zero for a step that took less than a millisecond", () => {
           nodeId: "condition-1",
           timestamp: new Date(),
           type: "success",
-          message: "Condition evaluated to: true",
+          message: "Goes on",
           duration: 0,
         },
       ]}

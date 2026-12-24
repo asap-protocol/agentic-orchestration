@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import useSWR from "swr"
 import {
   Dialog,
   DialogContent,
@@ -15,11 +14,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ModelSelect } from "@/components/model-select"
-import { Checkbox } from "@/components/ui/checkbox"
-import { FieldError } from "@/components/ui/field"
+import { ToolsField } from "@/components/tools-field"
 import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import { toGatewayModel } from "@/lib/models"
-import type { Agent, Tool } from "@/lib/types"
+import type { Agent } from "@/lib/types"
 import { toast } from "sonner"
 
 interface EditAgentDialogProps {
@@ -36,10 +34,6 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
   const [systemPrompt, setSystemPrompt] = useState(agent.systemPrompt)
   const [selectedTools, setSelectedTools] = useState<string[]>(agent.tools)
   const [loading, setLoading] = useState(false)
-  const { data: tools = [], error: toolsError } = useSWR<Tool[]>(
-    open ? "/api/tools" : null,
-    fetchJson,
-  )
 
   useEffect(() => {
     setName(agent.name)
@@ -76,12 +70,6 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
     } finally {
       setLoading(false)
     }
-  }
-
-  const toggleTool = (toolId: string) => {
-    setSelectedTools((prev) =>
-      prev.includes(toolId) ? prev.filter((id) => id !== toolId) : [...prev, toolId],
-    )
   }
 
   return (
@@ -129,27 +117,7 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
             />
           </div>
 
-          <div className="space-y-3" role="group" aria-label="Tools">
-            <p className="text-sm leading-none font-medium">Tools</p>
-            {toolsError && <FieldError>Could not load the tools: {toolsError.message}</FieldError>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {tools.map((tool) => (
-                <label
-                  key={tool.id}
-                  className="hover:bg-accent has-data-[state=checked]:border-primary-text flex cursor-pointer items-start space-x-3 rounded-md border p-3 transition-colors"
-                >
-                  <Checkbox
-                    checked={selectedTools.includes(tool.id)}
-                    onCheckedChange={() => toggleTool(tool.id)}
-                  />
-                  <span className="space-y-1">
-                    <span className="block text-sm leading-none font-medium">{tool.name}</span>
-                    <span className="text-muted-foreground block text-xs">{tool.description}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
+          <ToolsField value={selectedTools} onChange={setSelectedTools} />
         </div>
 
         <DialogFooter>

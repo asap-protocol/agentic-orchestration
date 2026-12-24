@@ -167,7 +167,10 @@ export function RunsHistory() {
 
                   <section>
                     <h3 className="mb-3 font-semibold">Log</h3>
-                    <RunLogs logs={selectedRun.logs} />
+                    <RunLogs
+                      logs={selectedRun.logs}
+                      nodes={workflows?.find(({ id }) => id === selectedRun.workflowId)?.nodes}
+                    />
                   </section>
                 </div>
               </ScrollArea>

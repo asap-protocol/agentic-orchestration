@@ -1,13 +1,14 @@
 "use client"
 
-import { useState } from "react"
+import { useContext, useState } from "react"
 import { EdgeLabelRenderer, getBezierPath, type EdgeProps } from "@xyflow/react"
 import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { BranchLabelInput } from "../branch-label-input"
+import { ShownRunContext } from "../shown-run-context"
 
-export const DEFAULT_EDGE_COLOR = "var(--node-flow)"
+const DEFAULT_EDGE_COLOR = "var(--node-flow)"
 const INTERACTION_WIDTH = 20
 
 export function GradientEdge({
@@ -34,6 +35,7 @@ export function GradientEdge({
   const sourceColor = (data?.sourceColor as string) ?? DEFAULT_EDGE_COLOR
   const targetColor = (data?.targetColor as string) ?? DEFAULT_EDGE_COLOR
   const gradientId = `gradient-${id}`
+  const isRunning = useContext(ShownRunContext).activeConnectionId === id
   const onDelete = data?.onDelete as (() => void) | undefined
   /** Only a branch of a condition has it. */
   const onLabelChange = data?.onLabelChange as ((label: string) => void) | undefined
@@ -59,7 +61,8 @@ export function GradientEdge({
         fill="none"
         stroke={`url(#${gradientId})`}
         strokeWidth={selected ? 4 : 2}
-        className="react-flow__edge-path"
+        strokeDasharray={isRunning ? "8 4" : undefined}
+        className={cn("react-flow__edge-path", isRunning && "animate-flow-dash")}
       />
       {(label || selected || onLabelChange) && (
         <EdgeLabelRenderer>
