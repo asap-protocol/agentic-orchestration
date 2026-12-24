@@ -50,9 +50,9 @@ export function AddMCPServerDialog({ open, onOpenChange, onAdded }: AddMCPServer
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add MCP Server</DialogTitle>
+          <DialogTitle>Add MCP server</DialogTitle>
           <DialogDescription>
-            Connect a new Model Context Protocol server to extend your agent capabilities
+            The app connects to the server one time and reads its tools
           </DialogDescription>
         </DialogHeader>
 
@@ -95,7 +95,7 @@ export function AddMCPServerDialog({ open, onOpenChange, onAdded }: AddMCPServer
             </Button>
             <Button type="submit" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Connect Server
+              Add server
             </Button>
           </DialogFooter>
         </form>
