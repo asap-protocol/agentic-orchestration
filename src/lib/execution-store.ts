@@ -1,6 +1,7 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { INVALID_UUID } from "@/lib/db/agents"
 import { createMemoryRows } from "@/lib/db/memory-rows"
-import type { WorkflowExecution } from "./workflow-types"
+import type { RunSummary, WorkflowExecution } from "./workflow-types"
 
 /** Without Supabase there is only one workspace. */
 const memoryRows = createMemoryRows<WorkflowExecution>("workflow runs")
@@ -33,6 +34,14 @@ function toDbExecutionStatus(
 function isProgressDbStatus(status: unknown): boolean {
   return status === "running" || status === "pending"
 }
+
+const toSummary = ({ id, workflowId, status, startedAt, completedAt }: WorkflowExecution) => ({
+  id,
+  workflowId,
+  status,
+  startedAt,
+  completedAt,
+})
 
 class ExecutionStore {
   async addExecution(workspaceId: string, execution: WorkflowExecution) {
@@ -71,20 +80,26 @@ class ExecutionStore {
     const supabase = await getSupabaseServerClient()
     if (!supabase) return localRuns().find((run) => run.id === id)
 
-    const { data } = await supabase.from("workflow_executions").select("*").eq("id", id).single()
-
-    if (!data) return undefined
-    return this.mapRow(data)
-  }
-
-  /** The newest runs first, at most 100: each row carries its whole log. */
-  async getLatestExecutions(workspaceId: string): Promise<WorkflowExecution[]> {
-    const supabase = await getSupabaseServerClient()
-    if (!supabase) return localRuns().slice(0, LATEST_RUNS)
-
     const { data, error } = await supabase
       .from("workflow_executions")
       .select("*")
+      .eq("id", id)
+      .maybeSingle()
+
+    if (error && error.code !== INVALID_UUID) {
+      throw new Error(`Failed to load workflow_executions id=${id}: ${error.message}`)
+    }
+    return data ? this.mapRow(data) : undefined
+  }
+
+  /** The newest runs first, at most 100, without their logs. */
+  async getLatestExecutions(workspaceId: string): Promise<RunSummary[]> {
+    const supabase = await getSupabaseServerClient()
+    if (!supabase) return localRuns().slice(0, LATEST_RUNS).map(toSummary)
+
+    const { data, error } = await supabase
+      .from("workflow_executions")
+      .select("id, workflow_id, status, started_at, completed_at")
       .eq("workspace_id", workspaceId)
       .order("started_at", { ascending: false })
       .limit(LATEST_RUNS)
@@ -94,7 +109,7 @@ class ExecutionStore {
         `Failed to list workflow_executions workspaceId=${workspaceId}: ${error.message}`,
       )
     }
-    return (data || []).map(this.mapRow)
+    return (data || []).map((row) => toSummary(this.mapRow(row)))
   }
 
   async updateExecution(id: string, updates: Partial<WorkflowExecution>) {

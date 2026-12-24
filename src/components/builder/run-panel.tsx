@@ -1,10 +1,9 @@
 "use client"
 
 import type { Ref } from "react"
-import { CheckCircle2, Copy, Loader2, Play, TriangleAlert, X, XCircle } from "lucide-react"
+import { Loader2, Play, TriangleAlert, X } from "lucide-react"
 import Link from "next/link"
-import { toast } from "sonner"
-import { formatRunDuration, SimulatedStepsNotice } from "@/components/run-details"
+import { RunResult, StepIcon } from "@/components/run-details"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { StatusBadge } from "@/components/ui/status-badge"
@@ -144,74 +143,8 @@ export function RunPanel({
   )
 }
 
-function RunResult({
-  execution,
-  error,
-  labelOf,
-  onOpenNode,
-}: Pick<RunPanelProps, "execution" | "error" | "onOpenNode"> & {
-  labelOf: (nodeId: string) => string | undefined
-}) {
-  const answer = execution?.context.messages.findLast(({ role }) => role === "assistant")?.content
-  const currentLabel = execution?.currentNodeId && labelOf(execution.currentNodeId)
-  const failure =
-    error ?? (execution?.status === "failed" ? execution.logs.at(-1)?.message : undefined)
-
-  return (
-    <div className="min-w-0 space-y-3">
-      <div className="flex min-h-8 items-center gap-3" role="status">
-        <StatusBadge status={execution?.status ?? "failed"} />
-        {execution?.status === "running" && currentLabel && (
-          <span className="truncate text-sm">{currentLabel}</span>
-        )}
-        {execution?.completedAt && (
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {formatRunDuration(execution)}
-          </span>
-        )}
-        {answer && execution?.status === "completed" && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto"
-            onClick={() =>
-              navigator.clipboard.writeText(answer).then(
-                () => toast.success("Result copied"),
-                () => toast.error("Could not copy the result"),
-              )
-            }
-          >
-            <Copy />
-            Copy
-          </Button>
-        )}
-      </div>
-
-      {failure ? (
-        <div className="space-y-3">
-          <p className="text-destructive-text text-sm break-words">{failure}</p>
-          {execution?.currentNodeId && currentLabel && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenNode(execution.currentNodeId!)}
-            >
-              Open {currentLabel}
-            </Button>
-          )}
-        </div>
-      ) : execution?.status === "completed" ? (
-        <p className="max-w-prose text-sm break-words whitespace-pre-wrap">
-          {answer ?? "The run has no answer, because no agent worked in it."}
-        </p>
-      ) : null}
-      {execution && <SimulatedStepsNotice logs={execution.logs} />}
-    </div>
-  )
-}
-
 function StepButton({
-  step: { last },
+  step: { logs },
   label,
   onOpen,
 }: {
@@ -219,15 +152,7 @@ function StepButton({
   label: string | undefined
   onOpen: () => void
 }) {
-  const {
-    icon: Icon,
-    className,
-    state,
-  } = !last
-    ? { icon: Loader2, className: "text-info animate-spin", state: "Running" }
-    : last.type === "error"
-      ? { icon: XCircle, className: "text-destructive-text", state: "Failed" }
-      : { icon: CheckCircle2, className: "text-success", state: "Done" }
+  const last = logs.at(-1)
 
   return (
     <button
@@ -236,7 +161,7 @@ function StepButton({
       onClick={onOpen}
       disabled={!label}
     >
-      <Icon className={`mt-0.5 size-4 shrink-0 ${className}`} aria-label={state} />
+      <StepIcon last={last} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate font-medium">{label ?? "Workflow"}</span>

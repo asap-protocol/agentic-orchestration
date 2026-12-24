@@ -3,8 +3,7 @@ import { NAV_PAGES } from "../src/components/nav-pages"
 import { openNewWorkflow } from "./open-workflow"
 
 test.describe("Navigation", () => {
-  // Home gets its own page in the next change. Until then it shows the agents.
-  for (const { href, name } of NAV_PAGES.filter(({ href }) => href !== "/")) {
+  for (const { href, name } of NAV_PAGES) {
     test(`${href} has the name "${name}" in the menu, in the heading and in the title`, async ({
       page,
     }) => {

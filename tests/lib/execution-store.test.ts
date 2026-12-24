@@ -16,6 +16,7 @@ type WriteResult = { data: unknown; error: { message: string } | null }
 function createMockChain(options: {
   selectData?: { steps?: Record<string, unknown> } | null
   writeError?: { message: string } | null
+  readError?: { message: string; code?: string }
 }) {
   const inFn = vi.fn()
   const updateFn = vi.fn()
@@ -31,6 +32,8 @@ function createMockChain(options: {
     eq: () => chain,
     order: () => chain,
     single: () => Promise.resolve({ data: options.selectData ?? { steps: {} }, error: null }),
+    maybeSingle: () =>
+      Promise.resolve({ data: options.selectData ?? null, error: options.readError ?? null }),
     insert: () => chain,
     update: (...args: unknown[]) => {
       updateFn(...args)
@@ -110,6 +113,25 @@ describe("executionStore.updateExecution", () => {
 
     await expect(executionStore.updateExecution("exec-1", runningExecution())).rejects.toThrow(
       /exec-1.*rls denied/,
+    )
+  })
+})
+
+describe("ExecutionStore.getExecution", () => {
+  const answerWith = (readError?: { message: string; code?: string }) =>
+    mockGetSupabase.mockResolvedValue({ from: () => createMockChain({ readError }).chain })
+
+  it("finds nothing for an id that no run has, also when it is not a UUID", async () => {
+    answerWith()
+    expect(await executionStore.getExecution("exec-1")).toBeUndefined()
+    answerWith({ code: "22P02", message: "invalid input syntax for type uuid" })
+    expect(await executionStore.getExecution("nope")).toBeUndefined()
+  })
+
+  it("does not say that a run is missing when the database does not answer", async () => {
+    answerWith({ message: "connection refused" })
+    await expect(executionStore.getExecution("exec-1")).rejects.toThrow(
+      /exec-1.*connection refused/,
     )
   })
 })

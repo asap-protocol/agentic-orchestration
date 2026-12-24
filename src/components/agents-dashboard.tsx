@@ -3,14 +3,13 @@
 import { useState } from "react"
 import { useSearchParams } from "next/navigation"
 import useSWR from "swr"
-import { Plus, Bot, MoreHorizontal, Pencil, Trash2, History } from "lucide-react"
+import { Bot, Loader2, MoreHorizontal, Pencil, Plus, Trash2, Workflow } from "lucide-react"
 import { setUrlParam } from "@/components/filter-bar"
 import { PageFrame } from "@/components/page-frame"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/ui/empty-state"
-import { BentoGrid, BentoCard } from "@/components/ui/bento-grid"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,7 +29,9 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { ErrorState } from "@/components/ui/error-state"
 import { fetchJson } from "@/lib/fetch-json"
-import { modelName } from "@/lib/models"
+import { agentWorkflow } from "@/lib/builder/agent-workflow"
+import { useCreateWorkflow } from "@/lib/hooks/use-create-workflow"
+import { modelName, toGatewayModel } from "@/lib/models"
 import type { Agent } from "@/lib/types"
 import { toast } from "sonner"
 import { CreateAgentDialog } from "@/components/create-agent-dialog"
@@ -49,6 +50,21 @@ export function AgentsDashboard() {
   // The address says which agent is open, so the command menu can link to it.
   const openAgentId = useSearchParams().get("agent")
   const editingAgent = agents.find(({ id }) => id === openAgentId)
+
+  const { creatingFrom, createWorkflow } = useCreateWorkflow()
+
+  // The workflow gets a copy: a later change of the agent does not change it.
+  const copyToWorkflow = ({ id, name, description, model, systemPrompt, tools }: Agent) =>
+    createWorkflow(id, {
+      name,
+      ...agentWorkflow({
+        label: name,
+        description,
+        model: toGatewayModel(model),
+        systemPrompt,
+        tools,
+      }),
+    })
 
   const handleDelete = async (id: string) => {
     try {
@@ -88,93 +104,78 @@ export function AgentsDashboard() {
           onAction={() => setCreateDialogOpen(true)}
         />
       ) : (
-        <>
-          <BentoGrid>
-            <BentoCard
-              icon={Bot}
-              title="Total Agents"
-              value={agents.length}
-              description="Configured agents in your workspace"
-              className="md:col-span-2"
-            />
-            <BentoCard
-              icon={History}
-              title="Latest Activity"
-              value={
-                agents.length > 0
-                  ? formatDistanceToNow(
-                      new Date(Math.max(...agents.map((a) => new Date(a.updatedAt).getTime()))),
-                      { addSuffix: true },
-                    )
-                  : "—"
-              }
-              description="Most recent agent update"
-            />
-          </BentoGrid>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {agents.map((agent) => (
-              <Card key={agent.id} className="group">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-md">
-                        <Bot className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-lg">{agent.name}</CardTitle>
-                        <p className="text-muted-foreground mt-0.5 text-xs">
-                          {modelName(agent.model)}
-                        </p>
-                      </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {agents.map((agent) => (
+            <Card key={agent.id} className="gap-3">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-md">
+                      <Bot className="h-5 w-5" />
                     </div>
-                    <div className="flex items-center gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" aria-label="Agent actions">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => setUrlParam("agent", agent.id)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => setDeletingAgentId(agent.id)}
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <div>
+                      <CardTitle className="text-lg">{agent.name}</CardTitle>
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        {modelName(agent.model)}
+                      </p>
                     </div>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="mb-4 line-clamp-2">
-                    {agent.description}
-                  </CardDescription>
-                  <div className="mb-4 flex flex-wrap gap-1.5">
-                    {agent.tools.slice(0, 3).map((toolId) => (
-                      <Badge key={toolId} variant="secondary">
-                        {toolId.replace("-", " ")}
-                      </Badge>
-                    ))}
-                    {agent.tools.length > 3 && (
-                      <Badge variant="secondary">+{agent.tools.length - 3} more</Badge>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" aria-label={`Actions of ${agent.name}`}>
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => setUrlParam("agent", agent.id)}>
+                        <Pencil className="mr-2 h-4 w-4" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => setDeletingAgentId(agent.id)}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </CardHeader>
+              <CardContent className="flex flex-1 flex-col">
+                <CardDescription className="mb-4 line-clamp-2">{agent.description}</CardDescription>
+                <div className="mb-4 flex flex-wrap gap-1.5">
+                  {agent.tools.slice(0, 3).map((toolId) => (
+                    <Badge key={toolId} variant="secondary">
+                      {toolId.replace("-", " ")}
+                    </Badge>
+                  ))}
+                  {agent.tools.length > 3 && (
+                    <Badge variant="secondary">+{agent.tools.length - 3} more</Badge>
+                  )}
+                </div>
+                <div className="mt-auto flex items-center justify-between gap-4">
+                  <p className="text-muted-foreground text-xs">
+                    Updated {formatDistanceToNow(new Date(agent.updatedAt), { addSuffix: true })}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={creatingFrom !== null}
+                    onClick={() => copyToWorkflow(agent)}
+                  >
+                    {creatingFrom === agent.id ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Workflow />
                     )}
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <p className="text-muted-foreground text-xs">
-                      Updated {formatDistanceToNow(new Date(agent.updatedAt), { addSuffix: true })}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </>
+                    Use in a workflow
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       )}
 
       <CreateAgentDialog

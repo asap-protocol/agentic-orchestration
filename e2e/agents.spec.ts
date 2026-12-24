@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { nodeOf } from "./open-workflow"
 
 test.describe("Agents dashboard", () => {
   test.beforeEach(async ({ page }) => {
@@ -50,4 +51,29 @@ test("one click on a tool changes it once, on the box and on its text", async ({
   await expect(tool).toBeChecked()
   await row.locator("span").last().click()
   await expect(tool).not.toBeChecked()
+})
+
+test("an agent goes into a new workflow with its model, prompt and tools", async ({ page }) => {
+  const agent = {
+    name: `E2E ${crypto.randomUUID()}`,
+    description: "Writes poems.",
+    model: "openai/gpt-4o-mini",
+    systemPrompt: "You are a poet.",
+    tools: ["calculate"],
+  }
+  await page.request.post("/api/agents", { data: agent })
+  await page.goto("/agents")
+  await page
+    .locator('[data-slot="card"]')
+    .filter({ hasText: agent.name })
+    .getByRole("button", { name: "Use in a workflow" })
+    .click()
+
+  await expect(page).toHaveURL(/\/builder\?workflow=/, { timeout: 25_000 })
+  await expect(page.locator(".react-flow__node")).toHaveCount(3)
+  await expect(nodeOf(page, "agent")).toContainText(agent.name)
+  await nodeOf(page, "agent").click()
+  await expect(page.getByRole("textbox", { name: "System Prompt" })).toHaveValue(agent.systemPrompt)
+  await expect(page.getByRole("checkbox", { name: /calculate/ })).toBeChecked()
+  await expect(page.getByRole("combobox", { name: "Model" })).toHaveText("GPT-4o mini")
 })
