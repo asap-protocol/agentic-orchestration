@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { Suspense } from "react"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -5,6 +6,8 @@ import { AsapAgentBanner } from "@/components/builder/asap-agent-banner"
 import { BuilderClient } from "@/components/builder/builder-client"
 import { fetchRegistryAgents } from "@/lib/registry"
 import { agentUrnSchema } from "@/lib/registry-schema"
+
+export const metadata: Metadata = { title: "Workflows" }
 
 export default async function BuilderPage({
   searchParams,

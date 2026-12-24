@@ -41,7 +41,7 @@ export function MCPManager() {
 
   return (
     <PageFrame
-      title="MCP Servers"
+      title="MCP servers"
       description="Manage Model Context Protocol servers and their capabilities"
       actions={
         <>

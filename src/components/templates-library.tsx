@@ -80,7 +80,7 @@ export function TemplatesLibrary() {
 
   return (
     <PageFrame
-      title="Workflow Templates"
+      title="Templates"
       description="Start with pre-built workflows and customize them for your needs"
     >
       <FilterBar

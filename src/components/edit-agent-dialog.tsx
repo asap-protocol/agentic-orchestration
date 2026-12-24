@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -34,14 +34,6 @@ export function EditAgentDialog({ agent, open, onOpenChange, onUpdated }: EditAg
   const [systemPrompt, setSystemPrompt] = useState(agent.systemPrompt)
   const [selectedTools, setSelectedTools] = useState<string[]>(agent.tools)
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    setName(agent.name)
-    setDescription(agent.description)
-    setModel(agent.model)
-    setSystemPrompt(agent.systemPrompt)
-    setSelectedTools(agent.tools)
-  }, [agent])
 
   const handleSubmit = async () => {
     if (!name.trim()) {

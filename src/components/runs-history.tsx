@@ -53,7 +53,7 @@ export function RunsHistory() {
 
   return (
     <PageFrame
-      title="Run History"
+      title="Runs"
       description={
         onlyWorkflowId && workflows ? (
           <>

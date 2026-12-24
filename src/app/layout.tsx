@@ -26,9 +26,8 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Agent Builder - AI Agent Platform",
+  title: { template: "%s · Agent Builder", default: "Agent Builder" },
   description: "Build, configure, and run AI agents with tool execution capabilities",
-  generator: "v0.app",
   icons: {
     icon: [
       {

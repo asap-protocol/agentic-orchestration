@@ -4,7 +4,15 @@ import { addNode, openNewWorkflow } from "./open-workflow"
 const REASON = "The database is down"
 
 test.describe("When every request fails", () => {
-  for (const path of ["/", "/builder", "/templates", "/connectors", "/mcp", "/runs", "/tools"]) {
+  for (const path of [
+    "/agents",
+    "/builder",
+    "/templates",
+    "/connectors",
+    "/mcp",
+    "/runs",
+    "/tools",
+  ]) {
     test(`${path} says why, and offers to try again`, async ({ page }) => {
       const crashes: string[] = []
       page.on("pageerror", (error) => crashes.push(error.message))

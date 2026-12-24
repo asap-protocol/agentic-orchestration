@@ -90,7 +90,7 @@ export function ConnectorRegistry() {
 
   return (
     <PageFrame
-      title="Connector Registry"
+      title="Connectors"
       description="Manage all your data and tool connections in one place"
     >
       <div className="grid gap-4 md:grid-cols-2">

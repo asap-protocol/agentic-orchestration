@@ -18,7 +18,7 @@ test("a run of a workflow shows in the run history", async ({ page }) => {
 
   await page.getByRole("link", { name: "See all runs of this workflow" }).click()
   await expect(page).toHaveURL(`/runs?workflowId=${workflow.id}`)
-  await expect(page.getByRole("heading", { name: "Run History" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Runs", exact: true })).toBeVisible()
   const run = page.getByRole("main").getByRole("listitem")
   await expect(run).toHaveCount(1)
   await expect(run).toContainText(workflow.name)

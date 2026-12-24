@@ -1,8 +1,10 @@
 "use client"
 
 import { useState } from "react"
+import { useSearchParams } from "next/navigation"
 import useSWR from "swr"
 import { Plus, Bot, MoreHorizontal, Pencil, Trash2, History } from "lucide-react"
+import { setUrlParam } from "@/components/filter-bar"
 import { PageFrame } from "@/components/page-frame"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -43,8 +45,10 @@ export function AgentsDashboard() {
     mutate,
   } = useSWR<Agent[]>("/api/agents", fetchJson)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
-  const [editingAgent, setEditingAgent] = useState<Agent | null>(null)
   const [deletingAgentId, setDeletingAgentId] = useState<string | null>(null)
+  // The address says which agent is open, so the command menu can link to it.
+  const openAgentId = useSearchParams().get("agent")
+  const editingAgent = agents.find(({ id }) => id === openAgentId)
 
   const handleDelete = async (id: string) => {
     try {
@@ -131,7 +135,7 @@ export function AgentsDashboard() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => setEditingAgent(agent)}>
+                          <DropdownMenuItem onClick={() => setUrlParam("agent", agent.id)}>
                             <Pencil className="mr-2 h-4 w-4" />
                             Edit
                           </DropdownMenuItem>
@@ -181,9 +185,10 @@ export function AgentsDashboard() {
 
       {editingAgent && (
         <EditAgentDialog
+          key={editingAgent.id}
           agent={editingAgent}
-          open={!!editingAgent}
-          onOpenChange={(open) => !open && setEditingAgent(null)}
+          open
+          onOpenChange={(open) => !open && setUrlParam("agent", "")}
           onUpdated={() => mutate()}
         />
       )}

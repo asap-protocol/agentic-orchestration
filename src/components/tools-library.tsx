@@ -40,10 +40,7 @@ export function ToolsLibrary() {
   )
 
   return (
-    <PageFrame
-      title="Tools Library"
-      description="Browse and explore available tools for your agents"
-    >
+    <PageFrame title="Tools" description="Browse and explore available tools for your agents">
       <FilterBar
         filter={CATEGORY_FILTER}
         placeholder="Search tools..."

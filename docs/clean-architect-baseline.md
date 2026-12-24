@@ -5,7 +5,7 @@
 - `/`
 - `/builder`
 - `/connectors`
-- `/marketplace`
+- `/registry`
 - `/mcp`
 - `/runs`
 - `/settings`

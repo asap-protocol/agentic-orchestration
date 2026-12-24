@@ -5,8 +5,8 @@ test.describe("Tools library", () => {
     await page.goto("/tools")
   })
 
-  test("shows Tools Library heading and description", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: /Tools Library/i })).toBeVisible({
+  test("shows the Tools heading and description", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Tools", exact: true })).toBeVisible({
       timeout: 10_000,
     })
     await expect(page.getByText(/Browse and explore available tools/i)).toBeVisible()
@@ -27,7 +27,7 @@ test.describe("Tools library", () => {
     await expect(page.getByPlaceholder("Search tools...")).toHaveValue("no such tool")
     await expect(page.getByText("Showing 0 tools")).toBeVisible()
 
-    await page.getByRole("link", { name: "Tools" }).click()
+    await page.getByRole("link", { name: "Tools", exact: true }).click()
     await expect(page).toHaveURL("/tools")
     await expect(page.getByPlaceholder("Search tools...")).toHaveValue("")
     await expect(page.getByText("No tools found")).toHaveCount(0)
