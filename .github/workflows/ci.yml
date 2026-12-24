@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main, feat/asap-integration]
+  # To any branch, so a pull request on top of another one has its checks too.
   pull_request:
-    branches: [main, feat/asap-integration]
 
 jobs:
   check:
