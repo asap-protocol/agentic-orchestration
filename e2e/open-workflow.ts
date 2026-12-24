@@ -11,3 +11,8 @@ export async function openNewWorkflow(page: Page, content: Partial<Workflow> = {
   await expect(page.getByTestId("builder-toolbar")).toBeVisible({ timeout: 25_000 })
   return workflow
 }
+
+export async function addNode(page: Page, label: string) {
+  await page.getByRole("button", { name: "Add node" }).click()
+  await page.getByRole("option", { name: label }).click()
+}

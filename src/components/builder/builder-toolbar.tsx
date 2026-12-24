@@ -97,7 +97,7 @@ export function BuilderToolbar({
   )
 }
 
-/** Goes inside the canvas, at the bottom left. */
+/** Goes at the bottom of the rail. */
 export function CanvasControls({ onAutoLayout }: { onAutoLayout: () => void }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow()
   const { zoom } = useViewport()
@@ -108,7 +108,7 @@ export function CanvasControls({ onAutoLayout }: { onAutoLayout: () => void }) {
     { label: "Auto layout", icon: ArrowDownUp, onClick: onAutoLayout },
   ]
   return (
-    <div className="bg-card absolute bottom-4 left-4 z-10 flex flex-col items-center rounded-lg border p-1">
+    <div className="mt-auto flex flex-col items-center">
       {controls.map(({ label, icon: Icon, onClick }) => (
         <Button
           key={label}

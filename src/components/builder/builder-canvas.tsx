@@ -55,8 +55,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const router = useRouter()
   const { screenToFlowPosition, zoomIn, zoomOut, fitView } = useReactFlow()
 
-  const [showSidebar, setShowSidebar] = useState(true)
-  const [showProperties, setShowProperties] = useState(true)
   const [showVersionHistory, setShowVersionHistory] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [menuType, setMenuType] = useState<"node" | "pane" | null>(null)
@@ -157,9 +155,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }, [flushDrafts])
 
   const selectedNodeIds = nodes.filter((n) => n.selected).map((n) => n.id)
-  const selectedNodeId = selectedNodeIds[0] ?? null
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
-  const savedNode = workflow?.nodes.find((n) => n.id === selectedNodeId)
+  const savedNode =
+    selectedNodeIds.length === 1
+      ? workflow?.nodes.find((n) => n.id === selectedNodeIds[0])
+      : undefined
   const selectedNode = savedNode && { ...savedNode, data: drafts[savedNode.id] ?? savedNode.data }
 
   const { handleCopy, handlePaste, handleDuplicate, handleDuplicateById, handleCopyById } =
@@ -231,6 +231,14 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     setNodes,
     setEdges,
   ])
+
+  const handleSelect = useCallback(
+    (nodeIds: string[]) => {
+      setNodes((nds) => nds.map((n) => ({ ...n, selected: nodeIds.includes(n.id) })))
+      setEdges((eds) => eds.map((e) => ({ ...e, selected: false })))
+    },
+    [setNodes, setEdges],
+  )
 
   const handleSelectAll = useCallback(() => {
     setNodes((nds) => nds.map((n) => ({ ...n, selected: true })))
@@ -429,12 +437,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         <DraftStatusText status={draftStatus} onRetry={flushDrafts} />
       </BuilderToolbar>
 
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <NodeSidebar
-          isOpen={showSidebar}
-          onToggle={() => setShowSidebar(!showSidebar)}
-          onAddNode={handleAddNode}
-        />
+      {/* Clip, not hidden: a panel that slides in must not scroll the canvas, which closes the menus. */}
+      <div className="relative flex min-h-0 flex-1 overflow-clip">
+        <NodeSidebar onAddNode={handleAddNode}>
+          <CanvasControls onAutoLayout={handleAutoLayout} />
+        </NodeSidebar>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div
@@ -449,7 +456,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               const raw = e.dataTransfer.getData("application/json")
               if (!raw) return
               try {
-                const { type } = JSON.parse(raw) as { type: NodeType; label: string }
+                const { type } = JSON.parse(raw) as { type: NodeType }
                 if (!Object.hasOwn(NODE_TYPES, type)) return
                 const flowPos = screenToFlowPosition({ x: e.clientX, y: e.clientY })
                 const snapped = {
@@ -490,7 +497,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               proOptions={{ hideAttribution: true }}
             >
               <Background gap={GRID_SIZE} size={1} color="var(--border)" />
-              <CanvasControls onAutoLayout={handleAutoLayout} />
               <Button
                 variant="outline"
                 size="sm"
@@ -572,9 +578,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         </div>
 
         <NodePropertiesPanel
-          isOpen={showProperties}
-          onToggle={() => setShowProperties(!showProperties)}
           node={selectedNode}
+          onClose={() => handleSelect([])}
           onChange={(data) => selectedNode && editNode(selectedNode.id, data)}
           onCommit={flushDrafts}
         />
