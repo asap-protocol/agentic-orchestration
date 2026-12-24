@@ -4,7 +4,10 @@ import { WorkflowExecutor } from "@/lib/workflow-executor"
 import { workflowTemplates } from "@/lib/workflow-templates"
 import type { NodeType, Workflow } from "@/lib/workflow-types"
 
-vi.mock("ai", () => ({ generateText: vi.fn() }))
+vi.mock("ai", async (importActual) => ({
+  ...(await importActual<typeof import("ai")>()),
+  generateText: vi.fn(),
+}))
 
 /** Start, the given nodes one after the other, and End. */
 function workflowOf(...types: NodeType[]): Workflow {
@@ -33,6 +36,19 @@ describe("WorkflowExecutor", () => {
 
     expect(run.status).toBe("failed")
     expect(run.completedAt).toBeInstanceOf(Date)
+  })
+
+  it("gives an agent only the tool that does real work", async () => {
+    vi.mocked(generateText).mockResolvedValue({ text: "4" } as never)
+    const workflow = workflowOf("agent")
+    workflow.nodes[1].data.tools = ["web-search", "calculate"]
+    await new WorkflowExecutor(workflow, "2 + 2").execute()
+
+    const { calculate, ...others } = vi.mocked(generateText).mock.lastCall![0].tools!
+    expect(others).toEqual({})
+    expect(await calculate.execute!({ expression: "2 + 2" }, {} as never)).toMatchObject({
+      result: 4,
+    })
   })
 
   it("marks the steps that did no real work", async () => {

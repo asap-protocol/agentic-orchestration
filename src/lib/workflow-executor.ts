@@ -7,8 +7,9 @@ import {
   type ExecutionLog,
   type NodeExecutionResult,
 } from "./workflow-types"
+import { calculateTool } from "./calculate-tool"
 import { toGatewayModel } from "./models"
-import { generateText, type ModelMessage } from "ai"
+import { generateText, isStepCount, type ModelMessage } from "ai"
 
 /** A run that goes in a circle stops after this many steps. */
 const MAX_STEPS = 50
@@ -209,6 +210,11 @@ export class WorkflowExecutor {
         model,
         system: systemPrompt,
         messages: this.execution.context.messages as ModelMessage[],
+        // The other tools give invented answers, so a run does not call them.
+        ...(node.data.tools?.includes("calculate") && {
+          tools: { calculate: calculateTool },
+          stopWhen: isStepCount(5),
+        }),
       })
 
       this.execution.context.messages.push({

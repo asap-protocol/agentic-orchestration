@@ -7,6 +7,7 @@ export const builtInTools: Tool[] = [
     description: "Search the web for current information",
     inputSchema: { query: { type: "string", description: "Search query" } },
     category: "web",
+    simulated: true,
   },
   {
     id: "get-weather",
@@ -14,6 +15,7 @@ export const builtInTools: Tool[] = [
     description: "Get current weather for a location",
     inputSchema: { location: { type: "string", description: "City name" } },
     category: "data",
+    simulated: true,
   },
   {
     id: "calculate",
@@ -28,6 +30,7 @@ export const builtInTools: Tool[] = [
     description: "Execute Python code and return results",
     inputSchema: { code: { type: "string", description: "Python code to execute" } },
     category: "code",
+    simulated: true,
   },
   {
     id: "file-search",
@@ -35,5 +38,6 @@ export const builtInTools: Tool[] = [
     description: "Search through uploaded files",
     inputSchema: { query: { type: "string", description: "Search query" } },
     category: "data",
+    simulated: true,
   },
 ]

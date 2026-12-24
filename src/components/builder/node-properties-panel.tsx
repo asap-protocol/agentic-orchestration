@@ -2,6 +2,7 @@
 
 import { ArrowRight, X } from "lucide-react"
 import { ModelSelect } from "@/components/model-select"
+import { ToolsField } from "@/components/tools-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -109,6 +110,14 @@ export function NodePropertiesPanel({
                 className="resize-none"
               />
             </div>
+
+            <ToolsField
+              value={formData.tools ?? []}
+              onChange={(tools) => {
+                onChange({ ...formData, tools })
+                onCommit()
+              }}
+            />
           </>
         )}
 
