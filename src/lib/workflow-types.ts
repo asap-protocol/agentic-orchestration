@@ -38,7 +38,6 @@ export interface NodeData {
   tools?: string[]
   guardrailType?: "jailbreak" | "pii" | "custom"
   guardrailConfig?: Record<string, unknown>
-  condition?: string
   mcpServer?: string
   fileTypes?: string[]
 }

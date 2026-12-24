@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { openNewWorkflow } from "./open-workflow"
+import { addNode, openNewWorkflow } from "./open-workflow"
 
 test("versions: save, restore, undo the restore, and delete", async ({ page }) => {
   await openNewWorkflow(page)
@@ -11,7 +11,7 @@ test("versions: save, restore, undo the restore, and delete", async ({ page }) =
   await page.getByRole("button", { name: "Save version" }).click()
   await expect(restoreButtons).toHaveCount(1)
 
-  await page.getByRole("button", { name: /^Agent AI agent/ }).click()
+  await addNode(page, "Agent")
   await expect(nodes).toHaveCount(1)
   await restoreButtons.click()
   await expect(nodes).toHaveCount(0)
@@ -39,7 +39,7 @@ test("a restore stops when it cannot save what it replaces", async ({ page }) =>
   await openNewWorkflow(page)
   await page.getByRole("button", { name: "Version history" }).click()
   await page.getByRole("button", { name: "Save version" }).click()
-  await page.getByRole("button", { name: /^Agent AI agent/ }).click()
+  await addNode(page, "Agent")
   await expect(page.locator(".react-flow__node")).toHaveCount(1)
 
   await page.route("**/versions", (route) => route.fulfill({ status: 500, json: {} }))

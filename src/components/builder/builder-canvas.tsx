@@ -8,7 +8,9 @@ import {
   ReactFlow,
   ReactFlowProvider,
   Background,
+  MiniMap,
   useReactFlow,
+  useNodesInitialized,
   useNodesState,
   useEdgesState,
   type Node,
@@ -45,9 +47,13 @@ import { NODE_TYPES } from "./node-types"
 import { useBuilderHistory } from "./hooks/use-builder-history"
 import { useBuilderExecutionHighlight } from "./hooks/use-builder-execution-highlight"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
+import { useShowWorkflow } from "./hooks/use-show-workflow"
 import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
 import { requestsSettled } from "./safe-fetch"
 import { useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
+
+/** A smaller workflow fits on the screen. */
+const MINI_MAP_FROM = 12
 
 const workflowHref = (id: string) => `/builder?workflow=${id}`
 
@@ -55,8 +61,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const router = useRouter()
   const { screenToFlowPosition, zoomIn, zoomOut, fitView } = useReactFlow()
 
-  const [showSidebar, setShowSidebar] = useState(true)
-  const [showProperties, setShowProperties] = useState(true)
   const [showVersionHistory, setShowVersionHistory] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [menuType, setMenuType] = useState<"node" | "pane" | null>(null)
@@ -113,10 +117,24 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
 
-  const addedNodeIdsRef = useRef<string[]>([])
-  const selectWhenLoaded = useCallback((nodeIds: string[]) => {
-    addedNodeIdsRef.current = nodeIds
+  const addedIdsRef = useRef<string[]>([])
+  const selectWhenLoaded = useCallback((ids: string[]) => {
+    addedIdsRef.current = ids
   }, [])
+
+  const showWorkflow = useShowWorkflow()
+  const areNodesMeasured = useNodesInitialized()
+  const nextViewRef = useRef<"opened" | "arranged" | null>("opened")
+  const showWhenArranged = useCallback(() => {
+    nextViewRef.current = "arranged"
+  }, [])
+  useEffect(() => {
+    // The first node of an empty workflow must stay where the user put it.
+    if (workflow?.nodes.length === 0) nextViewRef.current = null
+    if (!nextViewRef.current || !areNodesMeasured) return
+    showWorkflow(nextViewRef.current === "arranged" ? { duration: 240 } : undefined)
+    nextViewRef.current = null
+  }, [workflow, nodes, areNodesMeasured, showWorkflow])
 
   const {
     isLayoutTransitioning,
@@ -124,6 +142,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleRemoveFromFrame,
     handleFrameLabelChange,
     handleConnect,
+    handleBranchLabelChange,
     handleNodeDragStop,
     handleAddNode,
     handleAddFrame,
@@ -136,7 +155,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     saveToHistory,
     mutateWorkflow,
     screenToFlowPosition,
-    onNodesAdded: selectWhenLoaded,
+    onAdded: selectWhenLoaded,
+    onArranged: showWhenArranged,
   })
 
   const saveVersion = useCallback(async () => {
@@ -157,9 +177,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }, [flushDrafts])
 
   const selectedNodeIds = nodes.filter((n) => n.selected).map((n) => n.id)
-  const selectedNodeId = selectedNodeIds[0] ?? null
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
-  const savedNode = workflow?.nodes.find((n) => n.id === selectedNodeId)
+  const savedNode =
+    selectedNodeIds.length === 1
+      ? workflow?.nodes.find((n) => n.id === selectedNodeIds[0])
+      : undefined
   const selectedNode = savedNode && { ...savedNode, data: drafts[savedNode.id] ?? savedNode.data }
 
   const { handleCopy, handlePaste, handleDuplicate, handleDuplicateById, handleCopyById } =
@@ -197,12 +219,14 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         },
       }))
     }
-    // The server does not know what is selected: keep it, or move it to the nodes just added.
-    const addedNodeIds = addedNodeIdsRef.current
-    const hasAddedNodes = flowNodes.some((n) => addedNodeIds.includes(n.id))
-    if (hasAddedNodes) addedNodeIdsRef.current = []
+    // The server does not know what is selected: keep it, or move it to what the user just added.
+    const addedIds = addedIdsRef.current
+    const hasAdded = [...workflow.nodes, ...workflow.connections].some(({ id }) =>
+      addedIds.includes(id),
+    )
+    if (hasAdded) addedIdsRef.current = []
     const isSelectedIn = (current: { id: string; selected?: boolean }[], id: string) =>
-      hasAddedNodes ? addedNodeIds.includes(id) : current.some((c) => c.id === id && c.selected)
+      hasAdded ? addedIds.includes(id) : current.some((c) => c.id === id && c.selected)
     setNodes((current) =>
       flowNodes.map((n) => ({
         ...n,
@@ -218,7 +242,13 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
       }).map((edge) => ({
         ...edge,
         selected: isSelectedIn(current, edge.id),
-        data: { ...edge.data, onDelete: () => handleDelete([], [edge.id]) },
+        data: {
+          ...edge.data,
+          onDelete: () => handleDelete([], [edge.id]),
+          ...(workflow.nodes.some(({ id, type }) => id === edge.source && type === "condition") && {
+            onLabelChange: (label: string) => handleBranchLabelChange(edge.id, label),
+          }),
+        },
       })),
     )
   }, [
@@ -228,9 +258,18 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     isLayoutTransitioning,
     handleDelete,
     handleFrameLabelChange,
+    handleBranchLabelChange,
     setNodes,
     setEdges,
   ])
+
+  const handleSelect = useCallback(
+    (nodeIds: string[]) => {
+      setNodes((nds) => nds.map((n) => ({ ...n, selected: nodeIds.includes(n.id) })))
+      setEdges((eds) => eds.map((e) => ({ ...e, selected: false })))
+    },
+    [setNodes, setEdges],
+  )
 
   const handleSelectAll = useCallback(() => {
     setNodes((nds) => nds.map((n) => ({ ...n, selected: true })))
@@ -429,12 +468,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         <DraftStatusText status={draftStatus} onRetry={flushDrafts} />
       </BuilderToolbar>
 
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <NodeSidebar
-          isOpen={showSidebar}
-          onToggle={() => setShowSidebar(!showSidebar)}
-          onAddNode={handleAddNode}
-        />
+      {/* Clip, not hidden: a panel that slides in must not scroll the canvas, which closes the menus. */}
+      <div className="relative flex min-h-0 flex-1 overflow-clip">
+        <NodeSidebar onAddNode={handleAddNode}>
+          <CanvasControls onAutoLayout={handleAutoLayout} />
+        </NodeSidebar>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div
@@ -449,7 +487,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               const raw = e.dataTransfer.getData("application/json")
               if (!raw) return
               try {
-                const { type } = JSON.parse(raw) as { type: NodeType; label: string }
+                const { type } = JSON.parse(raw) as { type: NodeType }
                 if (!Object.hasOwn(NODE_TYPES, type)) return
                 const flowPos = screenToFlowPosition({ x: e.clientX, y: e.clientY })
                 const snapped = {
@@ -477,7 +515,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               nodeTypes={nodeTypes}
               snapToGrid
               snapGrid={[GRID_SIZE, GRID_SIZE]}
-              fitView
               minZoom={0.25}
               maxZoom={2}
               panOnDrag={[1, 2]}
@@ -490,7 +527,16 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               proOptions={{ hideAttribution: true }}
             >
               <Background gap={GRID_SIZE} size={1} color="var(--border)" />
-              <CanvasControls onAutoLayout={handleAutoLayout} />
+              {workflow.nodes.length > MINI_MAP_FROM && (
+                <MiniMap
+                  position="bottom-left"
+                  pannable
+                  zoomable
+                  className="!bg-card rounded-lg border"
+                  maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
+                  nodeColor={({ type }) => `var(--${NODE_TYPES[type as NodeType].colorToken})`}
+                />
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -572,11 +618,18 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         </div>
 
         <NodePropertiesPanel
-          isOpen={showProperties}
-          onToggle={() => setShowProperties(!showProperties)}
           node={selectedNode}
+          onClose={() => handleSelect([])}
           onChange={(data) => selectedNode && editNode(selectedNode.id, data)}
           onCommit={flushDrafts}
+          branches={workflow.connections
+            .filter(({ sourceId }) => sourceId === selectedNode?.id)
+            .map(({ id, label, targetId }) => ({
+              id,
+              label,
+              targetLabel: workflow.nodes.find((n) => n.id === targetId)?.data.label ?? targetId,
+            }))}
+          onBranchLabelChange={handleBranchLabelChange}
         />
 
         <VersionHistoryPanel

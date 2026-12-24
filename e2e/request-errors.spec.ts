@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { openNewWorkflow } from "./open-workflow"
+import { addNode, openNewWorkflow } from "./open-workflow"
 
 const REASON = "The database is down"
 
@@ -27,7 +27,7 @@ test.describe("When every request fails", () => {
   test("an action in the builder says what failed", async ({ page }) => {
     await openNewWorkflow(page)
     await page.route("**/nodes", (route) => route.fulfill({ status: 500, json: { error: REASON } }))
-    await page.getByRole("button", { name: /^Agent AI agent/ }).click()
+    await addNode(page, "Agent")
 
     await expect(page.getByText("Could not add the node")).toBeVisible()
     await expect(page.getByText(REASON)).toBeVisible()

@@ -3,7 +3,7 @@
 import { toast } from "sonner"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Connection as ReactFlowConnection, Node, XYPosition } from "@xyflow/react"
-import type { NodeType, Position, Workflow, WorkflowNode } from "@/lib/workflow-types"
+import type { Connection, NodeType, Position, Workflow, WorkflowNode } from "@/lib/workflow-types"
 import type { WorkflowNodeData } from "../canvas-node"
 import { GRID_SIZE } from "../builder-constants"
 import { NODE_TYPES } from "../node-types"
@@ -19,7 +19,9 @@ export function useBuilderGraphMutations(options: {
   saveToHistory: SaveToHistory
   mutateWorkflow: (id: string) => void
   screenToFlowPosition: (position: XYPosition) => XYPosition
-  onNodesAdded: (nodeIds: string[]) => void
+  /** Selects the new nodes or connections. */
+  onAdded: (ids: string[]) => void
+  onArranged: () => void
 }) {
   const {
     workflowId,
@@ -27,7 +29,8 @@ export function useBuilderGraphMutations(options: {
     saveToHistory,
     mutateWorkflow,
     screenToFlowPosition,
-    onNodesAdded,
+    onAdded,
+    onArranged,
   } = options
 
   const layoutTransitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -132,8 +135,28 @@ export function useBuilderGraphMutations(options: {
         },
       )
       if (response.ok) {
+        // A selected branch without a label asks for it.
+        const isBranch = workflow.nodes.some(
+          ({ id, type }) => id === connection.source && type === "condition",
+        )
+        if (isBranch) onAdded([((await response.json()) as Connection).id])
         saveToHistory(previous)
       }
+      mutateWorkflow(workflowId)
+    },
+    [workflowId, workflow, saveToHistory, mutateWorkflow, onAdded],
+  )
+
+  const handleBranchLabelChange = useCallback(
+    async (connectionId: string, label: string) => {
+      if (!workflowId || !workflow) return
+      const previous = workflow
+      const response = await safeFetch(
+        "Could not change the label",
+        `/api/workflows/${workflowId}/connections/${connectionId}`,
+        jsonBody("PATCH", { label }),
+      )
+      if (response.ok) saveToHistory(previous)
       mutateWorkflow(workflowId)
     },
     [workflowId, workflow, saveToHistory, mutateWorkflow],
@@ -218,12 +241,12 @@ export function useBuilderGraphMutations(options: {
       )
       if (response.ok) {
         const node: WorkflowNode = await response.json()
-        onNodesAdded([node.id])
+        onAdded([node.id])
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition, onNodesAdded],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, screenToFlowPosition, onAdded],
   )
 
   const handleAddFrame = useCallback(() => {
@@ -245,6 +268,7 @@ export function useBuilderGraphMutations(options: {
     )
     if (response.ok) {
       saveToHistory(previous)
+      onArranged()
       mutateWorkflow(workflowId)
       toast.success("Nodes arranged")
       layoutTransitionTimeoutRef.current = setTimeout(() => {
@@ -254,7 +278,7 @@ export function useBuilderGraphMutations(options: {
     } else {
       setIsLayoutTransitioning(false)
     }
-  }, [workflowId, workflow, saveToHistory, mutateWorkflow])
+  }, [workflowId, workflow, saveToHistory, mutateWorkflow, onArranged])
 
   const handleDelete = useCallback(
     async (nodeIds: string[], connectionIds: string[] = []) => {
@@ -300,6 +324,7 @@ export function useBuilderGraphMutations(options: {
     handleRemoveFromFrame,
     handleFrameLabelChange,
     handleConnect,
+    handleBranchLabelChange,
     handleNodeDragStop,
     handleAddNode,
     handleAddFrame,

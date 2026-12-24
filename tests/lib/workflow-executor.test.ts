@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { generateText } from "ai"
 import { WorkflowExecutor } from "@/lib/workflow-executor"
+import { workflowTemplates } from "@/lib/workflow-templates"
 import type { NodeType, Workflow } from "@/lib/workflow-types"
 
 vi.mock("ai", () => ({ generateText: vi.fn() }))
@@ -49,16 +50,97 @@ describe("WorkflowExecutor", () => {
     let updates = 0
     const run = await new WorkflowExecutor(workflow, "hi", () => {
       // A run without an end also blocks the timer that stops a slow test.
-      if (++updates > 100) throw new Error("The run did not stop")
+      if (++updates > 1000) throw new Error("The run did not stop")
     }).execute()
 
     expect(run.status).toBe("failed")
     expect(run.completedAt).toBeInstanceOf(Date)
-    expect(run.logs.at(-1)?.message).toContain("guardrail → file-search → guardrail")
-    expect(run.logs.filter((log) => log.simulated).map((log) => log.nodeId)).toEqual([
-      "mcp",
-      "guardrail",
-      "file-search",
-    ])
+    expect(run.logs.at(-1)?.message).toMatch(
+      /50 steps.*(guardrail → file-search → guardrail|file-search → guardrail → file-search)/,
+    )
+  })
+
+  it("does not count a long workflow as a circle", async () => {
+    const workflow = workflowOf("mcp")
+    const [start, end] = [workflow.nodes[0], workflow.nodes[2]]
+    const steps = Array.from({ length: 60 }, (_, i) => ({ ...workflow.nodes[1], id: `mcp-${i}` }))
+    workflow.nodes = [start, ...steps, end]
+    workflow.connections = workflow.nodes
+      .slice(1)
+      .map(({ id }, i) => ({ id: `c${i}`, sourceId: workflow.nodes[i].id, targetId: id }))
+
+    expect((await new WorkflowExecutor(workflow, "hi").execute()).status).toBe("completed")
+  })
+})
+
+describe("WorkflowExecutor conditions", () => {
+  /** Start → condition → one step for each label. */
+  async function branchOf(output: string, labels: (string | undefined)[]) {
+    const workflow = workflowOf("condition")
+    workflow.nodes.push(
+      ...labels.map((label, i) => ({
+        id: `branch-${i}`,
+        type: "mcp" as const,
+        position: { x: 0, y: 0 },
+        data: { label: `Step ${label}` },
+      })),
+    )
+    workflow.connections = [
+      workflow.connections[0],
+      ...labels.map((label, i) => ({
+        id: `b${i}`,
+        sourceId: "condition",
+        targetId: `branch-${i}`,
+        label,
+      })),
+    ]
+    const run = await new WorkflowExecutor(workflow, output).execute()
+    const step = run.logs.find(({ nodeId }) => nodeId.startsWith("branch-"))
+    return { run, label: step && labels[Number(step.nodeId.replace("branch-", ""))] }
+  }
+
+  it.each([
+    ["billing", ["technical", "billing"], "billing"],
+    ["It is a Billing question.", ["technical", "billing"], "billing"],
+    ["review-needed: it is not safe", ["safe", "review"], "review"],
+    ["unsafe", ["safe", "else"], "else"],
+    ["general", ["technical", "billing", "else"], "else"],
+    ["somewhere else, a billing case", ["else", "billing"], "billing"],
+    ["review needed", ["review", "review needed"], "review needed"],
+    ["É uma dúvida técnica", ["vida", "técnica"], "técnica"],
+    ["costs (USD)", ["(usd)", "else"], "(usd)"],
+  ])("%s with %j goes to %s", async (output, labels, expected) => {
+    expect((await branchOf(output, labels)).label).toBe(expected)
+  })
+
+  it("fails when no label matches, and names the output and the labels", async () => {
+    const { run, label } = await branchOf("general", ["technical", undefined])
+
+    expect(label).toBeUndefined()
+    expect(run.status).toBe("failed")
+    expect(run.logs.at(-1)).toMatchObject({ nodeId: "condition", type: "error" })
+    expect(run.logs.at(-1)?.message).toContain('"general"')
+    expect(run.logs.at(-1)?.message).toContain("technical")
+  })
+
+  it.each([
+    ["My invoice is wrong", "billing", "Billing Support Agent"],
+    ["The app crashes", "technical", "Technical Support Agent"],
+    ["Where is your office?", "general", "General Support Agent"],
+  ])("Customer Support sends “%s” to its agent", async (message, classification, agent) => {
+    const { nodes, connections } = workflowTemplates[0]
+    vi.mocked(generateText).mockResolvedValue({ text: classification } as never)
+    const run = await new WorkflowExecutor(
+      {
+        ...workflowOf(),
+        nodes: nodes.map((node, i) => ({ ...node, id: `node-${i}`, position: { x: 0, y: 0 } })),
+        connections: connections.map((connection, i) => ({ ...connection, id: `c${i}` })),
+      },
+      message,
+    ).execute()
+
+    expect(run.status).toBe("completed")
+    const agents = run.logs.filter(({ type, data }) => type === "success" && data)
+    expect(nodes[Number(agents.at(-1)?.nodeId.replace("node-", ""))].data.label).toBe(agent)
   })
 })

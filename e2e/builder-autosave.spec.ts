@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { openNewWorkflow } from "./open-workflow"
+import { addNode, openNewWorkflow } from "./open-workflow"
 
 const twoAgents = {
   nodes: ["First", "Second"].map((label, i) => ({
@@ -53,7 +53,7 @@ test.describe("Edits in the builder", () => {
 
   test("a new node is selected, ready to edit", async ({ page }) => {
     await openNewWorkflow(page)
-    await page.getByRole("button", { name: /^Agent AI agent/ }).click()
+    await addNode(page, "Agent")
     await expect(page.getByLabel("Label")).toHaveValue("New Agent")
 
     await page.locator(".react-flow__node").click()

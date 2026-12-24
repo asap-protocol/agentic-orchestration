@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { openNewWorkflow } from "./open-workflow"
+import { addNode, openNewWorkflow } from "./open-workflow"
 
 test.describe("Builder Context Menu", () => {
   test.beforeEach(async ({ page }) => {
@@ -24,7 +24,7 @@ test.describe("Builder Context Menu", () => {
 
   test("should show node context menu on right-click", async ({ page }) => {
     const node = page.locator(".react-flow__node").first()
-    await page.getByRole("button", { name: /^Agent AI agent/ }).click()
+    await addNode(page, "Agent")
     await expect(node).toBeVisible()
 
     const nodeBox = await node.boundingBox()
@@ -56,7 +56,7 @@ test.describe("Builder Context Menu", () => {
       }
     })
 
-    await page.getByRole("button", { name: /^Agent AI agent/ }).click()
+    await addNode(page, "Agent")
     await page.locator(".react-flow__node").first().click({ button: "right" })
     await page.keyboard.press("Escape")
     await page.locator(".react-flow__pane").click({ button: "right", position: { x: 80, y: 80 } })

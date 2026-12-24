@@ -6,7 +6,8 @@ export interface WorkflowTemplate {
   description: string
   category: "customer-support" | "data-analysis" | "content-creation" | "automation" | "research"
   thumbnail?: string
-  nodes: Omit<WorkflowNode, "id">[]
+  /** Auto layout gives the positions, when the template becomes a workflow. */
+  nodes: Omit<WorkflowNode, "id" | "position">[]
   connections: Omit<Connection, "id">[]
   tags: string[]
   usageCount: number
@@ -24,12 +25,10 @@ export const workflowTemplates: WorkflowTemplate[] = [
     nodes: [
       {
         type: "start",
-        position: { x: 100, y: 200 },
         data: { label: "Customer Inquiry" },
       },
       {
         type: "agent",
-        position: { x: 350, y: 150 },
         data: {
           label: "Classifier Agent",
           description: "Classifies inquiry type",
@@ -40,15 +39,12 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "condition",
-        position: { x: 600, y: 200 },
         data: {
           label: "Route by Type",
-          condition: "classification === 'technical'",
         },
       },
       {
         type: "agent",
-        position: { x: 850, y: 100 },
         data: {
           label: "Technical Support Agent",
           model: "openai/gpt-4o",
@@ -59,7 +55,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "agent",
-        position: { x: 850, y: 250 },
         data: {
           label: "Billing Support Agent",
           model: "openai/gpt-4o",
@@ -68,8 +63,16 @@ export const workflowTemplates: WorkflowTemplate[] = [
         },
       },
       {
+        type: "agent",
+        data: {
+          label: "General Support Agent",
+          model: "openai/gpt-4o",
+          systemPrompt:
+            "You are a customer support specialist. Help customers with questions that are not about billing or a technical issue.",
+        },
+      },
+      {
         type: "end",
-        position: { x: 1100, y: 200 },
         data: { label: "Response Sent" },
       },
     ],
@@ -78,8 +81,10 @@ export const workflowTemplates: WorkflowTemplate[] = [
       { sourceId: "node-1", targetId: "node-2" },
       { sourceId: "node-2", targetId: "node-3", label: "technical" },
       { sourceId: "node-2", targetId: "node-4", label: "billing" },
-      { sourceId: "node-3", targetId: "node-5" },
-      { sourceId: "node-4", targetId: "node-5" },
+      { sourceId: "node-2", targetId: "node-5", label: "else" },
+      { sourceId: "node-3", targetId: "node-6" },
+      { sourceId: "node-4", targetId: "node-6" },
+      { sourceId: "node-5", targetId: "node-6" },
     ],
   },
   {
@@ -92,12 +97,10 @@ export const workflowTemplates: WorkflowTemplate[] = [
     nodes: [
       {
         type: "start",
-        position: { x: 100, y: 200 },
         data: { label: "Content Submitted" },
       },
       {
         type: "guardrail",
-        position: { x: 350, y: 200 },
         data: {
           label: "PII Detection",
           guardrailType: "pii",
@@ -105,7 +108,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "guardrail",
-        position: { x: 600, y: 200 },
         data: {
           label: "Jailbreak Detection",
           guardrailType: "jailbreak",
@@ -113,25 +115,21 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "agent",
-        position: { x: 850, y: 200 },
         data: {
           label: "Content Analyzer",
           model: "openai/gpt-4o",
           systemPrompt:
-            "Analyze content for policy violations. Rate as: safe, review-needed, or unsafe. Provide reasoning.",
+            "Analyze content for policy violations. Rate it as: safe, review-needed, or unsafe. Respond with only the rating.",
         },
       },
       {
         type: "condition",
-        position: { x: 1100, y: 200 },
         data: {
           label: "Check Safety",
-          condition: "rating === 'safe'",
         },
       },
       {
         type: "user-approval",
-        position: { x: 1350, y: 120 },
         data: {
           label: "Human Review",
           description: "Requires manual approval",
@@ -139,7 +137,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "end",
-        position: { x: 1600, y: 200 },
         data: { label: "Decision Made" },
       },
     ],
@@ -149,7 +146,7 @@ export const workflowTemplates: WorkflowTemplate[] = [
       { sourceId: "node-2", targetId: "node-3" },
       { sourceId: "node-3", targetId: "node-4" },
       { sourceId: "node-4", targetId: "node-6", label: "safe" },
-      { sourceId: "node-4", targetId: "node-5", label: "review" },
+      { sourceId: "node-4", targetId: "node-5", label: "else" },
       { sourceId: "node-5", targetId: "node-6" },
     ],
   },
@@ -164,12 +161,10 @@ export const workflowTemplates: WorkflowTemplate[] = [
     nodes: [
       {
         type: "start",
-        position: { x: 100, y: 200 },
         data: { label: "Research Query" },
       },
       {
         type: "agent",
-        position: { x: 350, y: 150 },
         data: {
           label: "Research Planner",
           model: "openai/gpt-4o",
@@ -178,7 +173,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "agent",
-        position: { x: 600, y: 100 },
         data: {
           label: "Web Researcher",
           model: "openai/gpt-4o",
@@ -188,7 +182,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "file-search",
-        position: { x: 600, y: 250 },
         data: {
           label: "Document Search",
           fileTypes: ["pdf", "docx"],
@@ -196,7 +189,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "agent",
-        position: { x: 850, y: 175 },
         data: {
           label: "Report Generator",
           model: "openai/gpt-4o",
@@ -205,7 +197,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "end",
-        position: { x: 1100, y: 200 },
         data: { label: "Report Complete" },
       },
     ],
@@ -229,12 +220,10 @@ export const workflowTemplates: WorkflowTemplate[] = [
     nodes: [
       {
         type: "start",
-        position: { x: 100, y: 200 },
         data: { label: "Analysis Request" },
       },
       {
         type: "mcp",
-        position: { x: 350, y: 200 },
         data: {
           label: "Fetch Data",
           mcpServer: "database-server",
@@ -242,7 +231,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "agent",
-        position: { x: 600, y: 200 },
         data: {
           label: "Data Analyzer",
           model: "openai/gpt-4o",
@@ -251,7 +239,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "agent",
-        position: { x: 850, y: 200 },
         data: {
           label: "Visualization Agent",
           model: "openai/gpt-4o",
@@ -260,7 +247,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "end",
-        position: { x: 1100, y: 200 },
         data: { label: "Analysis Complete" },
       },
     ],
@@ -282,12 +268,10 @@ export const workflowTemplates: WorkflowTemplate[] = [
     nodes: [
       {
         type: "start",
-        position: { x: 100, y: 200 },
         data: { label: "Content Brief" },
       },
       {
         type: "agent",
-        position: { x: 350, y: 200 },
         data: {
           label: "Research Agent",
           model: "openai/gpt-4o",
@@ -297,7 +281,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "agent",
-        position: { x: 600, y: 200 },
         data: {
           label: "Writer Agent",
           model: "openai/gpt-4o",
@@ -306,7 +289,6 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "agent",
-        position: { x: 850, y: 200 },
         data: {
           label: "Editor Agent",
           model: "openai/gpt-4o",
@@ -315,14 +297,12 @@ export const workflowTemplates: WorkflowTemplate[] = [
       },
       {
         type: "user-approval",
-        position: { x: 1100, y: 200 },
         data: {
           label: "Final Approval",
         },
       },
       {
         type: "end",
-        position: { x: 1350, y: 200 },
         data: { label: "Content Published" },
       },
     ],

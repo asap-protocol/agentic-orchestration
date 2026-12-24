@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { workflowTemplates } from "@/lib/workflow-templates"
 import { withWorkspace } from "@/lib/api/with-workspace"
 import { createWorkflow } from "@/lib/db/workflows"
+import { applyAutoLayout } from "@/lib/auto-layout"
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -30,6 +31,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const nodes = template.nodes.map((node, index) => ({
       ...node,
       id: `node-${index}`,
+      position: { x: 0, y: 0 },
     }))
 
     const connections = template.connections.map((conn, index) => ({
@@ -40,7 +42,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const workflow = await createWorkflow(result.workspace.id, {
       name: name ?? template.name,
       description: template.description ?? "",
-      nodes,
+      nodes: applyAutoLayout(nodes, connections),
       connections,
     })
 

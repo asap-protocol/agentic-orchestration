@@ -1,145 +1,164 @@
-import type { WorkflowNode, Connection, Position } from "./workflow-types"
+import type { Connection, Position, WorkflowNode } from "./workflow-types"
 
-interface LayoutNode {
+/** The size of a node on the canvas. A frame has a size of its own. */
+export const NODE_SIZE = { width: 220, height: 64 }
+
+const GAP = { x: 80, y: 56 }
+const FRAME_PADDING = 20
+const FRAME_HEADER = 48
+
+interface Block {
   id: string
-  node: WorkflowNode
-  level: number
-  position: Position
-  children: string[]
+  width: number
+  height: number
 }
 
-export class AutoLayout {
-  private readonly NODE_WIDTH = 280
-  private readonly NODE_HEIGHT = 80
-  private readonly HORIZONTAL_SPACING = 200
-  private readonly VERTICAL_SPACING = 120
-  private readonly START_X = 100
-  private readonly START_Y = 100
+interface Line {
+  from: string
+  to: string
+}
 
-  /**
-   * Applies hierarchical auto-layout to workflow nodes
-   * Uses a top-down layered approach
-   */
-  applyLayout(nodes: WorkflowNode[], connections: Connection[]): WorkflowNode[] {
-    if (nodes.length === 0) return nodes
+/** Puts each block to the right of the blocks that lead to it. The first block is at 0, 0. */
+function arrange(blocks: Block[], lines: Line[]): Map<string, Position> {
+  const linked = new Set(lines.flatMap(({ from, to }) => [from, to]))
+  const isAlone = ({ id }: Block) => lines.length > 0 && !linked.has(id)
 
-    const layoutNodes = this.buildGraph(nodes, connections)
-    const levels = this.assignLevels(layoutNodes, connections)
-    const positioned = this.calculatePositions(levels)
+  // Walks from the first blocks. A line that comes back to an open block closes a circle: skip it.
+  const targets = new Set(lines.map(({ to }) => to))
+  const openBlocks = new Set<string>()
+  const seen = new Set<string>()
+  const inOrder: string[] = []
+  const forward: Line[] = []
+  const walk = (id: string) => {
+    seen.add(id)
+    openBlocks.add(id)
+    for (const line of lines.filter(({ from }) => from === id)) {
+      if (openBlocks.has(line.to)) continue
+      forward.push(line)
+      if (!seen.has(line.to)) walk(line.to)
+    }
+    openBlocks.delete(id)
+    inOrder.unshift(id)
+  }
+  const connected = blocks.filter((block) => !isAlone(block))
+  const firstBlocks = connected.filter(({ id }) => !targets.has(id))
+  for (const { id } of [...firstBlocks, ...connected]) if (!seen.has(id)) walk(id)
 
-    return nodes.map((node) => {
-      const layoutNode = positioned.find((ln) => ln.id === node.id)
-      return layoutNode ? { ...node, position: layoutNode.position } : node
-    })
+  const levelOf = new Map(inOrder.map((id) => [id, 0]))
+  for (const id of inOrder) {
+    for (const { to } of forward.filter(({ from }) => from === id)) {
+      levelOf.set(to, Math.max(levelOf.get(to)!, levelOf.get(id)! + 1))
+    }
   }
 
-  private buildGraph(nodes: WorkflowNode[], connections: Connection[]): Map<string, LayoutNode> {
-    const graph = new Map<string, LayoutNode>()
-
-    nodes.forEach((node) => {
-      graph.set(node.id, {
-        id: node.id,
-        node,
-        level: 0,
-        position: node.position,
-        children: [],
-      })
-    })
-
-    connections.forEach((conn) => {
-      const sourceNode = graph.get(conn.sourceId)
-      if (sourceNode && !sourceNode.children.includes(conn.targetId)) {
-        sourceNode.children.push(conn.targetId)
+  // A line that jumps over a level gets an empty place there, so no block hides it.
+  const levels: { block: Block; parents: string[] }[][] = []
+  const place = (level: number, block: Block, parents: string[]) =>
+    (levels[level] ??= []).push({ block, parents })
+  for (const block of connected) {
+    const parents = forward.flatMap(({ from, to }) => {
+      if (to !== block.id) return []
+      let parent = from
+      for (let level = levelOf.get(from)! + 1; level < levelOf.get(to)!; level++) {
+        const emptyPlace = { ...NODE_SIZE, id: `${from} > ${to}, level ${level}` }
+        place(level, emptyPlace, [parent])
+        parent = emptyPlace.id
       }
+      return [parent]
     })
-
-    return graph
+    place(levelOf.get(block.id)!, block, parents)
   }
 
-  private assignLevels(graph: Map<string, LayoutNode>, connections: Connection[]): LayoutNode[][] {
-    const visited = new Set<string>()
-    const levels: LayoutNode[][] = []
+  const positions = new Map<string, Position>()
+  const middles = new Map<string, number>()
+  const average = (numbers: number[]) =>
+    numbers.reduce((sum, number) => sum + number, 0) / (numbers.length || 1)
+  let x = 0
+  let bottom = 0
+  for (const entries of levels) {
+    const rows = entries
+      .map((entry) => ({ ...entry, wanted: average(entry.parents.map((id) => middles.get(id)!)) }))
+      .sort((a, b) => a.wanted - b.wanted)
+    const height = rows.reduce((sum, { block }) => sum + block.height + GAP.y, -GAP.y)
+    let y = average(rows.map(({ wanted }) => wanted)) - height / 2
+    for (const { block } of rows) {
+      positions.set(block.id, { x, y })
+      middles.set(block.id, y + block.height / 2)
+      y += block.height + GAP.y
+    }
+    bottom = Math.max(bottom, y)
+    x += Math.max(...rows.map(({ block }) => block.width)) + GAP.x
+  }
 
-    const startNodes = Array.from(graph.values()).filter(
-      (node) => node.node.type === "start" || !connections.some((c) => c.targetId === node.id),
-    )
+  // Blocks without a line go in a row below the others.
+  x = 0
+  for (const { id, width } of blocks.filter(isAlone)) {
+    positions.set(id, { x, y: bottom })
+    x += width + GAP.x
+  }
 
-    const queue: Array<{ node: LayoutNode; level: number }> = startNodes.map((node) => ({
-      node,
-      level: 0,
+  const left = Math.min(...blocks.map(({ id }) => positions.get(id)!.x))
+  const top = Math.min(...blocks.map(({ id }) => positions.get(id)!.y))
+  return new Map(
+    blocks.map(({ id }) => {
+      const position = positions.get(id)!
+      return [id, { x: position.x - left, y: Math.round(position.y - top) }]
+    }),
+  )
+}
+
+/** Arranges the nodes from left to right. The nodes of a frame stay in it, and it grows for them. */
+export function applyAutoLayout(nodes: WorkflowNode[], connections: Connection[]): WorkflowNode[] {
+  const byId = new Map(nodes.map((node) => [node.id, node]))
+  const frameOf = (id: string) => byId.get(byId.get(id)?.parentId ?? "")?.id
+  const arranged = new Map<string, WorkflowNode>()
+
+  const arrangeInside = (frameId: string | undefined) => {
+    const members = nodes.filter(({ id }) => frameOf(id) === frameId)
+    if (members.length === 0) return { width: 0, height: 0 }
+
+    const blocks = members.map((node) => {
+      if (node.type !== "frame") return { id: node.id, ...NODE_SIZE }
+      const content = arrangeInside(node.id)
+      const width = Math.max(node.style?.width ?? 400, content.width + 2 * FRAME_PADDING)
+      const height = Math.max(
+        node.style?.height ?? 300,
+        content.height + FRAME_HEADER + 2 * FRAME_PADDING,
+      )
+      arranged.set(node.id, {
+        ...node,
+        style: { ...node.style, width, height },
+        data: { ...node.data, width, height },
+      })
+      return { id: node.id, width, height }
+    })
+
+    // A line to a node in an inner frame counts as a line to that frame.
+    const memberFor = (id: string | undefined): string | undefined =>
+      id === undefined || frameOf(id) === frameId ? id : memberFor(frameOf(id))
+    const lines = connections.flatMap(({ sourceId, targetId }) => {
+      const from = byId.has(sourceId) && memberFor(sourceId)
+      const to = byId.has(targetId) && memberFor(targetId)
+      return from && to && from !== to ? [{ from, to }] : []
+    })
+
+    const inset = frameId ? { x: FRAME_PADDING, y: FRAME_HEADER + FRAME_PADDING } : { x: 0, y: 0 }
+    const positions = arrange(blocks, lines)
+    for (const { id } of blocks) {
+      const { x, y } = positions.get(id)!
+      const node = arranged.get(id) ?? byId.get(id)!
+      arranged.set(id, { ...node, position: { x: x + inset.x, y: y + inset.y } })
+    }
+    const ends = blocks.map(({ id, width, height }) => ({
+      right: positions.get(id)!.x + width,
+      bottom: positions.get(id)!.y + height,
     }))
-
-    while (queue.length > 0) {
-      const { node, level } = queue.shift()!
-
-      if (visited.has(node.id)) continue
-      visited.add(node.id)
-
-      node.level = level
-
-      if (!levels[level]) {
-        levels[level] = []
-      }
-      levels[level].push(node)
-
-      node.children.forEach((childId) => {
-        const childNode = graph.get(childId)
-        if (childNode && !visited.has(childId)) {
-          queue.push({ node: childNode, level: level + 1 })
-        }
-      })
-    }
-
-    Array.from(graph.values()).forEach((node) => {
-      if (!visited.has(node.id)) {
-        const lastLevel = levels.length
-        if (!levels[lastLevel]) {
-          levels[lastLevel] = []
-        }
-        levels[lastLevel].push(node)
-      }
-    })
-
-    return levels
-  }
-
-  private calculatePositions(levels: LayoutNode[][]): LayoutNode[] {
-    const positioned: LayoutNode[] = []
-
-    levels.forEach((level, levelIndex) => {
-      const startX = this.START_X
-
-      level.forEach((node, nodeIndex) => {
-        const x = startX + nodeIndex * (this.NODE_WIDTH + this.HORIZONTAL_SPACING)
-        const y = this.START_Y + levelIndex * (this.NODE_HEIGHT + this.VERTICAL_SPACING)
-
-        node.position = { x, y }
-        positioned.push(node)
-      })
-    })
-
-    return positioned
-  }
-
-  /**
-   * Centers the layout around the viewport
-   */
-  centerLayout(nodes: WorkflowNode[], viewportWidth: number, viewportHeight: number): Position {
-    if (nodes.length === 0) return { x: 0, y: 0 }
-
-    const minX = Math.min(...nodes.map((n) => n.position.x))
-    const maxX = Math.max(...nodes.map((n) => n.position.x + this.NODE_WIDTH))
-    const minY = Math.min(...nodes.map((n) => n.position.y))
-    const maxY = Math.max(...nodes.map((n) => n.position.y + this.NODE_HEIGHT))
-
-    const contentWidth = maxX - minX
-    const contentHeight = maxY - minY
-
     return {
-      x: (viewportWidth - contentWidth) / 2 - minX,
-      y: (viewportHeight - contentHeight) / 2 - minY,
+      width: Math.max(...ends.map(({ right }) => right)),
+      height: Math.max(...ends.map(({ bottom }) => bottom)),
     }
   }
-}
 
-export const autoLayout = new AutoLayout()
+  arrangeInside(undefined)
+  return nodes.map((node) => arranged.get(node.id) ?? node)
+}

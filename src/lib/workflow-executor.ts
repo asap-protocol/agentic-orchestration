@@ -1,5 +1,6 @@
 import {
   SIMULATED_STEPS,
+  type Connection,
   type Workflow,
   type WorkflowNode,
   type WorkflowExecution,
@@ -8,6 +9,32 @@ import {
 } from "./workflow-types"
 import { toGatewayModel } from "./models"
 import { generateText, type ModelMessage } from "ai"
+
+/** A run that goes in a circle stops after this many steps. */
+const MAX_STEPS = 50
+
+/**
+ * The branch of a condition that the output selects: the one whose label is a word of the output.
+ * With more than one, the first word wins, because an answer starts with the verdict. Without one,
+ * the branch with the label "else".
+ *
+ * @example
+ * chooseBranch([{ label: "technical" }, { label: "billing" }], "It is a billing question.")
+ */
+function chooseBranch(branches: Connection[], output: string): Connection | undefined {
+  const labelOf = ({ label }: Connection) => label?.trim().toLowerCase() ?? ""
+  const words = branches
+    .map(labelOf)
+    .filter((label) => label && label !== "else")
+    .sort((a, b) => b.length - a.length)
+    .map((label) => label.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"))
+  const word =
+    words.length > 0 &&
+    output.match(
+      new RegExp(`(?<![\\p{L}\\p{N}_])(?:${words.join("|")})(?![\\p{L}\\p{N}_])`, "iu"),
+    )?.[0]
+  return branches.find((branch) => labelOf(branch) === (word ? word.toLowerCase() : "else"))
+}
 
 export class WorkflowExecutor {
   private execution: WorkflowExecution
@@ -50,12 +77,10 @@ export class WorkflowExecutor {
       const path: WorkflowNode[] = []
 
       while (currentNode && currentNode.type !== "end") {
-        // The next step depends only on the graph, so a step that comes back never ends.
-        // shortcut: no loops at all, allow some turns when a condition reads the last output.
-        if (path.includes(currentNode)) {
-          const circle = [...path.slice(path.indexOf(currentNode)), currentNode]
+        if (path.length >= MAX_STEPS && path.includes(currentNode)) {
+          const circle = [...path.slice(path.lastIndexOf(currentNode)), currentNode]
           throw new Error(
-            `The workflow goes in a circle and never ends: ${circle.map((n) => n.data.label).join(" → ")}. Remove one of these connections, or connect it to a step outside the circle.`,
+            `The run stopped after ${path.length} steps, because it goes in a circle: ${circle.map((n) => n.data.label).join(" → ")}. Add a condition that leaves the circle, or remove one of these connections.`,
           )
         }
         path.push(currentNode)
@@ -125,7 +150,7 @@ export class WorkflowExecutor {
         case "agent":
           return await this.executeAgentNode(node, logs, startTime)
         case "condition":
-          return await this.executeConditionNode(node, logs, startTime)
+          return this.executeConditionNode(node, logs, startTime)
         default:
           logs.push({
             id: crypto.randomUUID(),
@@ -209,51 +234,33 @@ export class WorkflowExecutor {
     }
   }
 
-  private async executeConditionNode(
+  private executeConditionNode(
     node: WorkflowNode,
     logs: ExecutionLog[],
     startTime: number,
-  ): Promise<NodeExecutionResult> {
-    logs.push({
-      id: crypto.randomUUID(),
-      nodeId: node.id,
-      timestamp: new Date(),
-      type: "info",
-      message: `Evaluating condition: ${node.data.condition}`,
-    })
-
-    const condition = node.data.condition || "true"
-    let result = false
-
-    try {
-      result = condition.toLowerCase() === "true"
-    } catch (_error) {
-      logs.push({
-        id: crypto.randomUUID(),
-        nodeId: node.id,
-        timestamp: new Date(),
-        type: "error",
-        message: "Failed to evaluate condition",
-        duration: Date.now() - startTime,
-      })
-      return { success: false, error: "Condition evaluation failed", logs }
+  ): NodeExecutionResult {
+    const output = this.execution.context.messages.at(-1)?.content ?? ""
+    const branches = this.workflow.connections.filter((c) => c.sourceId === node.id)
+    const branch = chooseBranch(branches, output)
+    if (!branch) {
+      const labels = branches.map(({ label }) => label || "(no label)").join(", ")
+      return {
+        success: false,
+        error: `No branch matches the output "${output.slice(0, 200)}". The labels are: ${labels || "(no branches)"}. Add a branch with the label "else" for all other outputs.`,
+        logs,
+      }
     }
 
-    const connections = this.workflow.connections.filter((c) => c.sourceId === node.id)
-    const nextConnection =
-      connections.find((c) => (result ? c.label === "true" : c.label === "false")) || connections[0]
-
+    const target = this.workflow.nodes.find((n) => n.id === branch.targetId)
     logs.push({
       id: crypto.randomUUID(),
       nodeId: node.id,
       timestamp: new Date(),
       type: "success",
-      message: `Condition evaluated to: ${result}`,
-      data: { result },
+      message: `Branch "${branch.label}": goes to ${target?.data.label}`,
       duration: Date.now() - startTime,
     })
-
-    return { success: true, logs, nextNodeId: nextConnection?.targetId }
+    return { success: true, logs, nextNodeId: branch.targetId }
   }
 
   private getNextNode(currentNodeId: string): WorkflowNode | undefined {
