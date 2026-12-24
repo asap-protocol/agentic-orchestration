@@ -35,25 +35,20 @@ function safeEvaluateMath(expression: string): number {
     }
     return result
   }
+  /** A sign applies after a power: -2^2 is -4. */
   function parseFactor(): number {
-    let result = parseUnary()
-    if (pos < tokens!.length && tokens![pos] === "^") {
-      pos++
-      const exponent = parseFactor()
-      result = Math.pow(result, exponent)
-    }
-    return result
-  }
-  function parseUnary(): number {
     if (tokens![pos] === "-") {
       pos++
-      return -parseUnary()
+      return -parseFactor()
     }
     if (tokens![pos] === "+") {
       pos++
-      return parseUnary()
+      return parseFactor()
     }
-    return parsePrimary()
+    const base = parsePrimary()
+    if (tokens![pos] !== "^") return base
+    pos++
+    return Math.pow(base, parseFactor())
   }
   function parsePrimary(): number {
     if (tokens![pos] === "(") {
@@ -69,6 +64,7 @@ function safeEvaluateMath(expression: string): number {
   }
   const result = parseExpression()
   if (pos !== tokens.length) throw new Error("Unexpected tokens")
+  if (!Number.isFinite(result)) throw new Error("The result is not a finite number")
   return result
 }
 
@@ -78,7 +74,6 @@ export const calculateTool = tool({
     expression: z.string().describe("The math expression to evaluate"),
   }),
   async execute({ expression }) {
-    await new Promise((resolve) => setTimeout(resolve, 300))
     try {
       const result = safeEvaluateMath(expression)
       return { expression, result }
