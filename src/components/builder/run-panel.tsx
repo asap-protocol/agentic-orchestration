@@ -211,7 +211,7 @@ function RunResult({
 }
 
 function StepButton({
-  step: { logs },
+  step: { last },
   label,
   onOpen,
 }: {
@@ -219,7 +219,6 @@ function StepButton({
   label: string | undefined
   onOpen: () => void
 }) {
-  const last = logs.at(-1)
   const {
     icon: Icon,
     className,

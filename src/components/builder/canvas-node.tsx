@@ -1,6 +1,6 @@
 "use client"
 
-import { useContext, useState } from "react"
+import { useContext } from "react"
 import { CheckCircle2, Loader2, Plus, Trash2, XCircle } from "lucide-react"
 import { Handle, Position, useStore, type NodeProps, type Node } from "@xyflow/react"
 import { NODE_SIZE } from "@/lib/auto-layout"
@@ -10,7 +10,6 @@ import { SIMULATED_STEPS, type NodeType, type NodeData } from "@/lib/workflow-ty
 import { modelName } from "@/lib/models"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { NodeIcon } from "./node-icon"
 import { NodePicker } from "./node-picker"
 import { NODE_TYPES } from "./node-types"
@@ -124,37 +123,18 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
         />
       )}
       {type !== "end" && isOnlySelected && data.customOnAddNext && (
-        <AddNextButton onPick={data.customOnAddNext} />
+        <NodePicker label="Add the next node" isNextNode onPick={data.customOnAddNext}>
+          <Button
+            variant="outline"
+            size="icon"
+            className="nodrag nopan bg-card absolute -right-3.5 -bottom-4 z-40 h-7 w-7"
+            aria-label="Add the next node"
+            title="Add the next node"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
+        </NodePicker>
       )}
     </div>
-  )
-}
-
-function AddNextButton({ onPick }: { onPick: (type: NodeType) => void }) {
-  const [isOpen, setIsOpen] = useState(false)
-  return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="icon"
-          className="nodrag nopan bg-card absolute -right-3.5 -bottom-4 z-40 h-7 w-7"
-          aria-label="Add the next node"
-          title="Add the next node"
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent side="right" align="start" className="p-0" aria-label="Add the next node">
-        <NodePicker
-          isNextNode
-          onPick={(type) => {
-            onPick(type)
-            setIsOpen(false)
-          }}
-          onDragEnd={() => setIsOpen(false)}
-        />
-      </PopoverContent>
-    </Popover>
   )
 }

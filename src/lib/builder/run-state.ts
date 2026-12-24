@@ -35,19 +35,19 @@ export function activeConnectionId(
 
 export interface RunStep {
   nodeId: string
-  /** Empty while the step works. */
-  logs: ExecutionLog[]
+  /** The newest log. Empty while the step works. */
+  last?: ExecutionLog
 }
 
-/** The logs of a run, one entry for each visit to a node. */
+/** One entry for each visit to a node. */
 export function runSteps(run: WorkflowExecution): RunStep[] {
   const steps: RunStep[] = []
   for (const log of run.logs) {
-    if (steps.at(-1)?.nodeId === log.nodeId) steps.at(-1)!.logs.push(log)
-    else steps.push({ nodeId: log.nodeId, logs: [log] })
+    if (steps.at(-1)?.nodeId === log.nodeId) steps.pop()
+    steps.push({ nodeId: log.nodeId, last: log })
   }
   if (run.status === "running" && run.currentNodeId && run.currentNodeId !== steps.at(-1)?.nodeId) {
-    steps.push({ nodeId: run.currentNodeId, logs: [] })
+    steps.push({ nodeId: run.currentNodeId })
   }
   return steps
 }

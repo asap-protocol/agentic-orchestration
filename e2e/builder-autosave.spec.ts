@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { addNode, openNewWorkflow } from "./open-workflow"
+import { addNode, nodeOf, openNewWorkflow } from "./open-workflow"
 
 const twoAgents = {
   nodes: ["First", "Second"].map((label, i) => ({
@@ -13,7 +13,7 @@ const twoAgents = {
 test.describe("Edits in the builder", () => {
   test("keep the text when the user clicks another node at once", async ({ page }) => {
     await openNewWorkflow(page, twoAgents)
-    const node = (id: string) => page.locator(`.react-flow__node[data-id="${id}"]`)
+    const node = (id: string) => nodeOf(page, id)
 
     await node("First").click()
     await page.getByLabel("Label").fill("Renamed")
@@ -27,7 +27,7 @@ test.describe("Edits in the builder", () => {
 
   test("undo takes back the text, and the node stays selected", async ({ page }) => {
     await openNewWorkflow(page, twoAgents)
-    await page.locator('.react-flow__node[data-id="First"]').click()
+    await nodeOf(page, "First").click()
     await page.getByLabel("Label").fill("Renamed")
     await page.getByRole("button", { name: "Undo" }).click()
 
@@ -41,7 +41,7 @@ test.describe("Edits in the builder", () => {
     const status = page.getByTestId("builder-toolbar").getByRole("status")
     await page.route("**/nodes/First", (route) => route.fulfill({ status: 500, json: {} }))
 
-    await page.locator('.react-flow__node[data-id="First"]').click()
+    await nodeOf(page, "First").click()
     await page.getByLabel("Label").fill("Renamed")
     await expect(status).toContainText("Not saved")
     await expect(page.getByLabel("Label")).toHaveValue("Renamed")
@@ -69,7 +69,7 @@ test("shortcuts: copy takes selected text, and the commands open from a field", 
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await openNewWorkflow(page, twoAgents)
-  await page.locator('.react-flow__node[data-id="First"]').click()
+  await nodeOf(page, "First").click()
 
   const title = page.getByRole("heading", { name: "First", level: 2 })
   await title.selectText()

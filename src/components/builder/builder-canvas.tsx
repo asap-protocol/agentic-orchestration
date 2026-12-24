@@ -51,14 +51,16 @@ import type { FrameNodeData } from "./frame-node"
 import { GRID_SIZE } from "./builder-constants"
 import { NODE_TYPES } from "./node-types"
 import { useBuilderHistory } from "./hooks/use-builder-history"
-import { useBuilderShortcuts } from "./hooks/use-builder-shortcuts"
+import { SHORTCUTS, useBuilderShortcuts } from "./hooks/use-builder-shortcuts"
 import { useWorkflowRun } from "./hooks/use-workflow-run"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
 import { useShowWorkflow } from "./hooks/use-show-workflow"
 import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
 import { requestsSettled } from "./safe-fetch"
-import { useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
+import { isCondition, useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
 
+/** Outside of the component, so the mini map does not draw each node again when the canvas changes. */
+const miniMapColor = ({ type }: Node) => `var(--${NODE_TYPES[type as NodeType].colorToken})`
 /** A smaller workflow fits on the screen. */
 const MINI_MAP_FROM = 12
 
@@ -265,7 +267,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
           ...edge.data,
           ...(canEdit && { onDelete: () => handleDelete([], [edge.id]) }),
           ...(canEdit &&
-            workflow.nodes.some(({ id, type }) => id === edge.source && type === "condition") && {
+            isCondition(workflow, edge.source) && {
               onLabelChange: (label: string) => handleBranchLabelChange(edge.id, label),
             }),
         },
@@ -456,12 +458,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               try {
                 const { type } = JSON.parse(raw) as { type: NodeType }
                 if (!Object.hasOwn(NODE_TYPES, type)) return
-                const flowPos = screenToFlowPosition({ x: e.clientX, y: e.clientY })
-                const snapped = {
-                  x: Math.round(flowPos.x / GRID_SIZE) * GRID_SIZE,
-                  y: Math.round(flowPos.y / GRID_SIZE) * GRID_SIZE,
-                }
-                void handleAddNode(type, snapped)
+                void handleAddNode(type, screenToFlowPosition({ x: e.clientX, y: e.clientY }))
               } catch {
                 // Ignore invalid JSON from clipboard
               }
@@ -505,7 +502,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                     zoomable
                     className="!bg-card rounded-lg border"
                     maskColor="color-mix(in oklab, var(--background) 70%, transparent)"
-                    nodeColor={({ type }) => `var(--${NODE_TYPES[type as NodeType].colorToken})`}
+                    nodeColor={miniMapColor}
                   />
                 )}
                 <Button
@@ -515,7 +512,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                   onClick={openCommands}
                   aria-label="Open command palette"
                 >
-                  <kbd className="font-mono">⌘K</kbd>
+                  <kbd className="font-mono">{SHORTCUTS.openCommands.keys}</kbd>
                   <span>Commands</span>
                 </Button>
 

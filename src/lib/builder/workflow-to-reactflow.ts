@@ -1,4 +1,5 @@
 import type { Node, Edge } from "@xyflow/react"
+import { FRAME_SIZE } from "@/lib/auto-layout"
 import { NODE_TYPES } from "@/components/builder/node-types"
 import type { WorkflowNode, Connection, NodeData } from "@/lib/workflow-types"
 
@@ -41,7 +42,7 @@ export function workflowNodesToReactFlow(
       return { ...base, parentId: n.parentId, extent: "parent" as const }
     }
     if (n.type === "frame" && n.style) {
-      return { ...base, style: { width: n.style.width ?? 400, height: n.style.height ?? 300 } }
+      return { ...base, style: { ...FRAME_SIZE, ...n.style } }
     }
     return base
   })

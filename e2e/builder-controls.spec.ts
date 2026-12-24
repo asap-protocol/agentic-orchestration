@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { openNewWorkflow } from "./open-workflow"
+import { nodeOf, openNewWorkflow } from "./open-workflow"
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -19,7 +19,7 @@ const content = {
 
 test("a drag moves the canvas, and a drag with Shift selects an area", async ({ page }) => {
   await openNewWorkflow(page, content)
-  const start = page.locator('.react-flow__node[data-id="start"]')
+  const start = nodeOf(page, "start")
   await expect(start).toBeVisible()
   const { x, y } = (await start.boundingBox())!
   const selected = page.locator(".react-flow__node.selected")
@@ -48,7 +48,7 @@ test("a drag moves the canvas, and a drag with Shift selects an area", async ({ 
 test("Tab goes through the nodes in the order of the flow", async ({ page }) => {
   await openNewWorkflow(page, content)
   const focusedId = () => page.evaluate(() => (document.activeElement as HTMLElement).dataset.id)
-  await page.locator('.react-flow__node[data-id="start"]').focus()
+  await nodeOf(page, "start").focus()
   const ids = [await focusedId()]
   for (let i = 0; i < 2; i++) {
     await page.keyboard.press("Tab")
@@ -57,7 +57,7 @@ test("Tab goes through the nodes in the order of the flow", async ({ page }) => 
   expect(ids).toEqual(["start", "agent", "end"])
 
   await page.keyboard.press("Enter")
-  await expect(page.locator('.react-flow__node[data-id="end"]')).toHaveClass(/selected/)
+  await expect(nodeOf(page, "end")).toHaveClass(/selected/)
 })
 
 test("? shows the shortcuts", async ({ page }) => {

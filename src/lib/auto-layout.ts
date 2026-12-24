@@ -2,8 +2,12 @@ import type { Connection, Position, WorkflowNode } from "./workflow-types"
 
 /** The size of a node on the canvas. A frame has a size of its own. */
 export const NODE_SIZE = { width: 220, height: 64 }
+/** The size of a new frame. */
+export const FRAME_SIZE = { width: 400, height: 300 }
 
 const GAP = { x: 80, y: 56 }
+/** From the left side of a node to the left side of the next one. */
+export const COLUMN_WIDTH = NODE_SIZE.width + GAP.x
 const FRAME_PADDING = 20
 const FRAME_HEADER = 48
 
@@ -97,12 +101,11 @@ function arrange(blocks: Block[], lines: Line[]): Map<string, Position> {
     x += width + GAP.x
   }
 
-  const left = Math.min(...blocks.map(({ id }) => positions.get(id)!.x))
   const top = Math.min(...blocks.map(({ id }) => positions.get(id)!.y))
   return new Map(
     blocks.map(({ id }) => {
       const position = positions.get(id)!
-      return [id, { x: position.x - left, y: Math.round(position.y - top) }]
+      return [id, { x: position.x, y: Math.round(position.y - top) }]
     }),
   )
 }
@@ -120,9 +123,12 @@ export function applyAutoLayout(nodes: WorkflowNode[], connections: Connection[]
     const blocks = members.map((node) => {
       if (node.type !== "frame") return { id: node.id, ...NODE_SIZE }
       const content = arrangeInside(node.id)
-      const width = Math.max(node.style?.width ?? 400, content.width + 2 * FRAME_PADDING)
+      const width = Math.max(
+        node.style?.width ?? FRAME_SIZE.width,
+        content.width + 2 * FRAME_PADDING,
+      )
       const height = Math.max(
-        node.style?.height ?? 300,
+        node.style?.height ?? FRAME_SIZE.height,
         content.height + FRAME_HEADER + 2 * FRAME_PADDING,
       )
       arranged.set(node.id, {

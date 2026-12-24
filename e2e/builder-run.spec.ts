@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
-import { openNewWorkflow, runWorkflow } from "./open-workflow"
+import { nodeOf, openNewWorkflow, runWorkflow } from "./open-workflow"
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -16,7 +16,6 @@ const openWriterWorkflow = (page: Page) =>
       { id: "out", sourceId: "agent", targetId: "end" },
     ],
   })
-const nodeOf = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`)
 
 test("the canvas shows the step that works, and then the steps that are done", async ({ page }) => {
   await openWriterWorkflow(page)

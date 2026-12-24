@@ -8,11 +8,9 @@ import type { WorkflowNodeData } from "../canvas-node"
 import { GRID_SIZE } from "../builder-constants"
 import { NODE_TYPES } from "../node-types"
 import { safeFetch } from "../safe-fetch"
-import { NODE_SIZE } from "@/lib/auto-layout"
+import { COLUMN_WIDTH, FRAME_SIZE, NODE_SIZE } from "@/lib/auto-layout"
 import { jsonBody } from "@/lib/fetch-json"
 import { mutate } from "swr"
-
-const COLUMN_WIDTH = NODE_SIZE.width + GRID_SIZE * 4
 
 type SaveToHistory = (snapshot?: Workflow) => void
 
@@ -29,6 +27,10 @@ const FIRST_WORKFLOW = {
     { sourceId: "agent", targetId: "end" },
   ],
 }
+
+/** A new branch of it asks for its label, when the branch is selected. */
+export const isCondition = ({ nodes }: Workflow, nodeId: string) =>
+  nodes.some(({ id, type }) => id === nodeId && type === "condition")
 
 /** The first free place to the right of a node, from its own height down. */
 function placeAfter(nodeId: string, nodes: WorkflowNode[]): Position {
@@ -156,35 +158,36 @@ export function useBuilderGraphMutations(options: {
     [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
-  const handleConnect = useCallback(
-    async (connection: ReactFlowConnection) => {
-      if (!workflowId || !workflow || !connection.source || !connection.target) return
-      const previous = workflow
+  /** Resolves to null when the server has no copy. */
+  const createConnection = useCallback(
+    async (connection: Omit<Connection, "id">): Promise<Connection | null> => {
       const response = await safeFetch(
         "Could not connect the nodes",
         `/api/workflows/${workflowId}/connections`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sourceId: connection.source,
-            targetId: connection.target,
-            sourceHandle: connection.sourceHandle ?? undefined,
-            targetHandle: connection.targetHandle ?? undefined,
-          }),
-        },
+        jsonBody("POST", connection),
       )
-      if (response.ok) {
-        // A selected branch without a label asks for it.
-        const isBranch = workflow.nodes.some(
-          ({ id, type }) => id === connection.source && type === "condition",
-        )
-        if (isBranch) onAdded([((await response.json()) as Connection).id])
+      return response.ok ? response.json() : null
+    },
+    [workflowId],
+  )
+
+  const handleConnect = useCallback(
+    async ({ source, target, sourceHandle, targetHandle }: ReactFlowConnection) => {
+      if (!workflowId || !workflow || !source || !target) return
+      const previous = workflow
+      const connection = await createConnection({
+        sourceId: source,
+        targetId: target,
+        sourceHandle: sourceHandle ?? undefined,
+        targetHandle: targetHandle ?? undefined,
+      })
+      if (connection) {
+        if (isCondition(workflow, source)) onAdded([connection.id])
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, onAdded],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, onAdded, createConnection],
   )
 
   const handleBranchLabelChange = useCallback(
@@ -232,7 +235,7 @@ export function useBuilderGraphMutations(options: {
     async (type: NodeType, position: Position): Promise<WorkflowNode | null> => {
       const typeLabel = NODE_TYPES[type].label
       const label = type === "agent" || type === "frame" ? `New ${typeLabel}` : typeLabel
-      const size = type === "frame" && { width: 400, height: 300 }
+      const size = type === "frame" && FRAME_SIZE
       const response = await safeFetch(
         "Could not add the node",
         `/api/workflows/${workflowId}/nodes`,
@@ -290,20 +293,14 @@ export function useBuilderGraphMutations(options: {
       const previous = workflow
       const node = await createNode(type, placeAfter(sourceId, workflow.nodes))
       if (node) {
-        const connection = await safeFetch(
-          "Could not connect the nodes",
-          `/api/workflows/${workflowId}/connections`,
-          jsonBody("POST", { sourceId, targetId: node.id }),
-        )
-        const isBranch = workflow.nodes.some((n) => n.id === sourceId && n.type === "condition")
-        // A selected branch without a label asks for it.
-        const branch: Connection | null = isBranch && connection.ok ? await connection.json() : null
-        onAdded(branch ? [node.id, branch.id] : [node.id])
+        const connection = await createConnection({ sourceId, targetId: node.id })
+        const isBranch = connection && isCondition(workflow, sourceId)
+        onAdded(isBranch ? [node.id, connection.id] : [node.id])
         saveToHistory(previous)
       }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, onAdded, createNode],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, onAdded, createNode, createConnection],
   )
 
   const handleStartWithAgent = useCallback(async () => {

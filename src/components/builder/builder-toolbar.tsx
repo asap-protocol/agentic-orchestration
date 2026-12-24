@@ -15,6 +15,7 @@ import {
   ZoomOut,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { SHORTCUTS } from "./hooks/use-builder-shortcuts"
 
 interface BuilderToolbarProps {
   /** Left side: the name of the workflow. */
@@ -104,7 +105,7 @@ export function BuilderToolbar({
         onClick={onRun}
         disabled={isRunning}
         aria-expanded={isRunOpen}
-        title="Run the workflow (⌘Enter)"
+        title={`Run the workflow (${SHORTCUTS.run.keys})`}
       >
         {isRunning ? <Loader2 className="animate-spin" /> : <Play />}
         Run

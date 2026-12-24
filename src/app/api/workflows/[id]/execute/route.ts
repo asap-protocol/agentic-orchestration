@@ -28,9 +28,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: "Workflow not found" }, { status: 404 })
     }
 
-    let sendUpdate = (_execution: WorkflowExecution) => {}
+    let lines: ReadableStreamDefaultController<Uint8Array> | undefined
+    const encoder = new TextEncoder()
     const onUpdate = (execution: WorkflowExecution) => {
-      sendUpdate(execution)
+      lines?.enqueue(encoder.encode(`${JSON.stringify(execution)}\n`))
       // Live progress for realtime subscribers. Terminal-status writes are
       // awaited below; in-flight running patches cannot clobber them.
       executionStore.updateExecution(execution.id, execution).catch(console.error)
@@ -48,19 +49,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     // One JSON line for each update. When the client goes away, the run still goes to its end.
-    let isRead = true
-    const encoder = new TextEncoder()
     const updates = new ReadableStream<Uint8Array>({
       start(controller) {
-        sendUpdate = (execution) => {
-          if (isRead) controller.enqueue(encoder.encode(`${JSON.stringify(execution)}\n`))
-        }
+        lines = controller
         runToEnd()
           .catch((error) => logRunError(error, correlationId))
-          .finally(() => isRead && controller.close())
+          .finally(() => lines?.close())
       },
       cancel() {
-        isRead = false
+        lines = undefined
       },
     })
     return new Response(updates, {

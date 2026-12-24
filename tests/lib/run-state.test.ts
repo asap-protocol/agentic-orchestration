@@ -40,9 +40,9 @@ describe("run state", () => {
       agent: "running",
     })
     expect(activeConnectionId(run, connections)).toBe("c1")
-    expect(runSteps(run).map(({ nodeId, logs }) => [nodeId, logs.length])).toEqual([
-      ["start", 1],
-      ["agent", 0],
+    expect(runSteps(run).map(({ nodeId, last }) => [nodeId, last?.id])).toEqual([
+      ["start", "0"],
+      ["agent", undefined],
     ])
   })
 

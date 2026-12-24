@@ -22,3 +22,5 @@ export async function runWorkflow(page: Page, message: string) {
   await page.getByPlaceholder("Enter your message...").fill(message)
   await page.getByRole("button", { name: "Run Workflow" }).click()
 }
+
+export const nodeOf = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`)

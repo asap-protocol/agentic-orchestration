@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test"
 import type { Workflow } from "../src/lib/workflow-types"
-import { openNewWorkflow, runWorkflow } from "./open-workflow"
+import { nodeOf, openNewWorkflow, runWorkflow } from "./open-workflow"
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -34,7 +34,7 @@ test("the + of a node adds the next one, and a problem opens its node", async ({
     connections: [{ id: "c", sourceId: "start", targetId: "route" }],
   })
   const addNext = async (nodeId: string, label: string) => {
-    await page.locator(`.react-flow__node[data-id="${nodeId}"]`).click()
+    await nodeOf(page, nodeId).click()
     await page.getByRole("button", { name: "Add the next node" }).click()
     await expect(page.getByRole("option", { name: "Start" })).toHaveCount(0)
     await page.getByRole("option", { name: label }).click()

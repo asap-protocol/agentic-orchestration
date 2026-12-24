@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { addNode, openNewWorkflow } from "./open-workflow"
+import { addNode, nodeOf, openNewWorkflow } from "./open-workflow"
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -62,7 +62,7 @@ test("the properties do not cover the selected node", async ({ page }) => {
       data: { label: type },
     })),
   })
-  await page.locator('.react-flow__node[data-id="agent"]').click()
+  await nodeOf(page, "agent").click()
   const panel = page.getByRole("button", { name: "Close properties" }).locator("../..")
   await panel.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
