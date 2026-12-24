@@ -45,8 +45,19 @@ export class WorkflowExecutor {
       this.addLog("start", "info", "Workflow execution started")
 
       let currentNode = this.getNextNode(startNode.id)
+      const path: WorkflowNode[] = []
 
       while (currentNode && currentNode.type !== "end") {
+        // The next step depends only on the graph, so a step that comes back never ends.
+        // shortcut: no loops at all, allow some turns when a condition reads the last output.
+        if (path.includes(currentNode)) {
+          const circle = [...path.slice(path.indexOf(currentNode)), currentNode]
+          throw new Error(
+            `The workflow goes in a circle and never ends: ${circle.map((n) => n.data.label).join(" → ")}. Remove one of these connections, or connect it to a step outside the circle.`,
+          )
+        }
+        path.push(currentNode)
+
         this.execution.currentNodeId = currentNode.id
         this.notifyUpdate()
 

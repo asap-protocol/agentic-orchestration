@@ -42,4 +42,23 @@ describe("WorkflowExecutor", () => {
     expect(run.logs.filter((log) => log.simulated).map((log) => log.nodeId)).toEqual(steps)
     expect(run.logs.some((log) => log.data)).toBe(false)
   })
+
+  it("fails a run that goes in a circle, and names the steps of the circle", async () => {
+    const workflow = workflowOf("mcp", "guardrail", "file-search")
+    workflow.connections[3].targetId = "guardrail"
+    let updates = 0
+    const run = await new WorkflowExecutor(workflow, "hi", () => {
+      // A run without an end also blocks the timer that stops a slow test.
+      if (++updates > 100) throw new Error("The run did not stop")
+    }).execute()
+
+    expect(run.status).toBe("failed")
+    expect(run.completedAt).toBeInstanceOf(Date)
+    expect(run.logs.at(-1)?.message).toContain("guardrail → file-search → guardrail")
+    expect(run.logs.filter((log) => log.simulated).map((log) => log.nodeId)).toEqual([
+      "mcp",
+      "guardrail",
+      "file-search",
+    ])
+  })
 })
