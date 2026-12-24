@@ -88,6 +88,8 @@ function SidebarContent({
               key={item.href}
               href={item.href}
               onClick={onNavClick}
+              aria-label={expanded ? undefined : item.label}
+              title={expanded ? undefined : item.label}
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 transition-colors active:scale-[0.98]",
                 "hover:bg-accent hover:text-accent-foreground",
@@ -145,7 +147,10 @@ function SidebarContent({
 
 export function Sidebar() {
   const pathname = usePathname()
-  const [collapsed, setCollapsed] = useState(false)
+  // The builder starts with a narrow sidebar, because the canvas needs the space.
+  const area = pathname.startsWith("/builder") ? "builder" : "pages"
+  const [isCollapsedIn, setIsCollapsedIn] = useState({ builder: true, pages: false })
+  const collapsed = isCollapsedIn[area]
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -190,7 +195,7 @@ export function Sidebar() {
         <SidebarContent
           pathname={pathname}
           collapsed={collapsed}
-          onCollapseToggle={() => setCollapsed(!collapsed)}
+          onCollapseToggle={() => setIsCollapsedIn({ ...isCollapsedIn, [area]: !collapsed })}
         />
       </aside>
     </>
