@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card"
 import { toast } from "sonner"
 import { Github } from "lucide-react"
+import { env } from "@/lib/env"
 
 const SIGN_IN_MESSAGES = {
   fromAsap: "Continue with GitHub to access Agent Builder from ASAP Protocol.",
@@ -69,7 +70,7 @@ export function LoginForm({ fromAsap }: LoginFormProps) {
           </p>
           {fromAsap && (
             <a
-              href={process.env.NEXT_PUBLIC_ASAP_PROTOCOL_URL ?? "https://asap-protocol.vercel.app"}
+              href={env.NEXT_PUBLIC_ASAP_PROTOCOL_URL}
               className="text-muted-foreground hover:text-foreground text-xs transition-colors"
             >
               ← Back to ASAP Protocol

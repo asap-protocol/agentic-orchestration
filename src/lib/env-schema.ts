@@ -1,21 +1,14 @@
-import { z } from "zod"
+const DEFAULT_ASAP_PROTOCOL_URL = "https://asap-protocol.vercel.app"
 
-export const envSchema = z.object({
-  NEXT_PUBLIC_ASAP_PROTOCOL_URL: z
-    .union([z.string(), z.undefined()])
-    .transform((v) => (v === "" ? undefined : v))
-    .pipe(z.string().url().optional().default("https://asap-protocol.vercel.app")),
-})
-
-export type EnvSchema = z.infer<typeof envSchema>
-
-export function parseEnv(input: Record<string, string | undefined>): EnvSchema {
-  const parsed = envSchema.safeParse(input)
-  if (!parsed.success) {
+/** The browser loads this on every page, so it does not use zod, which is 63 KB. */
+export function parseEnv({
+  NEXT_PUBLIC_ASAP_PROTOCOL_URL: url,
+}: Record<string, string | undefined>) {
+  if (url && !URL.canParse(url)) {
     throw new Error(
-      `Invalid environment variables: ${parsed.error.message}. ` +
-        "Ensure NEXT_PUBLIC_ASAP_PROTOCOL_URL is a valid URL when set.",
+      `Invalid environment variables: NEXT_PUBLIC_ASAP_PROTOCOL_URL is "${url}". ` +
+        `It must be a URL, for example ${DEFAULT_ASAP_PROTOCOL_URL}.`,
     )
   }
-  return parsed.data
+  return { NEXT_PUBLIC_ASAP_PROTOCOL_URL: url || DEFAULT_ASAP_PROTOCOL_URL }
 }
