@@ -12,6 +12,19 @@ export async function openNewWorkflow(page: Page, content: Partial<Workflow> = {
   return workflow
 }
 
+/** Nodes in a row: "Start", "Writer" and "Finish". */
+export const chain = (...types: ("start" | "agent" | "end")[]) => ({
+  nodes: types.map((type, i) => ({
+    id: type,
+    type,
+    position: { x: i * 300, y: 0 },
+    data: { label: { start: "Start", agent: "Writer", end: "Finish" }[type] },
+  })),
+})
+
+export const savedWorkflow = async (page: Page, { id }: Workflow): Promise<Workflow> =>
+  (await page.request.get(`/api/workflows/${id}`)).json()
+
 /** A menu grows and a fade changes the contrast until its end. A spinner has no end. */
 export const animationsEnded = (page: Page) =>
   page.evaluate(async () => {

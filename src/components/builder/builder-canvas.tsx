@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useCallback, useEffect, useMemo, useRef } from "react"
+import { useState, useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
   ReactFlow,
@@ -104,9 +104,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     workflow,
     saveToHistory,
   })
-  // Undo would write the workflow without the text that is not saved yet.
-  const canUndoNow = canUndo && !isHistoryTransitioning && !hasDrafts
-  const canRedoNow = canRedo && !isHistoryTransitioning && !hasDrafts
 
   const prepareRun = useCallback(async () => {
     const isSaved = await flushDrafts()
@@ -162,7 +159,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleFrameLabelChange,
     handleConnect,
     handleBranchLabelChange,
-    handleNodeDragStop,
+    handleNodesMoved,
+    handleNodesNudged,
+    nudgedNodes,
     handleAddNode,
     handleAddNext,
     handleStartWithAgent,
@@ -179,6 +178,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     onAdded: selectWhenLoaded,
     onArranged: showWhenArranged,
   })
+  // Undo would write the workflow without the text or the move that is not saved yet.
+  const isUnsaved = hasDrafts || nudgedNodes.length > 0
+  const canUndoNow = canUndo && !isHistoryTransitioning && !isUnsaved
+  const canRedoNow = canRedo && !isHistoryTransitioning && !isUnsaved
+  const idsOfNudged = useEffectEvent(() => nudgedNodes.map(({ id }) => id))
 
   const saveVersion = useCallback(async () => {
     if (await flushDrafts()) await handleSaveVersion("Manual save")
@@ -251,13 +255,19 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     }
     const isSelectedIn = (current: { id: string; selected?: boolean }[], id: string) =>
       hasAdded ? addedIds.includes(id) : current.some((c) => c.id === id && c.selected)
+    // The arrow keys move these now, so the server has an older place for them.
+    const nudgedIds = idsOfNudged()
     setNodes((current) =>
-      flowNodes.map((n) => ({
-        ...n,
-        // React Flow hides a node without a size, and a click then goes to the pane behind it.
-        measured: current.find((c) => c.id === n.id)?.measured,
-        selected: isSelectedIn(current, n.id),
-      })),
+      flowNodes.map((n) => {
+        const shown = current.find((c) => c.id === n.id)
+        return {
+          ...n,
+          position: shown && nudgedIds.includes(n.id) ? shown.position : n.position,
+          // React Flow hides a node without a size, and a click then goes to the pane behind it.
+          measured: shown?.measured,
+          selected: isSelectedIn(current, n.id),
+        }
+      }),
     )
     setEdges((current) =>
       workflowConnectionsToEdges(workflow.connections, { nodes: workflow.nodes }).map((edge) => ({
@@ -298,6 +308,24 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     setNodes((nds) => nds.map((n) => ({ ...n, selected: true })))
     setEdges((eds) => eds.map((e) => ({ ...e, selected: true })))
   }, [setNodes, setEdges])
+
+  const handleNodesChange = useCallback(
+    (changes: Parameters<typeof onNodesChange>[0]) => {
+      onNodesChange(changes)
+      // The arrow keys move nodes too, and React Flow has no event for the end of that.
+      const moved = changes.flatMap((change) =>
+        change.type === "position" && change.position && !change.dragging
+          ? [{ id: change.id, position: change.position }]
+          : [],
+      )
+      if (moved.length > 0) handleNodesNudged(moved)
+    },
+    [onNodesChange, handleNodesNudged],
+  )
+  const handleNodeDragStop = useCallback(
+    (_event: unknown, _node: unknown, dragged: Node[]) => void handleNodesMoved(dragged),
+    [handleNodesMoved],
+  )
 
   const handlePaneContextMenu = useCallback((event: React.MouseEvent | MouseEvent) => {
     event.preventDefault()
@@ -471,7 +499,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                 nodes={nodes}
                 edges={edges}
                 edgeTypes={edgeTypes}
-                onNodesChange={onNodesChange}
+                onNodesChange={handleNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={handleConnect}
                 onNodeDragStop={handleNodeDragStop}

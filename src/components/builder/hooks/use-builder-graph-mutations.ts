@@ -14,6 +14,12 @@ import { jsonBody } from "@/lib/fetch-json"
 import { mutate } from "swr"
 
 type SaveToHistory = (snapshot?: Workflow) => void
+type MovedNode = Pick<Node, "id" | "position">
+
+const NUDGE_SAVE_DELAY_MS = 400
+
+const without = (nodes: MovedNode[], others: MovedNode[]) =>
+  nodes.filter(({ id }) => !others.some((other) => other.id === id))
 
 /** A new branch of it asks for its label, when the branch is selected. */
 export const isCondition = ({ nodes }: Workflow, nodeId: string) =>
@@ -192,30 +198,60 @@ export function useBuilderGraphMutations(options: {
     [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
-  const handleNodeDragStop = useCallback(
-    async (_: React.MouseEvent, node: Node<WorkflowNodeData, NodeType>) => {
+  /** Nodes that the arrow keys moved. They save together when the user stops, as one undo step. */
+  const [nudgedNodes, setNudgedNodes] = useState<MovedNode[]>([])
+  const handleNodesNudged = useCallback((nodes: MovedNode[]) => {
+    setNudgedNodes((earlier) => [...without(earlier, nodes), ...nodes])
+  }, [])
+
+  /**
+   * Saves the place of the nodes that are not where the workflow has them.
+   * shortcut: one request per node. The rate limit is 20 in 10 seconds, so a move of more nodes
+   * needs one request for all of them.
+   */
+  const handleNodesMoved = useCallback(
+    async (nodes: MovedNode[]) => {
+      setNudgedNodes((earlier) => without(earlier, nodes))
       if (!workflowId || !workflow) return
       const previous = workflow
-      const snappedPosition = {
-        x: Math.round(node.position.x / GRID_SIZE) * GRID_SIZE,
-        y: Math.round(node.position.y / GRID_SIZE) * GRID_SIZE,
-      }
-      const response = await safeFetch(
-        "Could not move the node",
-        `/api/workflows/${workflowId}/nodes/${node.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ position: snappedPosition }),
-        },
+      const moved = nodes
+        .map(({ id, position }) => ({
+          id,
+          x: Math.round(position.x / GRID_SIZE) * GRID_SIZE,
+          y: Math.round(position.y / GRID_SIZE) * GRID_SIZE,
+        }))
+        .filter(({ id, x, y }) => {
+          const saved = workflow.nodes.find((node) => node.id === id)?.position
+          return saved && (saved.x !== x || saved.y !== y)
+        })
+      if (moved.length === 0) return
+      // The next move and its undo step start from the cache, so the new places must be there first.
+      const nodesAfter = workflow.nodes.map((node) => {
+        const place = moved.find(({ id }) => id === node.id)
+        return place ? { ...node, position: { x: place.x, y: place.y } } : node
+      })
+      const after = { ...workflow, nodes: nodesAfter }
+      void mutate(`/api/workflows/${workflowId}`, after, { revalidate: false })
+      const responses = await Promise.all(
+        moved.map(({ id, x, y }) =>
+          safeFetch(
+            "Could not move the node",
+            `/api/workflows/${workflowId}/nodes/${id}`,
+            jsonBody("PATCH", { position: { x, y } }),
+          ),
+        ),
       )
-      if (response.ok) {
-        saveToHistory(previous)
-      }
+      if (responses.some(({ ok }) => ok)) saveToHistory(previous)
       mutateWorkflow(workflowId)
     },
     [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
+
+  useEffect(() => {
+    if (nudgedNodes.length === 0) return
+    const timer = setTimeout(() => void handleNodesMoved(nudgedNodes), NUDGE_SAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [nudgedNodes, handleNodesMoved])
 
   /** Resolves to null when the server has no copy. */
   const createNode = useCallback(
@@ -383,7 +419,9 @@ export function useBuilderGraphMutations(options: {
     handleFrameLabelChange,
     handleConnect,
     handleBranchLabelChange,
-    handleNodeDragStop,
+    handleNodesMoved,
+    handleNodesNudged,
+    nudgedNodes,
     handleAddNode,
     handleAddNext,
     handleStartWithAgent,
