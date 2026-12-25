@@ -7,6 +7,16 @@ const baseURL = `http://localhost:${E2E_PORT}`
 process.env.AUTH_URL = baseURL
 process.env.NEXT_PUBLIC_APP_URL = baseURL
 
+const server = (port: number, variables: string) => {
+  const url = `http://localhost:${port}`
+  return {
+    command: `PORT=${port} AUTH_URL=${url} NEXT_PUBLIC_APP_URL=${url} NODE_ENV=test ${variables} npm start`,
+    url,
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  }
+}
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -24,16 +34,14 @@ export default defineConfig({
     timeout: 10_000,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: `PORT=${E2E_PORT} AUTH_URL=${baseURL} NEXT_PUBLIC_APP_URL=${baseURL} NODE_ENV=test PLAYWRIGHT_E2E=1 AI_GATEWAY_API_KEY=fake NODE_OPTIONS=--import=./e2e/fake-model.mjs npm start`,
-    url: baseURL,
-    reuseExistingServer: process.env.CI ? false : true,
-    timeout: 60_000,
-    env: (() => {
-      const { NODE_OPTIONS: _, ...rest } = process.env
-      return Object.fromEntries(
-        Object.entries(rest).filter((entry): entry is [string, string] => entry[1] !== undefined),
-      )
-    })(),
-  },
+  webServer: [
+    server(
+      E2E_PORT,
+      "PLAYWRIGHT_E2E=1 AI_GATEWAY_API_KEY=fake NODE_OPTIONS=--import=./e2e/fake-network.mjs",
+    ),
+    // Nobody is signed in here, so it has the pages to sign in and to sign up.
+    ...(process.env.E2E_REUSE_SERVER
+      ? []
+      : [server(E2E_PORT + 1, "AUTH_SECRET=only-for-the-tests-32-characters-long")]),
+  ],
 })

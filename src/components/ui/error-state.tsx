@@ -18,10 +18,13 @@ interface ErrorStateProps {
   title: string
   error: Error
   onRetry: () => void
+  /** It is all that the page has, so its title is the title of the page. */
+  isPage?: boolean
 }
 
 /** Takes the place of the content that could not load. Without a session it asks to sign in. */
-export function ErrorState({ title, error, onRetry }: ErrorStateProps) {
+export function ErrorState({ title, error, onRetry, isPage }: ErrorStateProps) {
+  const Heading = isPage ? "h1" : "h2"
   const signedOut = error instanceof RequestError && error.status === 401
   return (
     <Empty role="alert">
@@ -30,7 +33,9 @@ export function ErrorState({ title, error, onRetry }: ErrorStateProps) {
           <CircleAlert className="text-destructive-text h-5 w-5" />
         </EmptyMedia>
         <EmptyTitle>
-          <h2 className="text-lg font-semibold">{signedOut ? "You are signed out" : title}</h2>
+          <Heading className="text-lg font-semibold">
+            {signedOut ? "You are signed out" : title}
+          </Heading>
         </EmptyTitle>
         <EmptyDescription>{signedOut ? "Sign in to continue." : error.message}</EmptyDescription>
       </EmptyHeader>

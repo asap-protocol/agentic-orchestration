@@ -12,6 +12,15 @@ export async function openNewWorkflow(page: Page, content: Partial<Workflow> = {
   return workflow
 }
 
+/** A menu grows and a fade changes the contrast until its end. A spinner has no end. */
+export const animationsEnded = (page: Page) =>
+  page.evaluate(async () => {
+    const animations = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+    await Promise.allSettled(animations.map(({ finished }) => finished))
+  })
+
 export async function addNode(page: Page, label: string) {
   await page.getByRole("button", { name: "Add node" }).click()
   await page.getByRole("option", { name: label }).click()

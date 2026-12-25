@@ -78,9 +78,9 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
         <NodeIcon type={type} />
       )}
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-sm font-medium" title={data.label}>
+        <p className="truncate text-sm font-medium" title={data.label}>
           {data.label}
-        </h3>
+        </p>
         {runState === "running" ? (
           <p className="text-info text-xs">Running</p>
         ) : runState === "failed" ? (

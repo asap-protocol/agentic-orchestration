@@ -30,6 +30,7 @@ export function RunView({ runId }: { runId: string }) {
   if (runError?.status === 404) {
     return (
       <EmptyState
+        isPage
         icon={FileQuestion}
         title="This run does not exist"
         description="The address is wrong, or the workflow was deleted with its runs."
@@ -41,6 +42,7 @@ export function RunView({ runId }: { runId: string }) {
   if ((runError && !run) || (workflowError && !isDeleted && !workflow)) {
     return (
       <ErrorState
+        isPage
         title="Could not load the run"
         error={runError ?? workflowError!}
         onRetry={() => {

@@ -126,6 +126,8 @@ function CommandSeparator({
   return (
     <CommandPrimitive.Separator
       data-slot="command-separator"
+      // A list of options cannot have another kind of item.
+      aria-hidden
       className={cn("bg-border -mx-1 h-px", className)}
       {...props}
     />

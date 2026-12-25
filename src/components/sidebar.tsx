@@ -91,7 +91,7 @@ function SidebarContent({
           <button
             type="button"
             onClick={onSearch}
-            aria-label="Search"
+            aria-label={expanded ? undefined : "Search"}
             aria-keyshortcuts="Meta+K Control+K"
             title={expanded ? undefined : "Search"}
             className={cn(
@@ -104,7 +104,9 @@ function SidebarContent({
             {expanded && (
               <>
                 <span>Search</span>
-                <kbd className="ml-auto font-sans text-xs">⌘K</kbd>
+                <kbd aria-hidden className="ml-auto font-sans text-xs">
+                  ⌘K
+                </kbd>
               </>
             )}
           </button>

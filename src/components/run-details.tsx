@@ -171,7 +171,13 @@ function StepLog({ log: { type, message, data } }: { log: ExecutionLog }) {
       {typeof answer === "string" ? (
         <p className="bg-muted rounded-md p-3 text-sm break-words whitespace-pre-wrap">{answer}</p>
       ) : data ? (
-        <pre className="bg-muted overflow-x-auto rounded-md p-3 text-xs">
+        <pre
+          className="bg-muted overflow-x-auto rounded-md p-3 text-xs"
+          // It scrolls, so the arrow keys must reach it.
+          tabIndex={0}
+          role="group"
+          aria-label="Data"
+        >
           {JSON.stringify(data, null, 2)}
         </pre>
       ) : null}

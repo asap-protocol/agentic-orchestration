@@ -82,7 +82,13 @@ export function ToolsLibrary() {
                 <CardContent>
                   <div className="space-y-2">
                     <p className="text-muted-foreground text-xs font-medium">Input Schema</p>
-                    <pre className="bg-muted overflow-auto rounded-md p-2 text-xs">
+                    <pre
+                      className="bg-muted overflow-auto rounded-md p-2 text-xs"
+                      // It scrolls, so the arrow keys must reach it.
+                      tabIndex={0}
+                      role="group"
+                      aria-label={`Input schema of ${tool.name}`}
+                    >
                       {JSON.stringify(tool.inputSchema, null, 2)}
                     </pre>
                   </div>

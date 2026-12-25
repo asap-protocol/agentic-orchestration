@@ -16,6 +16,7 @@ export default function PageError({
 
   return (
     <ErrorState
+      isPage
       title="This page stopped working"
       error={new Error("Try again, or open another page from the menu.")}
       onRetry={reset}

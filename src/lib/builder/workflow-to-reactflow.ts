@@ -27,13 +27,24 @@ export function inFlowOrder(nodes: WorkflowNode[], connections: Connection[]): W
   return [...ordered, ...nodes.filter((node) => !ordered.has(node))]
 }
 
+/** For a screen reader, for example "Agent, Classifier Agent, step 2 of 5". */
+function nodeName({ id, type, data: { label } }: WorkflowNode, steps: WorkflowNode[]) {
+  const names = [...new Set([NODE_TYPES[type].label, label])]
+  const step = steps.findIndex((node) => node.id === id) + 1
+  if (step > 0) names.push(`step ${step} of ${steps.length}`)
+  return names.join(", ")
+}
+
+/** `nodes` are in the order of the flow. */
 export function workflowNodesToReactFlow(
   nodes: WorkflowNode[],
 ): Node<NodeData, WorkflowNodeType>[] {
+  const steps = (nodes || []).filter(({ type }) => type !== "frame")
   return (nodes || []).map((n) => {
     const base = {
       id: n.id,
       type: n.type,
+      ariaLabel: nodeName(n, steps),
       position: n.position,
       data: n.data,
       selected: n.selected,
@@ -60,8 +71,8 @@ export function workflowConnectionsToEdges(
   const nodeMap = new Map(nodes.map((n) => [n.id, n]))
 
   return (connections || []).map((c) => {
-    const sourceColor = edgeColor(nodeMap.get(c.sourceId))
-    const targetColor = edgeColor(nodeMap.get(c.targetId))
+    const source = nodeMap.get(c.sourceId)
+    const target = nodeMap.get(c.targetId)
 
     return {
       id: c.id,
@@ -71,7 +82,8 @@ export function workflowConnectionsToEdges(
       targetHandle: c.targetHandle ?? "input",
       type: "gradient",
       label: c.label,
-      data: { sourceColor, targetColor },
+      ariaLabel: `Connection from ${source?.data.label} to ${target?.data.label}`,
+      data: { sourceColor: edgeColor(source), targetColor: edgeColor(target) },
     }
   })
 }

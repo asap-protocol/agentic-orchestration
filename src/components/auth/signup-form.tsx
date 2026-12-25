@@ -31,7 +31,9 @@ export function SignupForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl">Create Account</CardTitle>
+        <CardTitle className="text-2xl">
+          <h1>Create Account</h1>
+        </CardTitle>
         <CardDescription>Sign up with GitHub to start building AI agents</CardDescription>
       </CardHeader>
       <form
@@ -49,7 +51,7 @@ export function SignupForm() {
         <CardFooter className="flex flex-col gap-4">
           <p className="text-muted-foreground text-center text-sm">
             Already have an account?{" "}
-            <Link href="/login" className="text-primary-text hover:underline">
+            <Link href="/login" className="text-primary-text underline underline-offset-4">
               Sign in
             </Link>
           </p>
