@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
-import { SignupClient } from "./signup-client"
+import { SignupForm } from "@/components/auth/signup-form"
 
 export const metadata: Metadata = { title: "Create account" }
 
@@ -9,5 +9,11 @@ export default async function SignupPage() {
   const session = await auth()
   if (session) redirect("/")
 
-  return <SignupClient />
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="animate-in fade-in slide-in-from-bottom-4 duration-slow w-full max-w-md ease-out">
+        <SignupForm />
+      </div>
+    </div>
+  )
 }
