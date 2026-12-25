@@ -1,6 +1,6 @@
 # Experience overhaul: sprint tasks
 
-> **Status**: Sprints 0 to 3 are on `main` (PRs #55 to #58, #62 to #64). Sprint 4 is done and in review (PRs #65 to #67). Sprint 5 is planned.
+> **Status**: Sprints 0 to 4 are on `main` (PRs #55 to #58, #62 to #67). Sprint 5 is done and in review (PRs #68 to #71).
 > **Source**: full review of the running app, the code and the design system at `6b20736`
 > **Evidence**: [findings.md](./findings.md)
 > **Handoff and git**: [HANDOFF.md](../../HANDOFF.md)

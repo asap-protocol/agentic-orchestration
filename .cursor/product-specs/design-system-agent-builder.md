@@ -17,8 +17,7 @@ The visual system started as a copy of the "Clean Architect" theme of ASAP Proto
 - **Framework**: Next.js 16 (App Router) and React 19.
 - **Styling**: Tailwind CSS v4. The tokens are in `src/app/globals.css`.
 - **UI components**: shadcn/ui, in `src/components/ui/`.
-- **Animation**: CSS first. Use Framer Motion (`framer-motion`) for the movement that CSS cannot do.
-- **3D**: Three.js (`three`) with React Three Fiber (`@react-three/fiber`), only for the login pages.
+- **Animation**: CSS only, with the tokens of `DESIGN.md` and `tw-animate-css`. There is no animation library.
 - **Icons**: `lucide-react`.
 - **Class names**: `clsx` and `tailwind-merge`, through the `cn()` function.
 
@@ -37,7 +36,8 @@ See "Layout" and "Shapes" in [`DESIGN.md`](../../DESIGN.md).
 ### 5.1. Mobile Strategy
 
 - **Hover effects**: put them in `@media (hover: hover)`, because a touch screen keeps the hover state after a tap.
-- **Touch feedback**: use `active:scale-[0.98]` on the elements that the user presses.
+- **Touch feedback**: use `motion-safe:active:scale-[0.98]` on the elements that the user presses.
+- **Touch size**: see "Touch" in [`DESIGN.md`](../../DESIGN.md). `e2e/touch.spec.ts` measures the controls.
 - **Sidebar**: below the `lg` breakpoint (1024 px), a top bar has a menu button. The button opens the navigation in a `Sheet`.
 - **Login inputs**: use `text-base` (16 px). With a smaller size, iOS zooms in when the input gets the focus.
 
@@ -52,9 +52,7 @@ See "Components" in [`DESIGN.md`](../../DESIGN.md).
 
 ### 6.2. Login pages
 
-- `/login` and `/signup` have a WebGL background (React Three Fiber with a fragment shader).
-- The canvas uses `frameloop="demand"` and a pixel ratio of 1 on phones. It stops when it is not on the screen.
-- Without WebGL, the page keeps its plain background.
+- `/login` and `/signup` have a card on the plain page background. The WebGL layer of the first version was behind an opaque background, so nobody saw it.
 
 ## 7. The Builder
 

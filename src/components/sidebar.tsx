@@ -17,7 +17,7 @@ const isCurrent = (pathname: string, href: string) =>
   pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))
 
 const NAV_ROW =
-  "flex items-center gap-3 rounded-md px-3 py-2 transition-colors motion-safe:active:scale-[0.98] hover:bg-accent"
+  "flex items-center gap-3 rounded-md px-3 py-2 pointer-coarse:min-h-11 transition-colors motion-safe:active:scale-[0.98] hover:bg-accent"
 
 function SidebarContent({
   pathname,

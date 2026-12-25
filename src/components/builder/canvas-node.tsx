@@ -50,6 +50,8 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
   )
   const handleClasses = cn(
     "!bg-background !z-30 !h-5 !w-5 !rounded-full !border-[3px] !transition-colors",
+    // 44 px for a finger. The mouse keeps the size of the circle.
+    "pointer-coarse:after:absolute pointer-coarse:after:-inset-4",
     selected ? "!border-primary-text" : "!border-muted-foreground",
   )
 
@@ -107,7 +109,11 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
         <Button
           variant="outline"
           size="icon"
-          className="nodrag nopan bg-card hover:text-destructive-text absolute -top-3.5 right-3 h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          className={cn(
+            "nodrag nopan bg-card hover:text-destructive-text absolute -top-3.5 right-3 h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            // A finger has no hover, and must not hit a button that it cannot see.
+            selected ? "pointer-coarse:-top-9 pointer-coarse:opacity-100" : "pointer-coarse:hidden",
+          )}
           // Tab goes from node to node. The Delete key does the same as this button.
           tabIndex={selected ? undefined : -1}
           onClick={(e) => {
@@ -134,7 +140,7 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
           <Button
             variant="outline"
             size="icon"
-            className="nodrag nopan bg-card absolute -right-3.5 -bottom-4 z-40 h-7 w-7"
+            className="nodrag nopan bg-card absolute -right-3.5 -bottom-4 z-40 h-7 w-7 pointer-coarse:-bottom-9"
             aria-label="Add the next node"
             title="Add the next node"
           >

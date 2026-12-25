@@ -239,6 +239,12 @@ A node is a card with an icon in its family color. The selected node has an indi
 
 Motion shows a change of state. A transition names its properties. Animate `transform` and `opacity`, because other properties make the browser do the layout again.
 
+A workflow opens with no motion. Only a node or a connection that the user adds has it. If the user asks for less motion, nothing moves or grows. Fades and the spinner stay, because they show a change of state. The rules are at the end of `globals.css`.
+
+### Touch
+
+On a touch screen, each control has an area of 44 by 44 px or more. Use the `pointer-coarse:` variant, so the size with a mouse stays the same. If a larger control breaks the layout, make only its area larger, with `pointer-coarse:after:absolute` and a negative `after:-inset`.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -247,6 +253,7 @@ Motion shows a change of state. A transition names its properties. Animate `tran
 - **Do** use `--primary-text` and `--destructive-text` for text and icons, and `--primary` and `--destructive` for fills.
 - **Do** mark a simulated step with `StatusBadge`.
 - **Do** compare each screen in both themes, at 1440 px and at 390 px.
+- **Do** add each new dialog to `e2e/accessibility.spec.ts`, and each new page that is not in the menu.
 
 ### Don't:
 
