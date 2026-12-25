@@ -37,7 +37,7 @@ export default defineConfig({
   webServer: [
     server(
       E2E_PORT,
-      "PLAYWRIGHT_E2E=1 AI_GATEWAY_API_KEY=fake NODE_OPTIONS=--import=./e2e/fake-model.mjs",
+      "PLAYWRIGHT_E2E=1 AI_GATEWAY_API_KEY=fake NODE_OPTIONS=--import=./e2e/fake-network.mjs",
     ),
     // Nobody is signed in here, so it has the pages to sign in and to sign up.
     ...(process.env.E2E_REUSE_SERVER
