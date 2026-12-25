@@ -1,6 +1,6 @@
 # Sprint 4: Pages and navigation
 
-> **Status:** Done and in review (2026-12-24): [#65](https://github.com/asap-protocol/agentic-orchestration/pull/65) (navigation), [#66](https://github.com/asap-protocol/agentic-orchestration/pull/66) (runs, Home, agents) and [#67](https://github.com/asap-protocol/agentic-orchestration/pull/67) (the other pages). Each PR starts from the one before it. Two tasks have a smaller scope: see [What this sprint leaves out](#what-this-sprint-leaves-out).
+> **Status:** On `main` (2026-12-24): [#65](https://github.com/asap-protocol/agentic-orchestration/pull/65) (navigation), [#66](https://github.com/asap-protocol/agentic-orchestration/pull/66) (runs, Home, agents) and [#67](https://github.com/asap-protocol/agentic-orchestration/pull/67) (the other pages). Two tasks have a smaller scope: see [What this sprint leaves out](#what-this-sprint-leaves-out).
 > **Findings:** P1 to P8 in [findings.md](./findings.md)
 > **Goal:** each page answers one question, and each name has one meaning.
 
