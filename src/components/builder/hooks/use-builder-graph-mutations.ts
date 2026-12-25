@@ -236,7 +236,8 @@ export function useBuilderGraphMutations(options: {
         const place = moved.find(({ id }) => id === node.id)
         return place ? { ...node, position: { x: place.x, y: place.y } } : node
       })
-      const after = { ...workflow, nodes: nodesAfter }
+      // The history takes the state for Redo from the workflow with the last `updatedAt`.
+      const after = { ...workflow, nodes: nodesAfter, updatedAt: new Date() }
       void mutate(`/api/workflows/${workflowId}`, after, { revalidate: false })
       const responses = await Promise.all(
         moved.map(({ id, x, y }) =>
