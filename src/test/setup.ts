@@ -14,15 +14,6 @@ if (typeof globalThis.matchMedia === "undefined") {
   })) as unknown as typeof matchMedia
 }
 
-if (typeof globalThis.IntersectionObserver === "undefined") {
-  globalThis.IntersectionObserver = class MockIntersectionObserver {
-    constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
-    observe = () => this.callback([{ isIntersecting: true }])
-    unobserve = () => {}
-    disconnect = () => {}
-  } as unknown as typeof IntersectionObserver
-}
-
 if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = class MockResizeObserver {
     observe = () => {}

@@ -131,6 +131,25 @@ describe("RegistryContent", () => {
     expect(input).toHaveValue("")
   })
 
+  it("shows 24 agents, and more when the user asks for them", async () => {
+    const user = userEvent.setup()
+    const agents = Array.from({ length: 30 }, (_, i) => ({
+      ...mockAgents[0],
+      id: `agent-${i}`,
+      name: `Agent ${i}`,
+    }))
+    render(<RegistryContent agents={agents} categories={categories} />)
+    const cards = () => screen.getAllByRole("button", { name: /view details/i })
+    expect(cards()).toHaveLength(24)
+    expect(screen.getByText("Showing 24 of 30 agents")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Show more" }))
+    expect(cards()).toHaveLength(30)
+    expect(cards()[24]).toHaveFocus()
+    expect(screen.getByText("Showing 30 agents")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument()
+  })
+
   it("shows empty state when search yields no results", () => {
     render(<RegistryContent agents={mockAgents} categories={categories} />)
     const input = screen.getByPlaceholderText(/search agents/i)

@@ -25,10 +25,6 @@ test.describe("Console Errors & Warnings", () => {
       const knownErrors = [
         "/_vercel/speed-insights/script.js",
         "/_vercel/insights/script.js",
-        "THREE.WebGLRenderer",
-        "WebGL context could not be created",
-        "Error creating WebGL context",
-        "BindToCurrentSequence",
         "Content Security Policy",
         "Connection closed",
       ]
@@ -47,15 +43,7 @@ test.describe("Console Errors & Warnings", () => {
       })
 
       page.on("pageerror", (error) => {
-        const text = error.message
-        const isKnownWebGLOrSequence =
-          text.includes("WebGL context could not be created") ||
-          text.includes("Error creating WebGL context") ||
-          text.includes("THREE.WebGLRenderer") ||
-          text.includes("BindToCurrentSequence")
-        if (!knownErrors.some((k) => text.includes(k)) && !isKnownWebGLOrSequence) {
-          errors.push(error.message)
-        }
+        if (!knownErrors.some((k) => error.message.includes(k))) errors.push(error.message)
       })
 
       await page.goto(route)
