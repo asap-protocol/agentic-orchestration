@@ -15,15 +15,10 @@ test.describe("Agent registry", () => {
     await expect(page.getByPlaceholder(/search agents/i).first()).toBeVisible()
   })
 
-  test("shows registry content (agents, empty state, or error)", async ({ page }) => {
-    // The page fetches server-side (SSR); Playwright route cannot intercept. Asserts one of the expected states.
-    await expect(
-      page
-        .getByText(/Showing (\d+ of )?\d+ agent/i)
-        .or(page.getByText("No agents registered yet"))
-        .or(page.getByText(/Failed to|Try again/i))
-        .first(),
-    ).toBeVisible({ timeout: 15_000 })
+  test("shows the agents", async ({ page }) => {
+    // The list comes from e2e/fake-network.mjs.
+    await expect(page.getByText("Showing 1 agent")).toBeVisible()
+    await expect(page.getByText("Test Writer")).toBeVisible()
   })
 
   test("has a category filter", async ({ page }) => {
