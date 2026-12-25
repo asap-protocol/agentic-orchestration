@@ -69,7 +69,7 @@ export function VersionHistoryPanel({
       ref={takeFocus}
       tabIndex={-1}
       aria-labelledby="version-history-title"
-      className="bg-card absolute inset-y-0 right-0 z-40 flex w-80 flex-col border-l outline-none"
+      className="bg-card animate-in slide-in-from-right duration-slow absolute inset-y-0 right-0 z-40 flex w-80 flex-col border-l ease-out outline-none"
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return
         event.preventDefault()

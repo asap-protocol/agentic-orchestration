@@ -58,6 +58,8 @@ export function useBuilderGraphMutations(options: {
   /** Selects the new nodes or connections. */
   onAdded: (ids: string[]) => void
   onArranged: () => void
+  /** Hides nodes and connections while the server deletes them, or shows them again. */
+  onDeleting: (ids: string[], isDeleting: boolean) => void
   onUndo: () => void
 }) {
   const {
@@ -68,6 +70,7 @@ export function useBuilderGraphMutations(options: {
     screenToFlowPosition,
     onAdded,
     onArranged,
+    onDeleting,
     onUndo,
   } = options
 
@@ -389,6 +392,7 @@ export function useBuilderGraphMutations(options: {
           connectionIds.includes(id) && !nodeIds.includes(sourceId) && !nodeIds.includes(targetId),
       )
       const ids = [...nodeIds, ...connectionIds]
+      onDeleting(ids, true)
       const results = await Promise.all([
         ...nodeIds.map((id) => remove("Could not delete the node", `nodes/${id}`)),
         ...otherConnections.map(({ id }) =>
@@ -402,9 +406,10 @@ export function useBuilderGraphMutations(options: {
           ids.length > 1 ? `${ids.length} items` : label ? `"${label}"` : "the connection"
         showUndoToast(`Deleted ${deleted}`, onUndo)
       }
+      if (results.some((response) => !response.ok)) onDeleting(ids, false)
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow, onUndo],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, onDeleting, onUndo],
   )
 
   /** Resolves to false when the server has no copy. */

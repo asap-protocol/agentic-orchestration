@@ -119,7 +119,7 @@ function ServerCard({ server, onRemove }: { server: MCPServer; onRemove: () => v
       ) : (
         <details className="group">
           <summary className="focus-visible:ring-ring/40 flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-sm font-medium outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
+            <ChevronRight className="size-4 group-open:rotate-90 motion-safe:transition-transform" />
             {tools.length === 1 ? "1 tool" : `${tools.length} tools`}
           </summary>
           <ul className="mt-3 divide-y border-t">

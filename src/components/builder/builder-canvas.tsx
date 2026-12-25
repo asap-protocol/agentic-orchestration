@@ -152,6 +152,21 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const showWhenArranged = useCallback(() => {
     requestedViewRef.current = "arranged"
   }, [])
+  const showDeleting = useCallback(
+    (ids: string[], isDeleting: boolean) => {
+      const className = isDeleting
+        ? "opacity-0 transition-opacity duration-base ease-in"
+        : undefined
+      setNodes((current) => current.map((n) => (ids.includes(n.id) ? { ...n, className } : n)))
+      // The connections of a node go away with it.
+      setEdges((current) =>
+        current.map((e) =>
+          [e.id, e.source, e.target].some((id) => ids.includes(id)) ? { ...e, className } : e,
+        ),
+      )
+    },
+    [setNodes, setEdges],
+  )
 
   const {
     isLayoutTransitioning,
@@ -178,6 +193,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     screenToFlowPosition,
     onAdded: selectWhenLoaded,
     onArranged: showWhenArranged,
+    onDeleting: showDeleting,
     onUndo: handleUndo,
   })
   // Undo would write the workflow without the text or the move that is not saved yet.
@@ -216,32 +232,26 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   useEffect(() => {
     if (!workflow) return
-    let flowNodes = workflowNodesToReactFlow(inFlowOrder(workflow.nodes, workflow.connections)).map(
-      (n) => ({
-        ...n,
-        data: {
-          ...n.data,
-          ...(canEdit && {
-            customOnDelete: () => handleDelete([n.id]),
-            customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
-            ...(n.type === "frame" && {
-              customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
-            }),
-          }),
-        } as WorkflowNodeData & {
-          customOnLabelChange?: (l: string) => void
-        },
+    const flowNodes = workflowNodesToReactFlow(
+      inFlowOrder(workflow.nodes, workflow.connections),
+    ).map((n) => ({
+      ...n,
+      ...(isLayoutTransitioning && {
+        className: "motion-safe:transition-transform duration-slow ease-out",
       }),
-    )
-    if (isLayoutTransitioning) {
-      flowNodes = flowNodes.map((n) => ({
-        ...n,
-        style: {
-          ...n.style,
-          transition: "transform var(--duration-slow) var(--ease-out)",
-        },
-      }))
-    }
+      data: {
+        ...n.data,
+        ...(canEdit && {
+          customOnDelete: () => handleDelete([n.id]),
+          customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
+          ...(n.type === "frame" && {
+            customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
+          }),
+        }),
+      } as WorkflowNodeData & {
+        customOnLabelChange?: (l: string) => void
+      },
+    }))
     // The server does not know what is selected: keep it, or move it to what the user just added.
     const addedIds = addedIdsRef.current
     const addedNode = workflow.nodes.find(({ id }) => addedIds.includes(id))
@@ -250,6 +260,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     if (hasAdded) addedIdsRef.current = []
     // A new branch asks for its label, so its field has the focus.
     const focusedId = hasNewBranch ? undefined : addedNode?.id
+    const isOpening = requestedViewRef.current === "opened"
     if (workflow.nodes.length === 0) {
       // The first node of an empty workflow must stay where the user puts it.
       if (requestedViewRef.current === "opened") requestedViewRef.current = null
@@ -259,6 +270,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     } else if (addedNode) {
       showNext({ nodeId: addedNode.id }, focusedId)
     }
+    const isNewIn = (current: { id: string }[], id: string) =>
+      !isOpening && !current.some((c) => c.id === id)
     const isSelectedIn = (current: { id: string; selected?: boolean }[], id: string) =>
       hasAdded ? addedIds.includes(id) : current.some((c) => c.id === id && c.selected)
     // The arrow keys move these now, so the server has an older place for them.
@@ -272,6 +285,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
           // React Flow hides a node without a size, and a click then goes to the pane behind it.
           measured: shown?.measured,
           selected: isSelectedIn(current, n.id),
+          data: { ...n.data, isNew: isNewIn(current, n.id) },
         }
       }),
     )
@@ -281,6 +295,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         selected: isSelectedIn(current, edge.id),
         data: {
           ...edge.data,
+          isNew: isNewIn(current, edge.id),
           ...(canEdit && { onDelete: () => handleDelete([], [edge.id]) }),
           ...(canEdit &&
             isCondition(workflow, edge.source) && {
@@ -681,16 +696,18 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 function DraftStatusText({ status, onRetry }: { status: DraftStatus; onRetry: () => void }) {
   return (
     <div role="status" className="text-muted-foreground shrink-0 text-xs">
-      {status === "saving" && "Saving..."}
-      {status === "saved" && "Saved"}
-      {status === "failed" && (
-        <span className="text-destructive-text">
-          Not saved.{" "}
-          <button type="button" className="underline underline-offset-4" onClick={onRetry}>
-            Try again
-          </button>
-        </span>
-      )}
+      <span key={status} className="animate-in fade-in duration-base">
+        {status === "saving" && "Saving..."}
+        {status === "saved" && "Saved"}
+        {status === "failed" && (
+          <span className="text-destructive-text">
+            Not saved.{" "}
+            <button type="button" className="underline underline-offset-4" onClick={onRetry}>
+              Try again
+            </button>
+          </span>
+        )}
+      </span>
     </div>
   )
 }

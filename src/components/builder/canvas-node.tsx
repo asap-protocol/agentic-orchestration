@@ -1,6 +1,6 @@
 "use client"
 
-import { useContext } from "react"
+import { useContext, useState } from "react"
 import { CheckCircle2, Loader2, Plus, Trash2, XCircle } from "lucide-react"
 import { Handle, Position, useStore, type NodeProps, type Node } from "@xyflow/react"
 import { NODE_SIZE } from "@/lib/auto-layout"
@@ -16,6 +16,8 @@ import { NODE_TYPES } from "./node-types"
 import { ShownRunContext } from "./shown-run-context"
 
 export type WorkflowNodeData = NodeData & {
+  /** The user added it. The nodes of a workflow that opens do not move or fade. */
+  isNew?: boolean
   customOnDelete?: () => void
   customOnAddNext?: (type: NodeType) => void
 }
@@ -41,6 +43,7 @@ const RUN_BORDERS: Partial<Record<NodeRunState, string>> = {
 
 export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
   const runState = useContext(ShownRunContext).nodeStates?.get(id)
+  const [isNew] = useState(data.isNew)
   const detail = detailOf(type, data)
   const isOnlySelected = useStore(
     ({ nodes }) => selected && nodes.filter((node) => node.selected).length === 1,
@@ -54,11 +57,12 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
     <div
       style={NODE_SIZE}
       className={cn(
-        "group bg-card animate-in fade-in duration-slow relative flex items-center gap-3 rounded-lg border px-4 transition-[border-color,box-shadow,opacity]",
+        "group bg-card relative flex items-center gap-3 rounded-lg border px-4 transition-[border-color,box-shadow,opacity]",
         selected
           ? "border-primary-text ring-primary-text ring-1"
           : ((runState && RUN_BORDERS[runState]) ?? "hover:border-muted-foreground"),
         "cursor-grab active:cursor-grabbing",
+        isNew && "animate-in fade-in duration-slow",
       )}
     >
       {type !== "start" && (
@@ -92,7 +96,10 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
         )}
       </div>
       {runState === "done" && (
-        <CheckCircle2 className="text-success size-4 shrink-0" aria-label="Done" />
+        <CheckCircle2
+          className="text-success animate-in fade-in duration-base size-4 shrink-0"
+          aria-label="Done"
+        />
       )}
       {runState === "failed" && <XCircle className="text-destructive-text size-4 shrink-0" />}
 

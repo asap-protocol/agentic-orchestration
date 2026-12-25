@@ -7,6 +7,9 @@ import { focusNode } from "../focus-node"
 const READABLE_ZOOM = 0.75
 const MARGIN = 40
 
+const moveSlowly = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? undefined : { duration: 240 }
+
 /** What to show when the canvas has the next nodes. */
 type NextView = "opened" | "arranged" | { nodeId: string }
 
@@ -55,7 +58,7 @@ export function useShowWorkflow(nodes: Node[], coveredWidth: number) {
       }
       const moveX = moveInto(node.x * zoom + x, node.width * zoom, width - coveredWidth)
       const moveY = moveInto(node.y * zoom + y, node.height * zoom, height)
-      if (moveX || moveY) void setViewport({ x: x + moveX, y: y + moveY, zoom }, { duration: 240 })
+      if (moveX || moveY) void setViewport({ x: x + moveX, y: y + moveY, zoom }, moveSlowly())
     },
     [getNode, getNodesBounds, getViewport, setViewport, store, coveredWidth],
   )
@@ -70,7 +73,7 @@ export function useShowWorkflow(nodes: Node[], coveredWidth: number) {
     const { view, focusedNodeId } = nextRef.current
     nextRef.current = null
     if (typeof view === "object") showNode(view.nodeId)
-    else showWorkflow(view === "arranged" ? { duration: 240 } : undefined)
+    else showWorkflow(view === "arranged" ? moveSlowly() : undefined)
     if (focusedNodeId) focusNode(focusedNodeId)
   }, [nodes, showNode, showWorkflow])
 

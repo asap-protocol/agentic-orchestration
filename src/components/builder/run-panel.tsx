@@ -127,7 +127,7 @@ export function RunPanel({
           {execution && (
             <ol className="space-y-1" aria-label="Steps">
               {runSteps(execution).map((step, i) => (
-                <li key={i}>
+                <li key={i} className="animate-in fade-in duration-base">
                   <StepButton
                     step={step}
                     label={labelOf(step.nodeId)}
