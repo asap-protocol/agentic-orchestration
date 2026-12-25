@@ -13,7 +13,7 @@ const ON_THE_CANVAS = [
   { keys: "Drag", label: "Move the canvas" },
   { keys: "⇧Drag", label: "Select an area" },
   { keys: "Tab", label: "Go to the next node" },
-  { keys: "Enter", label: "Select the node" },
+  { keys: "Enter", label: "Select the node, then edit it" },
   { keys: "Arrows", label: "Move the selected node" },
 ]
 

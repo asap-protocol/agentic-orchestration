@@ -1,6 +1,60 @@
 import { test, expect } from "@playwright/test"
 import { chain, nodeOf, openNewWorkflow, savedWorkflow } from "./open-workflow"
 
+test("a user builds, connects and runs a workflow, and opens the run, with no mouse", async ({
+  page,
+}) => {
+  const workflow = await openNewWorkflow(page, chain("start"))
+
+  await nodeOf(page, "start").focus()
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("button", { name: "Add the next node" })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Agent")
+  await page.keyboard.press("Enter")
+
+  // The new node has the focus, and Enter goes to its fields.
+  const agent = page.getByRole("group", { name: "Agent, New Agent, step 2 of 2" })
+  await expect(agent).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page.getByLabel("Label")).toBeFocused()
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.type("Writer")
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("group", { name: "Agent, Writer, step 2 of 2" })).toBeFocused()
+
+  await page.getByRole("button", { name: "Add node" }).focus()
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("End")
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("group", { name: "End, step 3 of 3" })).toBeFocused()
+
+  await page.getByRole("group", { name: "Agent, Writer, step 2 of 3" }).focus()
+  await page.keyboard.press("Shift+F10")
+  await page.getByRole("menuitem", { name: "Connect to…" }).focus()
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByRole("menuitem", { name: "End Step 3" })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("group", { name: "Connection from Writer to End" })).toBeAttached()
+  await expect(page.getByRole("group", { name: "Agent, Writer, step 2 of 3" })).toBeFocused()
+  expect((await savedWorkflow(page, workflow)).connections).toHaveLength(2)
+
+  await page.keyboard.press("ControlOrMeta+Enter")
+  await expect(page.getByLabel("Message")).toBeFocused()
+  await page.keyboard.type("Hello")
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("Completed", { exact: true })).toBeVisible()
+
+  await page.getByRole("link", { name: "See all runs of this workflow" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/runs\?/)
+  await page.getByRole("main").getByRole("listitem").getByRole("link").first().focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("heading", { name: `Run of ${workflow.name}` })).toBeVisible()
+})
+
 test("the arrow keys move the selected node, and the place is saved", async ({ page }) => {
   const workflow = await openNewWorkflow(page, chain("start", "agent"))
   await nodeOf(page, "agent").focus()
@@ -128,4 +182,22 @@ test("a drag of the selection box saves each node once", async ({ page }) => {
   expect(saves.sort()).toEqual(
     ["agent", "start"].map((id) => `/api/workflows/${workflow.id}/nodes/${id}`),
   )
+})
+
+test("the version history takes the focus, and Escape gives it back", async ({ page }) => {
+  await openNewWorkflow(page, chain("start"))
+  await page.getByRole("button", { name: "Save version" }).click()
+  const toggle = page.getByRole("button", { name: "Version history", exact: true })
+  await toggle.focus()
+  await page.keyboard.press("Enter")
+  const panel = page.getByRole("region", { name: "Version History" })
+  await expect(panel).toBeFocused()
+
+  const version = panel.getByRole("button", { expanded: false }).first()
+  await version.focus()
+  await page.keyboard.press("Enter")
+  await panel.getByPlaceholder("Add tag...").focus()
+  await page.keyboard.press("Escape")
+  await expect(panel).toBeHidden()
+  await expect(toggle).toBeFocused()
 })

@@ -1,5 +1,6 @@
 "use client"
 
+import type { Ref } from "react"
 import { ArrowRight, X } from "lucide-react"
 import { ModelSelect } from "@/components/model-select"
 import { ToolsField } from "@/components/tools-field"
@@ -16,12 +17,15 @@ import {
 } from "@/components/ui/select"
 import type { WorkflowNode } from "@/lib/workflow-types"
 import { BranchLabelInput } from "./branch-label-input"
+import { focusNode } from "./focus-node"
 import { NodeIcon } from "./node-icon"
 import { NODE_TYPES } from "./node-types"
 
 interface NodePropertiesPanelProps {
   /** The selected node. Without one, the panel is closed. */
   node: WorkflowNode | undefined
+  /** The first field. */
+  labelRef: Ref<HTMLInputElement>
   onClose: () => void
   onChange: (data: WorkflowNode["data"]) => void
   /** The user finished with a field. */
@@ -41,6 +45,7 @@ const GUARDRAIL_TYPES = [
 
 export function NodePropertiesPanel({
   node,
+  labelRef,
   onClose,
   onChange,
   onCommit,
@@ -54,6 +59,12 @@ export function NodePropertiesPanel({
     <div
       style={{ width: PROPERTIES_PANEL_WIDTH }}
       className="bg-card animate-in slide-in-from-right duration-slow absolute inset-y-0 right-0 z-40 flex flex-col border-l ease-out"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return
+        // The node stays selected, so the arrow keys can move it.
+        event.preventDefault()
+        focusNode(node.id)
+      }}
     >
       <div className="flex items-center gap-3 border-b p-4">
         <NodeIcon type={node.type} />
@@ -72,6 +83,7 @@ export function NodePropertiesPanel({
           <Label htmlFor="label">Label</Label>
           <Input
             id="label"
+            ref={labelRef}
             value={formData.label}
             onChange={(e) => onChange({ ...formData, label: e.target.value })}
           />

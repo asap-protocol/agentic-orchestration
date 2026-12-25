@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test"
 import type { Workflow } from "../src/lib/workflow-types"
-import { openNewWorkflow } from "./open-workflow"
+import { chain, nodeOf, openNewWorkflow, savedWorkflow } from "./open-workflow"
 
 test("deleting a connection keeps one that the canvas does not show yet", async ({ page }) => {
   const { id } = await openNewWorkflow(page, {
@@ -28,4 +28,25 @@ test("deleting a connection keeps one that the canvas does not show yet", async 
       return workflow.connections.map((connection) => connection.id)
     })
     .toEqual([addedId])
+})
+
+test('"Connect to…" lists the nodes that can come next, and connects one', async ({ page }) => {
+  const opened = await openNewWorkflow(page, {
+    ...chain("start", "agent", "end"),
+    connections: [{ id: "old", sourceId: "start", targetId: "agent" }],
+  })
+  await nodeOf(page, "agent").click({ button: "right" })
+  await page.getByRole("menuitem", { name: "Connect to…" }).click()
+  const targets = page.getByRole("menu", { name: "Connect to…" }).getByRole("menuitem")
+  await expect(targets).toHaveText([/^Finish/])
+  await targets.click()
+  await expect(page.locator(".react-flow__edge")).toHaveCount(2)
+
+  const workflow = await savedWorkflow(page, opened)
+  expect(workflow.connections[1]).toMatchObject({ sourceId: "agent", targetId: "end" })
+
+  // The end has nothing after it.
+  await nodeOf(page, "end").click({ button: "right" })
+  await expect(page.getByRole("menuitem", { name: "Copy" })).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: "Connect to…" })).toHaveCount(0)
 })

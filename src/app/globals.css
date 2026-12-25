@@ -175,3 +175,13 @@
     animation: flowDash 0.5s linear infinite;
   }
 }
+
+/* React Flow takes the outline off. These are for the user who goes from node to node with Tab. */
+.react-flow__node:focus-visible > * {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.react-flow__edge.selectable:focus-visible .react-flow__edge-path {
+  stroke: var(--ring);
+  stroke-width: 4;
+}

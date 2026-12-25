@@ -73,6 +73,11 @@ export const SHORTCUTS = {
     keys: "Esc",
     matches: (event) => event.key === "Escape",
   },
+  openNodeMenu: {
+    label: "Open the menu of the node",
+    keys: "⇧F10",
+    matches: (event) => event.key === "F10" && event.shiftKey,
+  },
   autoLayout: {
     label: "Arrange the nodes",
     keys: "⌘⇧L",

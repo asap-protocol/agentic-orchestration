@@ -24,6 +24,8 @@ interface VersionHistoryPanelProps {
   onRestoreVersion: (version: WorkflowVersion, isCurrentSaved: boolean) => void
 }
 
+const takeFocus = (panel: HTMLElement | null) => panel?.focus()
+
 const graphOf = ({ nodes, connections }: Workflow | WorkflowVersion) =>
   JSON.stringify([nodes, connections])
 
@@ -63,11 +65,23 @@ export function VersionHistoryPanel({
   if (!isOpen) return null
 
   return (
-    <div className="bg-card absolute inset-y-0 right-0 z-40 flex w-80 flex-col border-l">
+    <section
+      ref={takeFocus}
+      tabIndex={-1}
+      aria-labelledby="version-history-title"
+      className="bg-card absolute inset-y-0 right-0 z-40 flex w-80 flex-col border-l outline-none"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return
+        event.preventDefault()
+        onClose()
+      }}
+    >
       <div className="flex h-14 items-center justify-between border-b px-4">
         <div className="flex items-center gap-2">
           <History className="text-muted-foreground h-4 w-4" />
-          <h2 className="font-semibold">Version History</h2>
+          <h2 id="version-history-title" className="font-semibold">
+            Version History
+          </h2>
         </div>
         <Button
           variant="ghost"
@@ -203,6 +217,6 @@ export function VersionHistoryPanel({
         onConfirm={() => versionToDelete && handleDeleteVersion(versionToDelete)}
         onClose={() => setVersionToDelete(null)}
       />
-    </div>
+    </section>
   )
 }

@@ -33,6 +33,10 @@ interface BuilderToolbarProps {
   onRun: () => void
 }
 
+/** They get the focus back when their panel closes. */
+export const HISTORY_BUTTON_ID = "version-history-button"
+export const RUN_BUTTON_ID = "run-button"
+
 /** Spans the panels too, so an open panel never takes the space of Run and Save version. */
 export function BuilderToolbar({
   children,
@@ -79,6 +83,7 @@ export function BuilderToolbar({
           <Button
             variant="ghost"
             size="icon-sm"
+            id={HISTORY_BUTTON_ID}
             onClick={onToggleVersionHistory}
             aria-expanded={isVersionHistoryOpen}
             aria-label="Version history"
@@ -102,6 +107,7 @@ export function BuilderToolbar({
       <Button
         size="sm"
         className="ml-1"
+        id={RUN_BUTTON_ID}
         onClick={onRun}
         disabled={isRunning}
         aria-expanded={isRunOpen}

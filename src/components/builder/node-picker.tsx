@@ -37,7 +37,16 @@ export function NodePicker({ label, onPick, isNextNode, children }: NodePickerPr
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent side="right" align="start" className="p-0" aria-label={label}>
+      <PopoverContent
+        side="right"
+        align="start"
+        className="p-0"
+        aria-label={label}
+        // The new node has the focus already.
+        onCloseAutoFocus={(event) =>
+          document.activeElement !== document.body && event.preventDefault()
+        }
+      >
         <Command>
           <CommandInput placeholder="Search nodes..." />
           <CommandList className="max-h-[min(36rem,75vh)]">
