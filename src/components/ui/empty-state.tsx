@@ -18,6 +18,8 @@ interface EmptyStateProps {
   actionHref?: string
   /** Requires client boundary. Use actionHref in Server Components. */
   onAction?: () => void
+  /** It is all that the page has, so its title is the title of the page. */
+  isPage?: boolean
 }
 
 function EmptyState({
@@ -27,7 +29,9 @@ function EmptyState({
   actionLabel,
   actionHref,
   onAction,
+  isPage,
 }: EmptyStateProps) {
+  const Heading = isPage ? "h1" : "h2"
   return (
     <Empty>
       <EmptyHeader>
@@ -35,7 +39,7 @@ function EmptyState({
           <Icon className="text-muted-foreground h-5 w-5" />
         </EmptyMedia>
         <EmptyTitle>
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <Heading className="text-lg font-semibold">{title}</Heading>
         </EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>

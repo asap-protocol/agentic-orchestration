@@ -37,7 +37,7 @@ export function ConnectorCard({ connector, onConnect, onDisconnect }: ConnectorC
           <span className="bg-foreground size-6" style={{ mask: logo }} />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold">{connector.name}</h3>
+          <h2 className="font-semibold">{connector.name}</h2>
           <p className="text-muted-foreground text-sm">{accessText(connector)}</p>
         </div>
         {connector.connected && <StatusBadge status="connected" />}

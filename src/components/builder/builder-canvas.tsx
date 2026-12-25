@@ -383,6 +383,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   if (workflowError?.status === 404) {
     return (
       <EmptyState
+        isPage
         icon={FileQuestion}
         title="This workflow does not exist"
         description="Someone deleted it, or the address is wrong."
@@ -395,6 +396,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   if (!workflow) {
     return workflowError ? (
       <ErrorState
+        isPage
         title="Could not load the workflow"
         error={workflowError}
         onRetry={() => reloadWorkflow()}
@@ -510,9 +512,10 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                   size="sm"
                   className="bg-card text-muted-foreground absolute right-4 bottom-4 hidden text-xs xl:inline-flex"
                   onClick={openCommands}
-                  aria-label="Open command palette"
                 >
-                  <kbd className="font-mono">{SHORTCUTS.openCommands.keys}</kbd>
+                  <kbd aria-hidden className="font-mono">
+                    {SHORTCUTS.openCommands.keys}
+                  </kbd>
                   <span>Commands</span>
                 </Button>
 
@@ -708,6 +711,7 @@ function OpenLatestWorkflow() {
   if (createError) {
     return (
       <ErrorState
+        isPage
         title="Could not create a workflow"
         error={createError}
         onRetry={() => setCreateError(null)}
@@ -717,6 +721,7 @@ function OpenLatestWorkflow() {
   if (listError) {
     return (
       <ErrorState
+        isPage
         title="Could not load your workflows"
         error={listError}
         onRetry={() => reloadList()}

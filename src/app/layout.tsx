@@ -87,9 +87,23 @@ export default async function RootLayout({
         >
           <AuthProvider session={session}>
             <div className="bg-background text-foreground flex h-screen">
-              {session && <Sidebar />}
+              {session && (
+                <>
+                  <a
+                    href="#content"
+                    className="bg-popover sr-only z-50 rounded-md border px-4 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+                  >
+                    Skip to content
+                  </a>
+                  <Sidebar />
+                </>
+              )}
               {/* The padding is the height of the menu bar on small screens. */}
-              <main className={cn("flex-1 overflow-auto", session && "pt-14 lg:pt-0")}>
+              <main
+                id="content"
+                tabIndex={-1}
+                className={cn("flex-1 overflow-auto outline-none", session && "pt-14 lg:pt-0")}
+              >
                 {children}
               </main>
             </div>

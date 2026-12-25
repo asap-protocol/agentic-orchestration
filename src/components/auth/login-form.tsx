@@ -47,7 +47,9 @@ export function LoginForm({ fromAsap }: LoginFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl">Sign In</CardTitle>
+        <CardTitle className="text-2xl">
+          <h1>Sign In</h1>
+        </CardTitle>
         <CardDescription>
           {fromAsap ? SIGN_IN_MESSAGES.fromAsap : SIGN_IN_MESSAGES.default}
         </CardDescription>

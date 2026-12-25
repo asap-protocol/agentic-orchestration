@@ -86,26 +86,34 @@ export function VersionHistoryPanel({
             <div
               key={version.id}
               className={cn(
-                "hover:bg-accent cursor-pointer space-y-2 rounded-lg border p-3 transition-colors",
+                "hover:bg-accent relative space-y-2 rounded-lg border p-3 transition-colors",
                 selectedVersionId === version.id && "border-primary-text ring-primary-text ring-1",
               )}
-              onClick={() => setSelectedVersionId(version.id)}
             >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <h3 className="text-sm font-medium">{version.name}</h3>
+                  <h3 className="text-sm font-medium">
+                    {/* Its area is the whole card. The other buttons lie over it. */}
+                    <button
+                      type="button"
+                      className="after:focus-visible:ring-ring/40 text-left outline-none after:absolute after:inset-0 after:rounded-lg after:focus-visible:ring-2"
+                      aria-expanded={selectedVersionId === version.id}
+                      onClick={() => setSelectedVersionId(version.id)}
+                    >
+                      {version.name}
+                    </button>
+                  </h3>
                   {version.description && (
                     <p className="text-muted-foreground mt-1 text-xs">{version.description}</p>
                   )}
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="relative flex items-center gap-1">
                   <Button
                     variant="outline"
                     size="sm"
                     className="h-7 text-xs"
                     aria-label={`Restore version ${version.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
+                    onClick={() => {
                       const isCurrentSaved = versions.some((v) => graphOf(v) === graphOf(workflow))
                       onRestoreVersion(version, isCurrentSaved)
                     }}
@@ -117,10 +125,7 @@ export function VersionHistoryPanel({
                     size="icon"
                     className="text-muted-foreground hover:text-destructive-text h-7 w-7"
                     aria-label={`Delete version ${version.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setVersionToDelete(version)
-                    }}
+                    onClick={() => setVersionToDelete(version)}
                   >
                     <Trash2 className="h-3 w-3" />
                   </Button>
@@ -153,22 +158,19 @@ export function VersionHistoryPanel({
               )}
 
               {selectedVersionId === version.id && (
-                <div className="flex items-center gap-2 border-t pt-2">
+                <div className="relative flex items-center gap-2 border-t pt-2">
                   <Input
                     placeholder="Add tag..."
+                    aria-label={`New tag of ${version.name}`}
                     value={tagInput}
                     onChange={(e) => setTagInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleAddTag(version.version)}
                     className="h-7 text-xs"
-                    onClick={(e) => e.stopPropagation()}
                   />
                   <Button
                     size="sm"
                     className="h-7 text-xs"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleAddTag(version.version)
-                    }}
+                    onClick={() => handleAddTag(version.version)}
                   >
                     Add
                   </Button>
