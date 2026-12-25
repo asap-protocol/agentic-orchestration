@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { chain, nodeOf, openNewWorkflow, savedWorkflow } from "./open-workflow"
+import { chain, nodeOf, openNewWorkflow, runWorkflow, savedWorkflow } from "./open-workflow"
 
 test("a user builds, connects and runs a workflow, and opens the run, with no mouse", async ({
   page,
@@ -247,3 +247,19 @@ for (const how of ["an arrow key", "a drag"]) {
     await expect.poll(async () => (await start()).position.y).toBe(y)
   })
 }
+
+test("the focus goes back to Run when the user closes a run that still works", async ({ page }) => {
+  await openNewWorkflow(page, {
+    ...chain("start", "agent", "end"),
+    connections: [
+      { id: "in", sourceId: "start", targetId: "agent" },
+      { id: "out", sourceId: "agent", targetId: "end" },
+    ],
+  })
+  await page.route("**/execute", () => {})
+  await runWorkflow(page, "Hello")
+  await page.getByRole("button", { name: "Close the run" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("region", { name: "Run" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toBeFocused()
+})
