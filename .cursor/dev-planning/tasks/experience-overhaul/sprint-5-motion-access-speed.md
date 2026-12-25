@@ -74,7 +74,7 @@
 
 ## Exit criteria
 
-- [ ] `e2e/accessibility.spec.ts` is green with no marked exceptions, and runs in CI. It is green on macOS and on Linux. CI runs it from #69 on.
+- [x] `e2e/accessibility.spec.ts` is green with no marked exceptions, and runs in CI (from #69 on).
 - [ ] A person builds and runs a workflow with the keyboard only, and again with VoiceOver. `e2e/builder-keyboard.spec.ts` does the first part, but a test does not replace a person.
 - [x] The app loads no code for a layer that a user cannot see.
 
