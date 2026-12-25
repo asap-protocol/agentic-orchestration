@@ -79,9 +79,9 @@
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-text: oklch(0.51 0.205 27);
   --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.5 0.12 155);
-  --warning: oklch(0.53 0.11 70);
-  --info: oklch(0.52 0.12 240);
+  --success: oklch(0.49 0.12 155);
+  --warning: oklch(0.51 0.11 70);
+  --info: oklch(0.5 0.12 240);
   --node-flow: oklch(0.5 0 0);
   --node-agent: oklch(0.52 0.19 275);
   --node-decision: oklch(0.55 0.17 340);
