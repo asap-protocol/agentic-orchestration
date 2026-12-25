@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test"
-import { chain, nodeOf, openNewWorkflow, savedWorkflow } from "./open-workflow"
+import { chain, nodeOf, openNewWorkflow, runWorkflow, savedWorkflow } from "./open-workflow"
 
 test("a user builds, connects and runs a workflow, and opens the run, with no mouse", async ({
   page,
@@ -200,4 +200,66 @@ test("the version history takes the focus, and Escape gives it back", async ({ p
   await page.keyboard.press("Escape")
   await expect(panel).toBeHidden()
   await expect(toggle).toBeFocused()
+})
+
+for (const how of ["an arrow key", "a drag"]) {
+  test(`Undo while the server saves the move of ${how} does not undo the change before it`, async ({
+    page,
+  }) => {
+    const workflow = await openNewWorkflow(page, chain("start", "agent"))
+    await nodeOf(page, "start").click()
+    await page.getByLabel("Label").fill("First")
+    await nodeOf(page, "start").focus()
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled()
+
+    let answer = () => {}
+    const answered = new Promise<void>((resolve) => (answer = resolve))
+    await page.route("**/nodes/start", async (route) => {
+      await answered
+      await route.continue()
+    })
+    const saving = page.waitForRequest("**/nodes/start")
+    if (how === "a drag") {
+      const box = (await nodeOf(page, "start").boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width / 2, box.y + 200, { steps: 8 })
+      await page.mouse.up()
+    } else {
+      await page.keyboard.press("ArrowDown")
+    }
+    await saving
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled()
+    answer()
+
+    // The next Undo and Redo are for the move only.
+    const start = async () => (await savedWorkflow(page, workflow)).nodes[0]
+    await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled()
+    const { y } = (await start()).position
+    expect(y).toBeGreaterThan(0)
+    await page.keyboard.press("ControlOrMeta+z")
+    await expect.poll(async () => (await start()).position.y).toBe(0)
+    expect((await start()).data.label).toBe("First")
+    await expect(page.getByRole("button", { name: "Redo" })).toBeEnabled()
+    await page.keyboard.press("ControlOrMeta+Shift+z")
+    await expect.poll(async () => (await start()).position.y).toBe(y)
+  })
+}
+
+test("the focus goes back to Run when the user closes a run that still works", async ({ page }) => {
+  await openNewWorkflow(page, {
+    ...chain("start", "agent", "end"),
+    connections: [
+      { id: "in", sourceId: "start", targetId: "agent" },
+      { id: "out", sourceId: "agent", targetId: "end" },
+    ],
+  })
+  await page.route("**/execute", () => {})
+  await runWorkflow(page, "Hello")
+  await page.getByRole("button", { name: "Close the run" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("region", { name: "Run" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toBeFocused()
 })

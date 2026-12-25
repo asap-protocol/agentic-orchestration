@@ -109,7 +109,6 @@ export function BuilderToolbar({
         className="ml-1"
         id={RUN_BUTTON_ID}
         onClick={onRun}
-        disabled={isRunning}
         aria-expanded={isRunOpen}
         title={`Run the workflow (${SHORTCUTS.run.keys})`}
       >

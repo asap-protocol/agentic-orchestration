@@ -57,7 +57,7 @@ import { useWorkflowRun } from "./hooks/use-workflow-run"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
 import { useShowWorkflow } from "./hooks/use-show-workflow"
 import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
-import { requestsSettled } from "./safe-fetch"
+import { requestsSettled, useIsSaving } from "./safe-fetch"
 import { isCondition, useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
 
 /** Outside of the component, so the mini map does not draw each node again when the canvas changes. */
@@ -196,8 +196,10 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     onDeleting: showDeleting,
     onUndo: handleUndo,
   })
-  // Undo would write the workflow without the text or the move that is not saved yet.
-  const isUnsaved = hasDrafts || nudgedNodes.length > 0
+  // Undo would write the workflow without the change that the server does not have yet. That
+  // change gets its undo step only after the answer of the server.
+  const isSaving = useIsSaving()
+  const isUnsaved = hasDrafts || nudgedNodes.length > 0 || isSaving
   const canUndoNow = canUndo && !isHistoryTransitioning && !isUnsaved
   const canRedoNow = canRedo && !isHistoryTransitioning && !isUnsaved
   useEffect(() => {
