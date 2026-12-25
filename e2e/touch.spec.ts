@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
 import { NAV_PAGES } from "../src/components/nav-pages"
-import { animationsEnded, nodeOf, openNewWorkflow } from "./open-workflow"
+import { animationsEnded, chain, nodeOf, openNewWorkflow } from "./open-workflow"
 
 /** The controls that a finger can miss: less than 44 px wide or high, also with their extra area. */
 async function smallControls(page: Page) {
@@ -94,6 +94,21 @@ test.describe("A finger does what the user sees", () => {
     // A dialog that closes stays on the page until the end of its animation.
     await animationsEnded(page)
     await expect(field).toBeFocused()
+  })
+
+  test("a tap on a node selects it, and then shows the button that deletes it", async ({
+    page,
+  }) => {
+    await openNewWorkflow(page, chain("start", "agent"))
+    const agent = nodeOf(page, "agent")
+    const remove = agent.getByRole("button", { name: "Delete node" })
+    await expect(remove).toBeHidden()
+    const { x, y, width } = (await agent.boundingBox())!
+    await page.touchscreen.tap(x + width - 35, y + 20)
+    await expect(agent).toHaveClass(/selected/)
+    await expect(remove).toHaveCSS("opacity", "1")
+    await remove.tap()
+    await expect(page.getByText('Deleted "Writer"')).toBeVisible()
   })
 })
 

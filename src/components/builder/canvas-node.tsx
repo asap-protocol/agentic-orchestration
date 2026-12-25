@@ -109,7 +109,11 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
         <Button
           variant="outline"
           size="icon"
-          className="nodrag nopan bg-card hover:text-destructive-text absolute -top-3.5 right-3 h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          className={cn(
+            "nodrag nopan bg-card hover:text-destructive-text absolute -top-3.5 right-3 h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            // A finger has no hover, and must not hit a button that it cannot see.
+            selected ? "pointer-coarse:-top-9 pointer-coarse:opacity-100" : "pointer-coarse:hidden",
+          )}
           // Tab goes from node to node. The Delete key does the same as this button.
           tabIndex={selected ? undefined : -1}
           onClick={(e) => {
