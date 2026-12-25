@@ -60,6 +60,9 @@ describe.each(Object.entries(themes))("%s theme", (theme, tokens) => {
   it.each(["success", "warning", "info"])("--%s is readable on its own 12%% tint", (name) => {
     const color = parse(tokens, name)
     expect(contrast(color, tint(color, 0.12, card))).toBeGreaterThanOrEqual(4.5)
+    // A row with a status has this color under the mouse.
+    const hovered = parse(tokens, "accent")
+    expect(contrast(color, tint(color, 0.12, hovered))).toBeGreaterThanOrEqual(4.5)
   })
 
   it.each(["primary", "destructive"])("--%s is readable as a fill and as a text", (name) => {
