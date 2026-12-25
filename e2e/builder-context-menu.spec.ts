@@ -41,10 +41,11 @@ test.describe("Builder Context Menu", () => {
 
   test("should have no console errors when opening context menus", async ({ page }) => {
     const errors: string[] = []
-    const knownErrors = ["Content Security Policy", "Connection closed", "THREE", "WebGL"]
+    // The scripts of Vercel exist only on Vercel, and a slow server sends their 404 late.
+    const knownErrors = ["Content Security Policy", "Connection closed", "/_vercel/"]
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        const text = msg.text()
+        const text = `${msg.text()} ${msg.location().url}`
         if (!knownErrors.some((k) => text.includes(k))) {
           errors.push(text)
         }
