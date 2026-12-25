@@ -51,7 +51,7 @@ import type { WorkflowNodeData, WorkflowNodeProps } from "./canvas-node"
 import type { FrameNodeData } from "./frame-node"
 import { GRID_SIZE } from "./builder-constants"
 import { NODE_TYPES } from "./node-types"
-import { useBuilderHistory } from "./hooks/use-builder-history"
+import { dismissUndoToast, useBuilderHistory } from "./hooks/use-builder-history"
 import { SHORTCUTS, useBuilderShortcuts } from "./hooks/use-builder-shortcuts"
 import { useWorkflowRun } from "./hooks/use-workflow-run"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
@@ -178,11 +178,15 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     screenToFlowPosition,
     onAdded: selectWhenLoaded,
     onArranged: showWhenArranged,
+    onUndo: handleUndo,
   })
   // Undo would write the workflow without the text or the move that is not saved yet.
   const isUnsaved = hasDrafts || nudgedNodes.length > 0
   const canUndoNow = canUndo && !isHistoryTransitioning && !isUnsaved
   const canRedoNow = canRedo && !isHistoryTransitioning && !isUnsaved
+  useEffect(() => {
+    if (isUnsaved) dismissUndoToast()
+  }, [isUnsaved])
   const idsOfNudged = useEffectEvent(() => nudgedNodes.map(({ id }) => id))
 
   const saveVersion = useCallback(async () => {

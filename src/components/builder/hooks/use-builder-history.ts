@@ -7,6 +7,21 @@ import { getHistoryManager } from "@/lib/history-manager"
 import type { Workflow, WorkflowVersion } from "@/lib/workflow-types"
 import { safeFetch } from "../safe-fetch"
 
+let undoToast: string | number | null = null
+
+export function dismissUndoToast() {
+  if (undoToast !== null) toast.dismiss(undoToast)
+  undoToast = null
+}
+
+/** A message with "Undo". That undoes the last change, so the next change takes the message away. */
+export function showUndoToast(message: string, onUndo: () => void, description?: string) {
+  dismissUndoToast()
+  // Each one has an id of its own: sonner dismisses in the next frame, and would take a new
+  // message with the same id too.
+  undoToast = toast.success(message, { description, action: { label: "Undo", onClick: onUndo } })
+}
+
 function subscribeHistory(workflowId: string | null, onStoreChange: () => void): () => void {
   if (!workflowId) return () => {}
   return getHistoryManager(workflowId).subscribe(onStoreChange)
@@ -80,6 +95,7 @@ export function useBuilderHistory(options: {
     (snapshot?: Workflow) => {
       const toSave = snapshot ?? workflow
       if (toSave && workflowId) {
+        dismissUndoToast()
         getHistoryManager(workflowId).saveState(toSave)
       }
     },
@@ -93,6 +109,7 @@ export function useBuilderHistory(options: {
       if (transitionInFlightRef.current) return
       transitionInFlightRef.current = true
       setIsHistoryTransitioning(true)
+      dismissUndoToast()
 
       const historyManager = getHistoryManager(workflowId)
       const current = lastPersistedRef.current ?? workflow
@@ -173,10 +190,11 @@ export function useBuilderHistory(options: {
           connections: version.connections,
         }
         mutateWorkflow(workflowId)
-        toast.success(`Restored ${version.name}`, {
-          description: "The version list has a copy of what it replaced.",
-          action: { label: "Undo", onClick: handleUndo },
-        })
+        showUndoToast(
+          `Restored ${version.name}`,
+          handleUndo,
+          "The version list has a copy of what it replaced.",
+        )
       } catch {
         // Leave stacks untouched when network fails before a successful persist.
       } finally {

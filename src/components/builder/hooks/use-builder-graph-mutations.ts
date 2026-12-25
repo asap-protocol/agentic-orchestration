@@ -10,6 +10,7 @@ import { NODE_TYPES } from "../node-types"
 import { safeFetch } from "../safe-fetch"
 import { COLUMN_WIDTH, FRAME_SIZE, NODE_SIZE } from "@/lib/auto-layout"
 import { agentWorkflow } from "@/lib/builder/agent-workflow"
+import { showUndoToast } from "./use-builder-history"
 import { jsonBody } from "@/lib/fetch-json"
 import { mutate } from "swr"
 
@@ -57,6 +58,7 @@ export function useBuilderGraphMutations(options: {
   /** Selects the new nodes or connections. */
   onAdded: (ids: string[]) => void
   onArranged: () => void
+  onUndo: () => void
 }) {
   const {
     workflowId,
@@ -66,6 +68,7 @@ export function useBuilderGraphMutations(options: {
     screenToFlowPosition,
     onAdded,
     onArranged,
+    onUndo,
   } = options
 
   const layoutTransitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -385,16 +388,23 @@ export function useBuilderGraphMutations(options: {
         ({ id, sourceId, targetId }) =>
           connectionIds.includes(id) && !nodeIds.includes(sourceId) && !nodeIds.includes(targetId),
       )
+      const ids = [...nodeIds, ...connectionIds]
       const results = await Promise.all([
         ...nodeIds.map((id) => remove("Could not delete the node", `nodes/${id}`)),
         ...otherConnections.map(({ id }) =>
           remove("Could not delete the connection", `connections/${id}`),
         ),
       ])
-      if (results.some((response) => response.ok)) saveToHistory(previous)
+      if (results.some((response) => response.ok)) {
+        saveToHistory(previous)
+        const label = workflow.nodes.find(({ id }) => id === nodeIds[0])?.data.label
+        const deleted =
+          ids.length > 1 ? `${ids.length} items` : label ? `"${label}"` : "the connection"
+        showUndoToast(`Deleted ${deleted}`, onUndo)
+      }
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, onUndo],
   )
 
   /** Resolves to false when the server has no copy. */
