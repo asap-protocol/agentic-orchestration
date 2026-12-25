@@ -81,6 +81,22 @@ test.describe("Each control has 44 px for a finger", () => {
   })
 })
 
+test.describe("A finger does what the user sees", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1180, height: 820 } })
+
+  test("a tap on the end of the search field does not close the dialog", async ({ page }) => {
+    await page.goto("/runs")
+    await page.getByRole("button", { name: "Search" }).first().tap()
+    const field = page.getByRole("dialog").getByRole("combobox")
+    await animationsEnded(page)
+    const { x, y, width, height } = (await field.boundingBox())!
+    await page.touchscreen.tap(x + width - 4, y + height / 2)
+    // A dialog that closes stays on the page until the end of its animation.
+    await animationsEnded(page)
+    await expect(field).toBeFocused()
+  })
+})
+
 test("a mouse has the same sizes as before", async ({ page }) => {
   await page.goto("/agents")
   const { height } = (await page.getByRole("button", { name: "New Agent" }).boundingBox())!
