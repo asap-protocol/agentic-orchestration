@@ -53,6 +53,8 @@ interface FilterBarProps {
   noun: string
   /** Leave it out while the list loads. */
   count?: number
+  /** How many of them are on the page, when it is not all of them. */
+  shown?: number
   /** A second `FilterSelect`. */
   children?: ReactNode
 }
@@ -83,7 +85,7 @@ export function FilterSelect({ filter }: { filter: ListFilter }) {
   )
 }
 
-export function FilterBar({ filter, placeholder, noun, count, children }: FilterBarProps) {
+export function FilterBar({ filter, placeholder, noun, count, shown, children }: FilterBarProps) {
   const { search } = useListFilter(filter)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -110,7 +112,8 @@ export function FilterBar({ filter, placeholder, noun, count, children }: Filter
       <FilterSelect filter={filter} />
       {children}
       <p role="status" className="text-muted-foreground ml-auto text-sm tabular-nums">
-        {count !== undefined && `Showing ${count} ${count === 1 ? noun : `${noun}s`}`}
+        {count !== undefined &&
+          `Showing ${shown === undefined ? "" : `${shown} of `}${count} ${count === 1 ? noun : `${noun}s`}`}
       </p>
     </div>
   )

@@ -19,7 +19,7 @@ test.describe("Agent registry", () => {
     // The page fetches server-side (SSR); Playwright route cannot intercept. Asserts one of the expected states.
     await expect(
       page
-        .getByText(/Showing \d+ agent/i)
+        .getByText(/Showing (\d+ of )?\d+ agent/i)
         .or(page.getByText("No agents registered yet"))
         .or(page.getByText(/Failed to|Try again/i))
         .first(),
