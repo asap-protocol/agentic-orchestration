@@ -510,7 +510,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="bg-card text-muted-foreground absolute right-4 bottom-4 hidden text-xs xl:inline-flex"
+                  className="bg-card text-muted-foreground absolute right-4 bottom-4 z-10 hidden text-xs xl:inline-flex"
                   onClick={openCommands}
                 >
                   <kbd aria-hidden className="font-mono">
