@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useRef } from "react"
 import { getViewportForBounds, useReactFlow, useStore, useStoreApi, type Node } from "@xyflow/react"
+import { focusNode } from "../focus-node"
 
 const READABLE_ZOOM = 0.75
 const MARGIN = 40
+
+const moveSlowly = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches ? undefined : { duration: 240 }
 
 /** What to show when the canvas has the next nodes. */
 type NextView = "opened" | "arranged" | { nodeId: string }
@@ -54,22 +58,23 @@ export function useShowWorkflow(nodes: Node[], coveredWidth: number) {
       }
       const moveX = moveInto(node.x * zoom + x, node.width * zoom, width - coveredWidth)
       const moveY = moveInto(node.y * zoom + y, node.height * zoom, height)
-      if (moveX || moveY) void setViewport({ x: x + moveX, y: y + moveY, zoom }, { duration: 240 })
+      if (moveX || moveY) void setViewport({ x: x + moveX, y: y + moveY, zoom }, moveSlowly())
     },
     [getNode, getNodesBounds, getViewport, setViewport, store, coveredWidth],
   )
 
-  const nextViewRef = useRef<NextView | null>(null)
-  const showNext = useCallback((view: NextView) => {
-    nextViewRef.current = view
+  const nextRef = useRef<{ view: NextView; focusedNodeId?: string } | null>(null)
+  const showNext = useCallback((view: NextView, focusedNodeId?: string) => {
+    nextRef.current = { view, focusedNodeId }
   }, [])
   useEffect(() => {
-    const view = nextViewRef.current
     // React Flow needs a moment to measure a new node.
-    if (!view || nodes.length === 0 || nodes.some(({ measured }) => !measured?.width)) return
-    nextViewRef.current = null
+    if (!nextRef.current || !nodes.length || nodes.some(({ measured }) => !measured?.width)) return
+    const { view, focusedNodeId } = nextRef.current
+    nextRef.current = null
     if (typeof view === "object") showNode(view.nodeId)
-    else showWorkflow(view === "arranged" ? { duration: 240 } : undefined)
+    else showWorkflow(view === "arranged" ? moveSlowly() : undefined)
+    if (focusedNodeId) focusNode(focusedNodeId)
   }, [nodes, showNode, showWorkflow])
 
   // The run panel takes a part of the height. What is in the middle stays in the middle.

@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useCallback, useEffect, useMemo, useRef } from "react"
+import { useState, useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
   ReactFlow,
@@ -23,7 +23,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { fetchJson, jsonBody, type RequestError } from "@/lib/fetch-json"
-import type { NodeType, Workflow, WorkflowVersion } from "@/lib/workflow-types"
+import type { NodeType, Workflow, WorkflowNode, WorkflowVersion } from "@/lib/workflow-types"
 import { EmptyCanvas } from "./empty-canvas"
 import { NodeSidebar } from "./node-sidebar"
 import { CanvasNode } from "./canvas-node"
@@ -33,7 +33,7 @@ import useSWR, { mutate } from "swr"
 import { RunPanel } from "./run-panel"
 import { VersionHistoryPanel } from "./version-history-panel"
 import { ShownRunContext } from "./shown-run-context"
-import { BuilderToolbar, CanvasControls } from "./builder-toolbar"
+import { BuilderToolbar, CanvasControls, HISTORY_BUTTON_ID, RUN_BUTTON_ID } from "./builder-toolbar"
 import { BuilderCommandPalette } from "./builder-command-palette"
 import { NodeContextMenu, PaneContextMenu } from "./builder-context-menu"
 import { validateWorkflow } from "@/lib/builder/validate-workflow"
@@ -43,6 +43,7 @@ import {
   workflowNodesToReactFlow,
   workflowConnectionsToEdges,
 } from "@/lib/builder/workflow-to-reactflow"
+import { focusNode } from "./focus-node"
 import { ShortcutsDialog } from "./shortcuts-dialog"
 import { edgeTypes } from "./edges"
 import { WorkflowSwitcher } from "./workflow-switcher"
@@ -50,13 +51,13 @@ import type { WorkflowNodeData, WorkflowNodeProps } from "./canvas-node"
 import type { FrameNodeData } from "./frame-node"
 import { GRID_SIZE } from "./builder-constants"
 import { NODE_TYPES } from "./node-types"
-import { useBuilderHistory } from "./hooks/use-builder-history"
+import { dismissUndoToast, useBuilderHistory } from "./hooks/use-builder-history"
 import { SHORTCUTS, useBuilderShortcuts } from "./hooks/use-builder-shortcuts"
 import { useWorkflowRun } from "./hooks/use-workflow-run"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
 import { useShowWorkflow } from "./hooks/use-show-workflow"
 import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
-import { requestsSettled } from "./safe-fetch"
+import { requestsSettled, useIsSaving } from "./safe-fetch"
 import { isCondition, useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
 
 /** Outside of the component, so the mini map does not draw each node again when the canvas changes. */
@@ -75,9 +76,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const [showVersionHistory, setShowVersionHistory] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const [menuType, setMenuType] = useState<"node" | "pane" | null>(null)
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
-  const [menuNodeId, setMenuNodeId] = useState<string | null>(null)
+  /** Without a node, it is the menu of the canvas. */
+  const [menu, setMenu] = useState<{ x: number; y: number; nodeId?: string } | null>(null)
 
   const {
     data: workflow,
@@ -104,9 +104,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     workflow,
     saveToHistory,
   })
-  // Undo would write the workflow without the text that is not saved yet.
-  const canUndoNow = canUndo && !isHistoryTransitioning && !hasDrafts
-  const canRedoNow = canRedo && !isHistoryTransitioning && !hasDrafts
 
   const prepareRun = useCallback(async () => {
     const isSaved = await flushDrafts()
@@ -150,10 +147,26 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     nodes,
     canEdit && onlySelectedId ? PROPERTIES_PANEL_WIDTH : 0,
   )
+  const labelRef = useRef<HTMLInputElement>(null)
   const requestedViewRef = useRef<"opened" | "arranged" | null>("opened")
   const showWhenArranged = useCallback(() => {
     requestedViewRef.current = "arranged"
   }, [])
+  const showDeleting = useCallback(
+    (ids: string[], isDeleting: boolean) => {
+      const className = isDeleting
+        ? "opacity-0 transition-opacity duration-base ease-in"
+        : undefined
+      setNodes((current) => current.map((n) => (ids.includes(n.id) ? { ...n, className } : n)))
+      // The connections of a node go away with it.
+      setEdges((current) =>
+        current.map((e) =>
+          [e.id, e.source, e.target].some((id) => ids.includes(id)) ? { ...e, className } : e,
+        ),
+      )
+    },
+    [setNodes, setEdges],
+  )
 
   const {
     isLayoutTransitioning,
@@ -162,7 +175,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleFrameLabelChange,
     handleConnect,
     handleBranchLabelChange,
-    handleNodeDragStop,
+    handleNodesMoved,
+    handleNodesNudged,
+    nudgedNodes,
     handleAddNode,
     handleAddNext,
     handleStartWithAgent,
@@ -178,7 +193,19 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     screenToFlowPosition,
     onAdded: selectWhenLoaded,
     onArranged: showWhenArranged,
+    onDeleting: showDeleting,
+    onUndo: handleUndo,
   })
+  // Undo would write the workflow without the change that the server does not have yet. That
+  // change gets its undo step only after the answer of the server.
+  const isSaving = useIsSaving()
+  const isUnsaved = hasDrafts || nudgedNodes.length > 0 || isSaving
+  const canUndoNow = canUndo && !isHistoryTransitioning && !isUnsaved
+  const canRedoNow = canRedo && !isHistoryTransitioning && !isUnsaved
+  useEffect(() => {
+    if (isUnsaved) dismissUndoToast()
+  }, [isUnsaved])
+  const idsOfNudged = useEffectEvent(() => nudgedNodes.map(({ id }) => id))
 
   const saveVersion = useCallback(async () => {
     if (await flushDrafts()) await handleSaveVersion("Manual save")
@@ -207,57 +234,62 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   useEffect(() => {
     if (!workflow) return
-    let flowNodes = workflowNodesToReactFlow(inFlowOrder(workflow.nodes, workflow.connections)).map(
-      (n) => ({
-        ...n,
-        data: {
-          ...n.data,
-          ...(canEdit && {
-            customOnDelete: () => handleDelete([n.id]),
-            customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
-            ...(n.type === "frame" && {
-              customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
-            }),
-          }),
-        } as WorkflowNodeData & {
-          customOnLabelChange?: (l: string) => void
-        },
+    const flowNodes = workflowNodesToReactFlow(
+      inFlowOrder(workflow.nodes, workflow.connections),
+    ).map((n) => ({
+      ...n,
+      ...(isLayoutTransitioning && {
+        className: "motion-safe:transition-transform duration-slow ease-out",
       }),
-    )
-    if (isLayoutTransitioning) {
-      flowNodes = flowNodes.map((n) => ({
-        ...n,
-        style: {
-          ...n.style,
-          transition: "transform var(--duration-slow) var(--ease-out)",
-        },
-      }))
-    }
+      data: {
+        ...n.data,
+        ...(canEdit && {
+          customOnDelete: () => handleDelete([n.id]),
+          customOnAddNext: (type: NodeType) => handleAddNext(n.id, type),
+          ...(n.type === "frame" && {
+            customOnLabelChange: (newLabel: string) => handleFrameLabelChange(n.id, newLabel),
+          }),
+        }),
+      } as WorkflowNodeData & {
+        customOnLabelChange?: (l: string) => void
+      },
+    }))
     // The server does not know what is selected: keep it, or move it to what the user just added.
     const addedIds = addedIdsRef.current
-    const hasAdded = [...workflow.nodes, ...workflow.connections].some(({ id }) =>
-      addedIds.includes(id),
-    )
-    if (hasAdded) addedIdsRef.current = []
     const addedNode = workflow.nodes.find(({ id }) => addedIds.includes(id))
+    const hasNewBranch = workflow.connections.some(({ id }) => addedIds.includes(id))
+    const hasAdded = Boolean(addedNode) || hasNewBranch
+    if (hasAdded) addedIdsRef.current = []
+    // A new branch asks for its label, so its field has the focus.
+    const focusedId = hasNewBranch ? undefined : addedNode?.id
+    const isOpening = requestedViewRef.current === "opened"
     if (workflow.nodes.length === 0) {
       // The first node of an empty workflow must stay where the user puts it.
       if (requestedViewRef.current === "opened") requestedViewRef.current = null
     } else if (requestedViewRef.current) {
-      showNext(requestedViewRef.current)
+      showNext(requestedViewRef.current, focusedId)
       requestedViewRef.current = null
     } else if (addedNode) {
-      showNext({ nodeId: addedNode.id })
+      showNext({ nodeId: addedNode.id }, focusedId)
     }
+    const isNewIn = (current: { id: string }[], id: string) =>
+      !isOpening && !current.some((c) => c.id === id)
     const isSelectedIn = (current: { id: string; selected?: boolean }[], id: string) =>
       hasAdded ? addedIds.includes(id) : current.some((c) => c.id === id && c.selected)
+    // The arrow keys move these now, so the server has an older place for them.
+    const nudgedIds = idsOfNudged()
     setNodes((current) =>
-      flowNodes.map((n) => ({
-        ...n,
-        // React Flow hides a node without a size, and a click then goes to the pane behind it.
-        measured: current.find((c) => c.id === n.id)?.measured,
-        selected: isSelectedIn(current, n.id),
-      })),
+      flowNodes.map((n) => {
+        const shown = current.find((c) => c.id === n.id)
+        return {
+          ...n,
+          position: shown && nudgedIds.includes(n.id) ? shown.position : n.position,
+          // React Flow hides a node without a size, and a click then goes to the pane behind it.
+          measured: shown?.measured,
+          selected: isSelectedIn(current, n.id),
+          data: { ...n.data, isNew: isNewIn(current, n.id) },
+        }
+      }),
     )
     setEdges((current) =>
       workflowConnectionsToEdges(workflow.connections, { nodes: workflow.nodes }).map((edge) => ({
@@ -265,6 +297,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         selected: isSelectedIn(current, edge.id),
         data: {
           ...edge.data,
+          isNew: isNewIn(current, edge.id),
           ...(canEdit && { onDelete: () => handleDelete([], [edge.id]) }),
           ...(canEdit &&
             isCondition(workflow, edge.source) && {
@@ -299,28 +332,40 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     setEdges((eds) => eds.map((e) => ({ ...e, selected: true })))
   }, [setNodes, setEdges])
 
+  const handleNodesChange = useCallback(
+    (changes: Parameters<typeof onNodesChange>[0]) => {
+      onNodesChange(changes)
+      // The arrow keys move nodes too, and React Flow has no event for the end of that.
+      const moved = changes.flatMap((change) =>
+        change.type === "position" && change.position && !change.dragging
+          ? [{ id: change.id, position: change.position }]
+          : [],
+      )
+      if (moved.length > 0) handleNodesNudged(moved)
+    },
+    [onNodesChange, handleNodesNudged],
+  )
+  const handleNodeDragStop = useCallback(
+    (_event: unknown, _node: unknown, dragged: Node[]) => void handleNodesMoved(dragged),
+    [handleNodesMoved],
+  )
+
   const handlePaneContextMenu = useCallback((event: React.MouseEvent | MouseEvent) => {
     event.preventDefault()
-    setMenuType("pane")
-    if ("clientX" in event) {
-      setMenuPosition({ x: event.clientX, y: event.clientY })
-    }
-    setMenuNodeId(null)
+    setMenu({ x: event.clientX, y: event.clientY })
   }, [])
-
-  const handleNodeContextMenu = useCallback((event: React.MouseEvent, node: Node) => {
+  const handleNodeContextMenu = useCallback((event: React.MouseEvent, { id }: Node) => {
     event.preventDefault()
     event.stopPropagation()
-    setMenuType("node")
-    setMenuPosition({ x: event.clientX, y: event.clientY })
-    setMenuNodeId(node.id)
+    setMenu({ x: event.clientX, y: event.clientY, nodeId: id })
   }, [])
-
-  const handleCloseMenu = useCallback(() => {
-    setMenuType(null)
-    setMenuPosition(null)
-    setMenuNodeId(null)
-  }, [])
+  const openMenuOfFocusedNode = () => {
+    const element = document.activeElement?.closest<HTMLElement>(".react-flow__node")
+    if (!element) return
+    const { left, bottom } = element.getBoundingClientRect()
+    setMenu({ x: left, y: bottom, nodeId: element.dataset.id })
+  }
+  const handleCloseMenu = useCallback(() => setMenu(null), [])
 
   const handleZoomIn = useCallback(() => zoomIn(), [zoomIn])
   const handleZoomOut = useCallback(() => zoomOut(), [zoomOut])
@@ -336,13 +381,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }, [])
 
   useEffect(() => {
-    const closeMenuOnResizeOrScroll = () => handleCloseMenu()
-    window.addEventListener("resize", closeMenuOnResizeOrScroll)
-    window.addEventListener("scroll", closeMenuOnResizeOrScroll, true)
-    return () => {
-      window.removeEventListener("resize", closeMenuOnResizeOrScroll)
-      window.removeEventListener("scroll", closeMenuOnResizeOrScroll, true)
-    }
+    window.addEventListener("resize", handleCloseMenu)
+    return () => window.removeEventListener("resize", handleCloseMenu)
   }, [handleCloseMenu])
 
   const openCommands = () => setCommandPaletteOpen(true)
@@ -357,6 +397,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     duplicate: handleDuplicate,
     selectAll: handleSelectAll,
     deleteSelected: () => void handleDelete(selectedNodeIds, selectedEdgeIds),
+    openNodeMenu: openMenuOfFocusedNode,
     autoLayout: () => void handleAutoLayout(),
     zoomIn: handleZoomIn,
     zoomOut: handleZoomOut,
@@ -406,6 +447,20 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     )
   }
 
+  const connectTargetsOf = ({ id: sourceId, type }: WorkflowNode) =>
+    type === "end" || type === "frame"
+      ? []
+      : inFlowOrder(workflow.nodes, workflow.connections)
+          .filter((node) => node.type !== "frame")
+          .map((node, i) => ({ node, step: i + 1 }))
+          .filter(
+            ({ node }) =>
+              node.type !== "start" &&
+              node.id !== sourceId &&
+              !workflow.connections.some((c) => c.sourceId === sourceId && c.targetId === node.id),
+          )
+  const menuNode = workflow.nodes.find(({ id }) => id === menu?.nodeId)
+
   return (
     <div className="bg-background flex h-full min-h-0 flex-col overflow-hidden">
       <BuilderToolbar
@@ -437,7 +492,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         </p>
       )}
 
-      {/* Clip, not hidden: a panel that slides in must not scroll the canvas, which closes the menus. */}
+      {/* Clip, not hidden: a panel that slides in must not scroll the canvas. */}
       <div className="relative flex min-h-0 flex-1 overflow-clip">
         {canEdit && (
           <NodeSidebar onAddNode={handleAddNode}>
@@ -449,6 +504,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
           <div
             className="bg-background relative h-full w-full flex-1"
             data-testid="builder-canvas"
+            // Before React Flow, which selects the node with the same key.
+            onKeyDownCapture={({ key, target }) => {
+              const isSelectedNode = (target as Element).matches(".react-flow__node.selected")
+              if (key === "Enter" && isSelectedNode) labelRef.current?.focus()
+            }}
             onDragOver={(e) => {
               e.preventDefault()
               e.dataTransfer.dropEffect = "move"
@@ -471,7 +531,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                 nodes={nodes}
                 edges={edges}
                 edgeTypes={edgeTypes}
-                onNodesChange={onNodesChange}
+                onNodesChange={handleNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={handleConnect}
                 onNodeDragStop={handleNodeDragStop}
@@ -519,70 +579,36 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                   <span>Commands</span>
                 </Button>
 
-                {menuType === "pane" && menuPosition && (
-                  <div
-                    className="pointer-events-none fixed z-[100]"
-                    style={{ top: menuPosition.y, left: menuPosition.x }}
-                  >
-                    <PaneContextMenu
-                      onPaste={() => {
-                        void handlePaste()
-                        handleCloseMenu()
-                      }}
-                      onAutoLayout={() => {
-                        void handleAutoLayout()
-                        handleCloseMenu()
-                      }}
-                      onAddFrame={() => {
-                        handleAddFrame()
-                        handleCloseMenu()
-                      }}
-                      open={true}
-                      onOpenChange={(open) => !open && handleCloseMenu()}
-                    >
-                      <div className="h-px w-px" />
-                    </PaneContextMenu>
-                  </div>
+                {menu && !menu.nodeId && (
+                  <PaneContextMenu
+                    position={menu}
+                    onClose={handleCloseMenu}
+                    onPaste={handlePaste}
+                    onAutoLayout={handleAutoLayout}
+                    onAddFrame={handleAddFrame}
+                  />
                 )}
-
-                {menuType === "node" && menuPosition && menuNodeId && (
-                  <div
-                    className="pointer-events-none fixed z-[100]"
-                    style={{ top: menuPosition.y, left: menuPosition.x }}
-                  >
-                    <NodeContextMenu
-                      nodeId={menuNodeId}
-                      nodeType={workflow.nodes.find((n) => n.id === menuNodeId)?.type}
-                      parentId={
-                        workflow.nodes.find((n) => n.id === menuNodeId)?.parentId || undefined
-                      }
-                      onDuplicate={() => {
-                        void handleDuplicateById(menuNodeId)
-                        handleCloseMenu()
-                      }}
-                      onCopy={() => {
-                        void handleCopyById(menuNodeId)
-                        handleCloseMenu()
-                      }}
-                      onDelete={() => {
-                        void handleDelete([menuNodeId])
-                        handleCloseMenu()
-                      }}
-                      onAssignToFrame={(nodeId, frameId) => {
-                        void handleAssignToFrame(nodeId, frameId)
-                        handleCloseMenu()
-                      }}
-                      onRemoveFromFrame={(nodeId) => {
-                        void handleRemoveFromFrame(nodeId)
-                        handleCloseMenu()
-                      }}
-                      frames={workflow.nodes.filter((n) => n.type === "frame")}
-                      open={true}
-                      onOpenChange={(open) => !open && handleCloseMenu()}
-                    >
-                      <div className="h-px w-px" />
-                    </NodeContextMenu>
-                  </div>
+                {menu && menuNode && (
+                  <NodeContextMenu
+                    position={menu}
+                    onClose={handleCloseMenu}
+                    node={menuNode}
+                    connectTargets={connectTargetsOf(menuNode)}
+                    frames={workflow.nodes.filter(({ type }) => type === "frame")}
+                    onConnect={(target) =>
+                      handleConnect({
+                        source: menuNode.id,
+                        target,
+                        sourceHandle: null,
+                        targetHandle: null,
+                      })
+                    }
+                    onDuplicate={() => handleDuplicateById(menuNode.id)}
+                    onCopy={() => handleCopyById(menuNode.id)}
+                    onDelete={() => handleDelete([menuNode.id])}
+                    onAssignToFrame={(frameId) => handleAssignToFrame(menuNode.id, frameId)}
+                    onRemoveFromFrame={() => handleRemoveFromFrame(menuNode.id)}
+                  />
                 )}
               </ReactFlow>
             </ShownRunContext>
@@ -596,7 +622,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
             <NodePropertiesPanel
               node={canEdit ? selectedNode : undefined}
-              onClose={() => handleSelect([])}
+              labelRef={labelRef}
+              onClose={() => {
+                handleSelect([])
+                if (onlySelectedId) focusNode(onlySelectedId)
+              }}
               onChange={(data) => selectedNode && editNode(selectedNode.id, data)}
               onCommit={flushDrafts}
               branches={workflow.connections
@@ -613,7 +643,10 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
             <VersionHistoryPanel
               workflow={workflow}
               isOpen={canEdit && showVersionHistory}
-              onClose={() => setShowVersionHistory(false)}
+              onClose={() => {
+                setShowVersionHistory(false)
+                document.getElementById(HISTORY_BUTTON_ID)?.focus()
+              }}
               onRestoreVersion={restoreVersion}
             />
           </div>
@@ -626,7 +659,10 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
               messageRef={run.messageRef}
               onMessageChange={run.setMessage}
               onRun={run.run}
-              onClose={run.close}
+              onClose={() => {
+                run.close()
+                document.getElementById(RUN_BUTTON_ID)?.focus()
+              }}
               onOpenNode={(nodeId) => handleSelect([nodeId])}
               execution={run.execution}
               isRunning={run.isRunning}
@@ -662,16 +698,18 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 function DraftStatusText({ status, onRetry }: { status: DraftStatus; onRetry: () => void }) {
   return (
     <div role="status" className="text-muted-foreground shrink-0 text-xs">
-      {status === "saving" && "Saving..."}
-      {status === "saved" && "Saved"}
-      {status === "failed" && (
-        <span className="text-destructive-text">
-          Not saved.{" "}
-          <button type="button" className="underline underline-offset-4" onClick={onRetry}>
-            Try again
-          </button>
-        </span>
-      )}
+      <span key={status} className="animate-in fade-in duration-base">
+        {status === "saving" && "Saving..."}
+        {status === "saved" && "Saved"}
+        {status === "failed" && (
+          <span className="text-destructive-text">
+            Not saved.{" "}
+            <button type="button" className="underline underline-offset-4" onClick={onRetry}>
+              Try again
+            </button>
+          </span>
+        )}
+      </span>
     </div>
   )
 }

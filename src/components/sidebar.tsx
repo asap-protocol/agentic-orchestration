@@ -17,7 +17,7 @@ const isCurrent = (pathname: string, href: string) =>
   pathname === href || (href !== "/" && pathname.startsWith(`${href}/`))
 
 const NAV_ROW =
-  "flex items-center gap-3 rounded-md px-3 py-2 transition-colors active:scale-[0.98] hover:bg-accent"
+  "flex items-center gap-3 rounded-md px-3 py-2 transition-colors motion-safe:active:scale-[0.98] hover:bg-accent"
 
 function SidebarContent({
   pathname,
@@ -171,6 +171,7 @@ export function Sidebar() {
   const area = pathname.startsWith("/builder") ? "builder" : "pages"
   const [isCollapsedIn, setIsCollapsedIn] = useState({ builder: true, pages: false })
   const collapsed = isCollapsedIn[area]
+  const [isToggled, setIsToggled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [commandsOpen, setCommandsOpen] = useState(false)
 
@@ -195,7 +196,7 @@ export function Sidebar() {
             <Button
               variant="ghost"
               size="icon"
-              className="active:scale-[0.98]"
+              className="motion-safe:active:scale-[0.98]"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -232,14 +233,19 @@ export function Sidebar() {
       {/* Desktop: sidebar (hidden below lg) */}
       <aside
         className={cn(
-          "bg-card duration-slow hidden flex-col border-r transition-[width] lg:flex",
+          "bg-card hidden flex-col border-r lg:flex",
           collapsed ? "w-16" : "w-64",
+          // The width changes at once, because each step of it would draw the canvas again.
+          isToggled && !collapsed && "animate-in slide-in-from-left-48 duration-slow ease-out",
         )}
       >
         <SidebarContent
           pathname={pathname}
           collapsed={collapsed}
-          onCollapseToggle={() => setIsCollapsedIn({ ...isCollapsedIn, [area]: !collapsed })}
+          onCollapseToggle={() => {
+            setIsToggled(true)
+            setIsCollapsedIn({ ...isCollapsedIn, [area]: !collapsed })
+          }}
           onSearch={() => setCommandsOpen(true)}
         />
       </aside>

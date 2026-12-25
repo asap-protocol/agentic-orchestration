@@ -36,6 +36,7 @@ export function GradientEdge({
   const targetColor = (data?.targetColor as string) ?? DEFAULT_EDGE_COLOR
   const gradientId = `gradient-${id}`
   const isRunning = useContext(ShownRunContext).activeConnectionId === id
+  const [isNew] = useState(Boolean(data?.isNew))
   const onDelete = data?.onDelete as (() => void) | undefined
   /** Only a branch of a condition has it. */
   const onLabelChange = data?.onLabelChange as ((label: string) => void) | undefined
@@ -62,7 +63,12 @@ export function GradientEdge({
         stroke={`url(#${gradientId})`}
         strokeWidth={selected ? 4 : 2}
         strokeDasharray={isRunning ? "8 4" : undefined}
-        className={cn("react-flow__edge-path", isRunning && "animate-flow-dash")}
+        // The animation of a new line needs a length of 1.
+        pathLength={isNew && !isRunning ? 1 : undefined}
+        className={cn(
+          "react-flow__edge-path",
+          isRunning ? "animate-flow-dash" : isNew && "animate-draw-line",
+        )}
       />
       {(label || selected || onLabelChange) && (
         <EdgeLabelRenderer>

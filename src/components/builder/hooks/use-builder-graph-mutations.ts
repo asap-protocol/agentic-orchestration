@@ -10,10 +10,17 @@ import { NODE_TYPES } from "../node-types"
 import { safeFetch } from "../safe-fetch"
 import { COLUMN_WIDTH, FRAME_SIZE, NODE_SIZE } from "@/lib/auto-layout"
 import { agentWorkflow } from "@/lib/builder/agent-workflow"
+import { showUndoToast } from "./use-builder-history"
 import { jsonBody } from "@/lib/fetch-json"
 import { mutate } from "swr"
 
 type SaveToHistory = (snapshot?: Workflow) => void
+type MovedNode = Pick<Node, "id" | "position">
+
+const NUDGE_SAVE_DELAY_MS = 400
+
+const without = (nodes: MovedNode[], others: MovedNode[]) =>
+  nodes.filter(({ id }) => !others.some((other) => other.id === id))
 
 /** A new branch of it asks for its label, when the branch is selected. */
 export const isCondition = ({ nodes }: Workflow, nodeId: string) =>
@@ -51,6 +58,9 @@ export function useBuilderGraphMutations(options: {
   /** Selects the new nodes or connections. */
   onAdded: (ids: string[]) => void
   onArranged: () => void
+  /** Hides nodes and connections while the server deletes them, or shows them again. */
+  onDeleting: (ids: string[], isDeleting: boolean) => void
+  onUndo: () => void
 }) {
   const {
     workflowId,
@@ -60,6 +70,8 @@ export function useBuilderGraphMutations(options: {
     screenToFlowPosition,
     onAdded,
     onArranged,
+    onDeleting,
+    onUndo,
   } = options
 
   const layoutTransitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -192,30 +204,61 @@ export function useBuilderGraphMutations(options: {
     [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
 
-  const handleNodeDragStop = useCallback(
-    async (_: React.MouseEvent, node: Node<WorkflowNodeData, NodeType>) => {
+  /** Nodes that the arrow keys moved. They save together when the user stops, as one undo step. */
+  const [nudgedNodes, setNudgedNodes] = useState<MovedNode[]>([])
+  const handleNodesNudged = useCallback((nodes: MovedNode[]) => {
+    setNudgedNodes((earlier) => [...without(earlier, nodes), ...nodes])
+  }, [])
+
+  /**
+   * Saves the place of the nodes that are not where the workflow has them.
+   * shortcut: one request per node. The rate limit is 20 in 10 seconds, so a move of more nodes
+   * needs one request for all of them.
+   */
+  const handleNodesMoved = useCallback(
+    async (nodes: MovedNode[]) => {
+      setNudgedNodes((earlier) => without(earlier, nodes))
       if (!workflowId || !workflow) return
       const previous = workflow
-      const snappedPosition = {
-        x: Math.round(node.position.x / GRID_SIZE) * GRID_SIZE,
-        y: Math.round(node.position.y / GRID_SIZE) * GRID_SIZE,
-      }
-      const response = await safeFetch(
-        "Could not move the node",
-        `/api/workflows/${workflowId}/nodes/${node.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ position: snappedPosition }),
-        },
+      const moved = nodes
+        .map(({ id, position }) => ({
+          id,
+          x: Math.round(position.x / GRID_SIZE) * GRID_SIZE,
+          y: Math.round(position.y / GRID_SIZE) * GRID_SIZE,
+        }))
+        .filter(({ id, x, y }) => {
+          const saved = workflow.nodes.find((node) => node.id === id)?.position
+          return saved && (saved.x !== x || saved.y !== y)
+        })
+      if (moved.length === 0) return
+      // The next move and its undo step start from the cache, so the new places must be there first.
+      const nodesAfter = workflow.nodes.map((node) => {
+        const place = moved.find(({ id }) => id === node.id)
+        return place ? { ...node, position: { x: place.x, y: place.y } } : node
+      })
+      // The history takes the state for Redo from the workflow with the last `updatedAt`.
+      const after = { ...workflow, nodes: nodesAfter, updatedAt: new Date() }
+      void mutate(`/api/workflows/${workflowId}`, after, { revalidate: false })
+      const responses = await Promise.all(
+        moved.map(({ id, x, y }) =>
+          safeFetch(
+            "Could not move the node",
+            `/api/workflows/${workflowId}/nodes/${id}`,
+            jsonBody("PATCH", { position: { x, y } }),
+          ),
+        ),
       )
-      if (response.ok) {
-        saveToHistory(previous)
-      }
+      if (responses.some(({ ok }) => ok)) saveToHistory(previous)
       mutateWorkflow(workflowId)
     },
     [workflowId, workflow, saveToHistory, mutateWorkflow],
   )
+
+  useEffect(() => {
+    if (nudgedNodes.length === 0) return
+    const timer = setTimeout(() => void handleNodesMoved(nudgedNodes), NUDGE_SAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [nudgedNodes, handleNodesMoved])
 
   /** Resolves to null when the server has no copy. */
   const createNode = useCallback(
@@ -349,16 +392,25 @@ export function useBuilderGraphMutations(options: {
         ({ id, sourceId, targetId }) =>
           connectionIds.includes(id) && !nodeIds.includes(sourceId) && !nodeIds.includes(targetId),
       )
+      const ids = [...nodeIds, ...connectionIds]
+      onDeleting(ids, true)
       const results = await Promise.all([
         ...nodeIds.map((id) => remove("Could not delete the node", `nodes/${id}`)),
         ...otherConnections.map(({ id }) =>
           remove("Could not delete the connection", `connections/${id}`),
         ),
       ])
-      if (results.some((response) => response.ok)) saveToHistory(previous)
+      if (results.some((response) => response.ok)) {
+        saveToHistory(previous)
+        const label = workflow.nodes.find(({ id }) => id === nodeIds[0])?.data.label
+        const deleted =
+          ids.length > 1 ? `${ids.length} items` : label ? `"${label}"` : "the connection"
+        showUndoToast(`Deleted ${deleted}`, onUndo)
+      }
+      if (results.some((response) => !response.ok)) onDeleting(ids, false)
       mutateWorkflow(workflowId)
     },
-    [workflowId, workflow, saveToHistory, mutateWorkflow],
+    [workflowId, workflow, saveToHistory, mutateWorkflow, onDeleting, onUndo],
   )
 
   /** Resolves to false when the server has no copy. */
@@ -383,7 +435,9 @@ export function useBuilderGraphMutations(options: {
     handleFrameLabelChange,
     handleConnect,
     handleBranchLabelChange,
-    handleNodeDragStop,
+    handleNodesMoved,
+    handleNodesNudged,
+    nudgedNodes,
     handleAddNode,
     handleAddNext,
     handleStartWithAgent,
