@@ -58,7 +58,10 @@ export function SetupClient() {
           </p>
           <ul className="space-y-1">
             {SCRIPTS.map((file) => (
-              <li key={file}>
+              <li
+                key={file}
+                className="pointer-coarse:*:inline-flex pointer-coarse:*:min-h-11 pointer-coarse:*:items-center"
+              >
                 <ExternalLink href={`${SCRIPTS_URL}/${file}`}>
                   <span className="font-mono text-xs">scripts/{file}</span>
                 </ExternalLink>

@@ -50,6 +50,8 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
   )
   const handleClasses = cn(
     "!bg-background !z-30 !h-5 !w-5 !rounded-full !border-[3px] !transition-colors",
+    // 44 px for a finger. The mouse keeps the size of the circle.
+    "pointer-coarse:after:absolute pointer-coarse:after:-inset-4",
     selected ? "!border-primary-text" : "!border-muted-foreground",
   )
 
@@ -134,7 +136,7 @@ export function CanvasNode({ id, data, selected, type }: WorkflowNodeProps) {
           <Button
             variant="outline"
             size="icon"
-            className="nodrag nopan bg-card absolute -right-3.5 -bottom-4 z-40 h-7 w-7"
+            className="nodrag nopan bg-card absolute -right-3.5 -bottom-4 z-40 h-7 w-7 pointer-coarse:-bottom-9"
             aria-label="Add the next node"
             title="Add the next node"
           >
