@@ -2,11 +2,12 @@
 
 import { toast } from "sonner"
 import { useCallback, useSyncExternalStore } from "react"
+import { mutate } from "swr"
 import { jsonBody } from "@/lib/fetch-json"
 import { getHistoryManager } from "@/lib/history-manager"
 import type { Workflow, WorkflowVersion } from "@/lib/workflow-types"
 import { safeFetch } from "../safe-fetch"
-import { useWorkflowEdits, type ChangeWorkflow } from "../workflow-edits"
+import { inTurn, useWorkflowEdits, type ChangeWorkflow } from "../workflow-edits"
 
 let undoToast: string | number | null = null
 
@@ -32,6 +33,9 @@ function getHistoryFlagsSnapshot(workflowId: string): string {
   const manager = getHistoryManager(workflowId)
   return `${manager.getRevision()}|${manager.canUndo() ? 1 : 0}|${manager.canRedo() ? 1 : 0}`
 }
+
+const graphOf = ({ nodes, connections }: Workflow | WorkflowVersion) =>
+  JSON.stringify([nodes, connections])
 
 export function useBuilderHistory(workflowId: string) {
   const changeWorkflow = useWorkflowEdits(workflowId)
@@ -80,9 +84,33 @@ export function useBuilderHistory(workflowId: string) {
   const handleUndo = useCallback(() => goThroughHistory("undo", "redo"), [goThroughHistory])
   const handleRedo = useCallback(() => goThroughHistory("redo", "undo"), [goThroughHistory])
 
+  /** Resolves to false when the server has no copy. */
+  const saveVersion = useCallback(
+    async (description: string) => {
+      const url = `/api/workflows/${workflowId}/versions`
+      const init = jsonBody("POST", { description })
+      const { ok } = await safeFetch("Could not save the version", url, init)
+      if (ok) {
+        toast.success("Version saved")
+        void mutate(url)
+      }
+      return ok
+    },
+    [workflowId],
+  )
+  const handleSaveVersion = useCallback(
+    () => inTurn(() => saveVersion("Manual save")),
+    [saveVersion],
+  )
+
+  /** First saves a copy of what it replaces, when none of the versions has it. */
   const handleRestoreVersion = useCallback(
-    (version: WorkflowVersion) =>
-      editWorkflow(async () => {
+    (version: WorkflowVersion, versions: WorkflowVersion[]) =>
+      editWorkflow(async (saved) => {
+        const hasCopy =
+          versions.some((v) => graphOf(v) === graphOf(saved)) ||
+          (await saveVersion(`Before the restore of ${version.name}`))
+        if (!hasCopy) return false
         const result = await saveGraph("Could not restore the version", version)
         if (result) {
           showUndoToast(
@@ -93,7 +121,7 @@ export function useBuilderHistory(workflowId: string) {
         }
         return result
       }),
-    [editWorkflow, saveGraph, handleUndo],
+    [editWorkflow, saveGraph, saveVersion, handleUndo],
   )
 
   return {
@@ -102,6 +130,7 @@ export function useBuilderHistory(workflowId: string) {
     editWorkflow,
     handleUndo,
     handleRedo,
+    handleSaveVersion,
     handleRestoreVersion,
   }
 }

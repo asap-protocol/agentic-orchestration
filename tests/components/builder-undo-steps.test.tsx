@@ -34,7 +34,8 @@ async function fakeFetch(url: string, init?: RequestInit) {
   const nodeId = url.match(/\/nodes\/(.+)$/)?.[1]
   const body = JSON.parse(String(init?.body ?? "{}"))
   await wait()
-  if (nodeId && init?.method === "DELETE") await deleteWorkflowNode(saved.id, nodeId)
+  if (url.endsWith("/versions")) copies.push(ids())
+  else if (nodeId && init?.method === "DELETE") await deleteWorkflowNode(saved.id, nodeId)
   else if (nodeId) await updateWorkflowNode(saved.id, nodeId, body)
   else if (init?.method === "PATCH") await updateWorkflow(saved.id, body)
   const text = JSON.stringify(await getWorkflow(saved.id))
@@ -43,7 +44,10 @@ async function fakeFetch(url: string, init?: RequestInit) {
 }
 
 let saved: Workflow
+/** The node ids of each version that the builder saved. */
+let copies: string[][]
 beforeEach(async () => {
+  copies = []
   saved = await createWorkflow("local", {
     name: "Test",
     description: "",
@@ -121,6 +125,19 @@ describe("undo steps", () => {
     expect(ids()).toEqual(["a", "b", "c"])
   })
 
+  it("a restore first saves a copy of a change that was on its way", async () => {
+    const builder = await openBuilder()
+    const { nodes, connections } = structuredClone(saved)
+    const version = { name: "v1", nodes, connections } as WorkflowVersion
+    act(() => {
+      void builder.current.handleDelete(["a"])
+      void builder.current.handleRestoreVersion(version, [version])
+    })
+    await settle()
+    expect(ids()).toEqual(["a", "b", "c"])
+    expect(copies).toEqual([["b", "c"]])
+  })
+
   it("Undo of a restore gives back a change that was on its way", async () => {
     const version = {
       name: "v1",
@@ -130,7 +147,7 @@ describe("undo steps", () => {
     const builder = await openBuilder()
     act(() => {
       void builder.current.handleDelete(["a"])
-      void builder.current.handleRestoreVersion(version)
+      void builder.current.handleRestoreVersion(version, [])
     })
     await settle()
     expect(ids()).toEqual(["old"])

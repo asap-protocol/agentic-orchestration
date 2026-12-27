@@ -8,12 +8,11 @@ import type { WorkflowNodeData } from "../canvas-node"
 import { GRID_SIZE } from "../builder-constants"
 import { NODE_TYPES } from "../node-types"
 import { safeFetch } from "../safe-fetch"
-import { inTurn, type ChangeWorkflow } from "../workflow-edits"
+import type { ChangeWorkflow } from "../workflow-edits"
 import { COLUMN_WIDTH, FRAME_SIZE, NODE_SIZE } from "@/lib/auto-layout"
 import { agentWorkflow } from "@/lib/builder/agent-workflow"
 import { showUndoToast } from "./use-builder-history"
 import { jsonBody } from "@/lib/fetch-json"
-import { mutate } from "swr"
 
 type MovedNode = Pick<Node, "id" | "position">
 
@@ -339,22 +338,6 @@ export function useBuilderGraphMutations(options: {
     [workflowId, editWorkflow, onDeleting, onUndo],
   )
 
-  /** Resolves to false when the server has no copy. */
-  const handleSaveVersion = useCallback(
-    (description: string) =>
-      inTurn(async () => {
-        const url = `/api/workflows/${workflowId}/versions`
-        const init = jsonBody("POST", { description })
-        const { ok } = await safeFetch("Could not save the version", url, init)
-        if (ok) {
-          toast.success("Version saved")
-          void mutate(url)
-        }
-        return ok
-      }),
-    [workflowId],
-  )
-
   return {
     isLayoutTransitioning,
     handleSetFrame,
@@ -370,6 +353,5 @@ export function useBuilderGraphMutations(options: {
     handleAddFrame,
     handleAutoLayout,
     handleDelete,
-    handleSaveVersion,
   }
 }

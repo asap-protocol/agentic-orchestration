@@ -90,8 +90,15 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     revalidateOnReconnect: false,
   })
 
-  const { canUndo, canRedo, editWorkflow, handleUndo, handleRedo, handleRestoreVersion } =
-    useBuilderHistory(workflowId)
+  const {
+    canUndo,
+    canRedo,
+    editWorkflow,
+    handleUndo,
+    handleRedo,
+    handleSaveVersion,
+    handleRestoreVersion,
+  } = useBuilderHistory(workflowId)
 
   const { drafts, hasDrafts, draftStatus, editNode, flushDrafts } = useNodeDrafts(
     workflowId,
@@ -174,7 +181,6 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleAddFrame,
     handleAutoLayout,
     handleDelete,
-    handleSaveVersion,
   } = useBuilderGraphMutations({
     workflowId,
     workflow,
@@ -197,14 +203,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const idsOfNudged = useEffectEvent(() => nudgedNodes.map(({ id }) => id))
 
   const saveVersion = useCallback(async () => {
-    if (await flushDrafts()) await handleSaveVersion("Manual save")
+    if (await flushDrafts()) await handleSaveVersion()
   }, [flushDrafts, handleSaveVersion])
 
-  const restoreVersion = async (version: WorkflowVersion, isCurrentSaved: boolean) => {
-    const isSafe =
-      (await flushDrafts()) &&
-      (isCurrentSaved || (await handleSaveVersion(`Before the restore of ${version.name}`)))
-    if (isSafe) await handleRestoreVersion(version)
+  const restoreVersion = async (version: WorkflowVersion, versions: WorkflowVersion[]) => {
+    if (await flushDrafts()) await handleRestoreVersion(version, versions)
   }
 
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
@@ -629,7 +632,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
             />
 
             <VersionHistoryPanel
-              workflow={workflow}
+              workflowId={workflowId}
               isOpen={canEdit && showVersionHistory}
               onClose={() => {
                 setShowVersionHistory(false)
