@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import useSWR from "swr"
 import { useBuilderGraphMutations } from "@/components/builder/hooks/use-builder-graph-mutations"
 import { useBuilderHistory } from "@/components/builder/hooks/use-builder-history"
-import { turnsSettled } from "@/components/builder/workflow-edits"
+import { inTurn, turnsSettled } from "@/components/builder/workflow-edits"
 import {
   createWorkflow,
   deleteWorkflowItems,
@@ -231,4 +231,17 @@ describe("undo steps", () => {
     expect(ids()).toEqual([])
     expect(writes).toHaveBeenCalledTimes(2)
   })
+})
+
+it("a turn starts after the one before it, also when that one fails", async () => {
+  const log: string[] = []
+  const first = inTurn(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    log.push("first")
+    throw new Error("stop")
+  })
+  const second = inTurn(async () => log.push("second"))
+  await expect(first).rejects.toThrow("stop")
+  await second
+  expect(log).toEqual(["first", "second"])
 })
