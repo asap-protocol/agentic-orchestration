@@ -8,10 +8,10 @@ import { useBuilderHistory } from "@/components/builder/hooks/use-builder-histor
 import { turnsSettled } from "@/components/builder/workflow-edits"
 import {
   createWorkflow,
-  deleteWorkflowNode,
+  deleteWorkflowItems,
   getWorkflow,
+  moveWorkflowNodes,
   updateWorkflow,
-  updateWorkflowNode,
 } from "@/lib/db/workflows"
 import { fetchJson } from "@/lib/fetch-json"
 import type { Workflow, WorkflowNode, WorkflowVersion } from "@/lib/workflow-types"
@@ -31,13 +31,12 @@ const node = (id: string): WorkflowNode => ({
 /** The routes of a workflow. An answer takes some time, before and after the change. */
 async function fakeFetch(url: string, init?: RequestInit) {
   const wait = () => new Promise((resolve) => setTimeout(resolve, 15))
-  const nodeId = url.match(/\/nodes\/(.+)$/)?.[1]
   const body = JSON.parse(String(init?.body ?? "{}"))
   await wait()
   if (url.endsWith("/versions")) copies.push(ids())
-  else if (nodeId && init?.method === "DELETE") await deleteWorkflowNode(saved.id, nodeId)
-  else if (nodeId) await updateWorkflowNode(saved.id, nodeId, body)
-  else if (init?.method === "PATCH") await updateWorkflow(saved.id, body)
+  else if (url.endsWith("/nodes")) await moveWorkflowNodes(saved.id, body, "local")
+  else if (url.endsWith("/delete-items")) await deleteWorkflowItems(saved.id, body, "local")
+  else if (init) await updateWorkflow(saved.id, body)
   const text = JSON.stringify(await getWorkflow(saved.id))
   await wait()
   return new Response(text)
@@ -213,5 +212,23 @@ describe("undo steps", () => {
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")))
     await act(() => builder.current.handleNodesMoved([{ id: "a", position: { x: 100, y: 0 } }]))
     expect(builder.current.workflow?.nodes[0].position.x).toBe(0)
+  })
+  it("a move and a delete of 25 nodes are one request each", async () => {
+    saved.nodes = Array.from({ length: 25 }, (_, i) => node(`n${i}`))
+    const nodeIds = ids()
+    const builder = await openBuilder()
+    const writes = vi.fn()
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (init) writes()
+      return fakeFetch(url, init)
+    })
+    const position = { x: 100, y: 0 }
+    await act(() => builder.current.handleNodesMoved(nodeIds.map((id) => ({ id, position }))))
+    expect(saved.nodes.every((n) => n.position.x === 100)).toBe(true)
+    expect(writes).toHaveBeenCalledTimes(1)
+
+    await act(() => builder.current.handleDelete(nodeIds))
+    expect(ids()).toEqual([])
+    expect(writes).toHaveBeenCalledTimes(2)
   })
 })

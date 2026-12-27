@@ -82,7 +82,7 @@ test("the arrow keys also save the place when a button of the node has the focus
 test("many steps with the arrow keys are one move, also with a slow server", async ({ page }) => {
   const workflow = await openNewWorkflow(page, chain("start", "agent"))
   let saves = 0
-  await page.route("**/nodes/agent", async (route) => {
+  await page.route("**/nodes", async (route) => {
     saves++
     await new Promise((resolve) => setTimeout(resolve, 250))
     await route.continue()
@@ -104,7 +104,7 @@ test("many steps with the arrow keys are one move, also with a slow server", asy
 
 test("a step while the last one is saved starts from where the node is", async ({ page }) => {
   const workflow = await openNewWorkflow(page, chain("start", "agent"))
-  await page.route("**/nodes/agent", async (route) => {
+  await page.route("**/nodes", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 300))
     await route.continue()
   })
@@ -150,7 +150,7 @@ test("a drag of two selected nodes saves the place of both", async ({ page }) =>
     .toBe(true)
 })
 
-test("a drag of the selection box saves each node once", async ({ page }) => {
+test("a drag of the selection box saves all the nodes in one request", async ({ page }) => {
   const workflow = await openNewWorkflow(page, chain("start", "agent"))
   const saves: string[] = []
   page.on("request", (request) => {
@@ -179,9 +179,7 @@ test("a drag of the selection box saves each node once", async ({ page }) => {
     .toBe(true)
   // A second save would come right after the first one, or with the delay of the arrow keys.
   await page.waitForTimeout(1000)
-  expect(saves.sort()).toEqual(
-    ["agent", "start"].map((id) => `/api/workflows/${workflow.id}/nodes/${id}`),
-  )
+  expect(saves).toEqual([`/api/workflows/${workflow.id}/nodes`])
 })
 
 test("the version history takes the focus, and Escape gives it back", async ({ page }) => {
@@ -215,11 +213,11 @@ for (const how of ["an arrow key", "a drag"]) {
 
     let answer = () => {}
     const answered = new Promise<void>((resolve) => (answer = resolve))
-    await page.route("**/nodes/start", async (route) => {
+    await page.route("**/nodes", async (route) => {
       await answered
       await route.continue()
     })
-    const saving = page.waitForRequest("**/nodes/start")
+    const saving = page.waitForRequest("**/nodes")
     if (how === "a drag") {
       const box = (await nodeOf(page, "start").boundingBox())!
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
