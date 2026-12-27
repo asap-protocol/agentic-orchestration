@@ -1,13 +1,28 @@
 import { auth } from "@/auth"
 import { type NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { z } from "zod"
+import { parseBody } from "@/lib/api/parse-body"
+import { assertPublicUrl } from "@/lib/public-url"
+
+const bodySchema = z.object({ url: z.string().optional(), key: z.string().optional() })
 
 export async function POST(request: NextRequest) {
   const session = await auth()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  try {
-    const { url, key } = await request.json()
+  const { body, error: bodyError } = await parseBody(request, bodySchema)
+  if (bodyError) return bodyError
+  const { url, key } = body
+  if (url) {
+    try {
+      if (!URL.canParse(url)) throw new Error(`Expected https://xxxxx.supabase.co, got ${url}`)
+      await assertPublicUrl(new URL(url))
+    } catch (err) {
+      return NextResponse.json({ success: false, message: (err as Error).message }, { status: 400 })
+    }
+  }
 
+  try {
     const supabaseUrl = url || process.env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseKey = key || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
@@ -26,6 +41,7 @@ export async function POST(request: NextRequest) {
         autoRefreshToken: false,
         persistSession: false,
       },
+      global: { fetch: (input, init) => fetch(input, { ...init, redirect: "error" }) },
     })
 
     const requiredTables = [
