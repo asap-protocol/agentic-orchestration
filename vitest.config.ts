@@ -7,6 +7,8 @@ export default defineConfig({
     include: ["**/*.test.ts", "**/*.test.tsx"],
     globals: true,
     setupFiles: ["src/test/setup.ts"],
+    // Node 26 has a `localStorage` of its own, without a file for it. It hides the one of jsdom.
+    execArgv: ["--no-experimental-webstorage"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts", "src/**/*.tsx"],

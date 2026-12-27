@@ -95,7 +95,7 @@
   },
   "packageManager": "pnpm@11.9.0",
   "engines": {
-    "node": ">=22.13",
+    "node": "26.x",
     "pnpm": ">=11.9.0"
   }
 }
