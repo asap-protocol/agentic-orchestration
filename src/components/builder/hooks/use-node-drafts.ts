@@ -1,10 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { mutate } from "swr"
-import type { NodeData, Workflow } from "@/lib/workflow-types"
+import type { NodeData } from "@/lib/workflow-types"
 import { jsonBody } from "@/lib/fetch-json"
 import { safeFetch } from "../safe-fetch"
+import type { ChangeWorkflow } from "../workflow-edits"
 
 const SAVE_DELAY_MS = 600
 
@@ -15,20 +15,12 @@ export type DraftStatus = "idle" | "saving" | "saved" | "failed"
  * Node properties that the user typed and the server does not have yet, by node id. They save
  * themselves after a short pause. A draft goes away only when its save works.
  */
-export function useNodeDrafts(options: {
-  workflowId: string
-  workflow: Workflow | undefined
-  saveToHistory: (snapshot: Workflow) => void
-}) {
+export function useNodeDrafts(workflowId: string, editWorkflow: ChangeWorkflow) {
   const [drafts, setDrafts] = useState<Drafts>({})
   const [lastSave, setLastSave] = useState<"saved" | "failed" | null>(null)
   const draftsRef = useRef(drafts)
-  const optionsRef = useRef(options)
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const savingRef = useRef(Promise.resolve(true))
-  useEffect(() => {
-    optionsRef.current = options
-  })
 
   const replaceDrafts = useCallback((next: Drafts) => {
     draftsRef.current = next
@@ -36,34 +28,36 @@ export function useNodeDrafts(options: {
   }, [])
 
   const saveDrafts = useCallback(async (): Promise<boolean> => {
-    const { workflowId, workflow, saveToHistory } = optionsRef.current
     const pending = draftsRef.current
-    if (!workflow || Object.keys(pending).length === 0) return true
+    if (Object.keys(pending).length === 0) return true
 
     setLastSave(null)
-    const key = `/api/workflows/${workflowId}`
-    // Other actions take their undo step from the cache, so the new text must be there first.
-    const nodes = workflow.nodes.map((node) => ({ ...node, data: pending[node.id] ?? node.data }))
-    void mutate(key, { ...workflow, nodes }, { revalidate: false })
-
-    const failedIds: string[] = []
-    const draftNodes = workflow.nodes.filter((node) => pending[node.id])
-    for (const { id } of draftNodes) {
-      const init = jsonBody("PATCH", { data: pending[id] })
-      const res = await safeFetch("Could not save the node", `${key}/nodes/${id}`, init)
-      if (!res.ok) failedIds.push(id)
-    }
-    if (failedIds.length < draftNodes.length) {
-      saveToHistory(workflow)
-      await mutate(key)
-    }
+    let failedIds = Object.keys(pending)
+    await editWorkflow(
+      async ({ nodes }) => {
+        // The draft of a node that an earlier change deleted goes away.
+        const draftIds = nodes.map(({ id }) => id).filter((id) => pending[id])
+        failedIds = []
+        for (const id of draftIds) {
+          const url = `/api/workflows/${workflowId}/nodes/${id}`
+          const init = jsonBody("PATCH", { data: pending[id] })
+          const { ok } = await safeFetch("Could not save the node", url, init)
+          if (!ok) failedIds.push(id)
+        }
+        return failedIds.length < draftIds.length
+      },
+      (shown) => ({
+        ...shown,
+        nodes: shown.nodes.map((node) => ({ ...node, data: pending[node.id] ?? node.data })),
+      }),
+    )
 
     const isUnsaved = ([id, data]: [string, NodeData]) =>
       failedIds.includes(id) || data !== pending[id]
     replaceDrafts(Object.fromEntries(Object.entries(draftsRef.current).filter(isUnsaved)))
     setLastSave(failedIds.length > 0 ? "failed" : "saved")
     return failedIds.length === 0
-  }, [replaceDrafts])
+  }, [workflowId, editWorkflow, replaceDrafts])
 
   /** Saves now. Resolves to false when a draft could not be saved. */
   const flushDrafts = useCallback(() => {

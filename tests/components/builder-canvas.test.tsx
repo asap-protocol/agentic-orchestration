@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event"
 import { BuilderCanvas } from "@/components/builder/builder-canvas"
 import { RequestError } from "@/lib/fetch-json"
 import { getHistoryManager } from "@/lib/history-manager"
-import useSWR, { mutate } from "swr"
+import useSWR from "swr"
 import type { Workflow, WorkflowNode } from "@/lib/workflow-types"
 
 const { mockWorkflow, mockWorkflows, baseSWR, mockSetNodes, mockSetEdges } = vi.hoisted(() => {
@@ -42,18 +42,22 @@ const { mockWorkflow, mockWorkflows, baseSWR, mockSetNodes, mockSetEdges } = vi.
   }
 })
 
-vi.mock("swr", () => ({
-  default: vi.fn((key: string | null) => {
-    if (key === "/api/workflows") {
-      return { ...baseSWR(), data: mockWorkflows }
-    }
-    if (key?.startsWith("/api/workflows/")) {
-      return { ...baseSWR(), data: mockWorkflow, isLoading: true }
-    }
-    return baseSWR()
-  }),
-  mutate: vi.fn(),
-}))
+vi.mock("swr", () => {
+  const config = { cache: { get: () => ({ data: mockWorkflow }) }, mutate: vi.fn() }
+  return {
+    default: vi.fn((key: string | null) => {
+      if (key === "/api/workflows") {
+        return { ...baseSWR(), data: mockWorkflows }
+      }
+      if (key?.startsWith("/api/workflows/")) {
+        return { ...baseSWR(), data: mockWorkflow, isLoading: true }
+      }
+      return baseSWR()
+    }),
+    mutate: vi.fn(),
+    useSWRConfig: () => config,
+  }
+})
 
 const { router, search } = vi.hoisted(() => ({
   router: { push: vi.fn(), replace: vi.fn() },
@@ -102,6 +106,11 @@ const defaultSWRImpl = (key: string | null, workflowData: Workflow | null) => {
   }
   return baseSWR()
 }
+
+const failPatch: typeof fetch = async (_url, init) =>
+  init?.method === "PATCH"
+    ? Response.json({ error: "persist failed" }, { status: 500 })
+    : Response.json(mockWorkflow)
 
 describe("BuilderCanvas", () => {
   beforeEach(() => {
@@ -382,7 +391,7 @@ describe("BuilderCanvas", () => {
     })
   })
 
-  it("rolls back undo stacks and skips SWR mutate when PATCH fails", async () => {
+  it("rolls back undo stacks when PATCH fails", async () => {
     const user = userEvent.setup()
     const emptyGraph = {
       ...mockWorkflow,
@@ -391,15 +400,7 @@ describe("BuilderCanvas", () => {
     }
     getHistoryManager("wf-1").saveState(emptyGraph)
 
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 500,
-      json: async () => ({ error: "persist failed" }),
-      clone() {
-        return this
-      },
-      text: async () => "",
-    }) as unknown as typeof fetch
+    global.fetch = vi.fn(failPatch)
 
     render(<BuilderCanvas />)
 
@@ -407,8 +408,6 @@ describe("BuilderCanvas", () => {
       expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled()
       expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled()
     })
-
-    vi.mocked(mutate).mockClear()
 
     await user.click(screen.getByRole("button", { name: "Undo" }))
 
@@ -424,12 +423,11 @@ describe("BuilderCanvas", () => {
       expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled()
     })
 
-    expect(mutate).not.toHaveBeenCalledWith("/api/workflows/wf-1")
     expect(getHistoryManager("wf-1").canUndo()).toBe(true)
     expect(getHistoryManager("wf-1").canRedo()).toBe(false)
   })
 
-  it("rolls back redo stacks and skips SWR mutate when PATCH fails", async () => {
+  it("rolls back redo stacks when PATCH fails", async () => {
     const user = userEvent.setup()
     const emptyGraph = {
       ...mockWorkflow,
@@ -440,15 +438,7 @@ describe("BuilderCanvas", () => {
     manager.saveState(emptyGraph)
     manager.undo(mockWorkflow)
 
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 500,
-      json: async () => ({ error: "persist failed" }),
-      clone() {
-        return this
-      },
-      text: async () => "",
-    }) as unknown as typeof fetch
+    global.fetch = vi.fn(failPatch)
 
     render(<BuilderCanvas />)
 
@@ -456,8 +446,6 @@ describe("BuilderCanvas", () => {
       expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled()
       expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled()
     })
-
-    vi.mocked(mutate).mockClear()
 
     await user.click(screen.getByRole("button", { name: "Redo" }))
 
@@ -473,7 +461,6 @@ describe("BuilderCanvas", () => {
       expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled()
     })
 
-    expect(mutate).not.toHaveBeenCalledWith("/api/workflows/wf-1")
     expect(getHistoryManager("wf-1").canRedo()).toBe(true)
     expect(getHistoryManager("wf-1").canUndo()).toBe(false)
   })
@@ -519,7 +506,7 @@ describe("BuilderCanvas", () => {
     })
 
     await waitFor(() => {
-      expect(mutate).toHaveBeenCalledWith("/api/workflows/wf-1")
+      expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled()
     })
 
     expect(global.fetch).toHaveBeenCalledTimes(1)

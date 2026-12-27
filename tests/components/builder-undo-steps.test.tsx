@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+import { act, renderHook, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { toast } from "sonner"
+import useSWR from "swr"
+import { useBuilderGraphMutations } from "@/components/builder/hooks/use-builder-graph-mutations"
+import { useBuilderHistory } from "@/components/builder/hooks/use-builder-history"
+import { turnsSettled } from "@/components/builder/workflow-edits"
+import {
+  createWorkflow,
+  deleteWorkflowNode,
+  getWorkflow,
+  updateWorkflow,
+  updateWorkflowNode,
+} from "@/lib/db/workflows"
+import { fetchJson } from "@/lib/fetch-json"
+import type { Workflow, WorkflowNode, WorkflowVersion } from "@/lib/workflow-types"
+
+vi.mock("@/lib/supabase/server", () => ({ getSupabaseServerClient: async () => null }))
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(() => 1), error: vi.fn(), dismiss: vi.fn() },
+}))
+
+const node = (id: string): WorkflowNode => ({
+  id,
+  type: "agent",
+  position: { x: 0, y: 0 },
+  data: { label: id },
+})
+
+/** The routes of a workflow. An answer takes some time, before and after the change. */
+async function fakeFetch(url: string, init?: RequestInit) {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 15))
+  const nodeId = url.match(/\/nodes\/(.+)$/)?.[1]
+  const body = JSON.parse(String(init?.body ?? "{}"))
+  await wait()
+  if (nodeId && init?.method === "DELETE") await deleteWorkflowNode(saved.id, nodeId)
+  else if (nodeId) await updateWorkflowNode(saved.id, nodeId, body)
+  else if (init?.method === "PATCH") await updateWorkflow(saved.id, body)
+  const text = JSON.stringify(await getWorkflow(saved.id))
+  await wait()
+  return new Response(text)
+}
+
+let saved: Workflow
+beforeEach(async () => {
+  saved = await createWorkflow("local", {
+    name: "Test",
+    description: "",
+    nodes: [node("a"), node("b"), node("c")],
+    connections: [],
+  })
+  vi.stubGlobal("fetch", fakeFetch)
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+const nothing = () => {}
+async function openBuilder() {
+  const { id } = saved
+  const { result } = renderHook(() => {
+    const { data: workflow } = useSWR<Workflow>(`/api/workflows/${id}`, fetchJson)
+    const history = useBuilderHistory(id)
+    const edits = useBuilderGraphMutations({
+      ...history,
+      workflowId: id,
+      workflow,
+      screenToFlowPosition: (position) => position,
+      onAdded: nothing,
+      onArranged: nothing,
+      onDeleting: nothing,
+      onUndo: nothing,
+    })
+    return { ...history, ...edits, workflow }
+  })
+  await waitFor(() => expect(result.current.workflow).toBeDefined())
+  return result
+}
+const ids = () => saved.nodes.map(({ id }) => id)
+const placeOf = (id: string) => saved.nodes.find((n) => n.id === id)?.position.x
+const settle = () => act(turnsSettled)
+
+describe("undo steps", () => {
+  it("two quick changes are two steps", async () => {
+    const builder = await openBuilder()
+    act(() => {
+      void builder.current.handleDelete(["a"])
+      void builder.current.handleDelete(["b"])
+    })
+    await settle()
+    expect(ids()).toEqual(["c"])
+
+    await act(() => builder.current.handleUndo())
+    expect(ids()).toEqual(["b", "c"])
+  })
+
+  it("a move during a delete is a step of its own", async () => {
+    const builder = await openBuilder()
+    act(() => void builder.current.handleDelete(["a"]))
+    act(() => void builder.current.handleNodesMoved([{ id: "b", position: { x: 100, y: 0 } }]))
+    await settle()
+    expect([ids(), placeOf("b")]).toEqual([["b", "c"], 100])
+
+    await act(() => builder.current.handleUndo())
+    expect([ids(), placeOf("b")]).toEqual([["b", "c"], 0])
+  })
+
+  it("a change during Undo does not bring back what Undo took away", async () => {
+    const builder = await openBuilder()
+    await act(() => builder.current.handleDelete(["a"]))
+    act(() => {
+      void builder.current.handleUndo()
+      void builder.current.handleDelete(["b"])
+    })
+    await settle()
+    expect(ids()).toEqual(["a", "c"])
+
+    await act(() => builder.current.handleUndo())
+    expect(ids()).toEqual(["a", "b", "c"])
+  })
+
+  it("Undo of a restore gives back a change that was on its way", async () => {
+    const version = {
+      name: "v1",
+      nodes: [node("old")],
+      connections: [],
+    } as unknown as WorkflowVersion
+    const builder = await openBuilder()
+    act(() => {
+      void builder.current.handleDelete(["a"])
+      void builder.current.handleRestoreVersion(version)
+    })
+    await settle()
+    expect(ids()).toEqual(["old"])
+
+    await act(() => builder.current.handleUndo())
+    expect(ids()).toEqual(["b", "c"])
+  })
+  it("a move shows at once, and goes back without a step when the server refuses it", async () => {
+    const builder = await openBuilder()
+    const shownPlace = () => builder.current.workflow?.nodes[0].position.x
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      init?.method === "PATCH" ? new Response(null, { status: 500 }) : fakeFetch(url, init),
+    )
+    act(() => void builder.current.handleNodesMoved([{ id: "a", position: { x: 100, y: 0 } }]))
+    expect(shownPlace()).toBe(100)
+    await settle()
+    expect(shownPlace()).toBe(0)
+    expect(builder.current.canUndo).toBe(false)
+  })
+
+  it("a change waits for the workflow when the last read failed", async () => {
+    const builder = await openBuilder()
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      init ? fakeFetch(url, init) : new Response(null, { status: 500 }),
+    )
+    await act(() => builder.current.handleDelete(["a"]))
+    vi.stubGlobal("fetch", fakeFetch)
+    await act(() => builder.current.handleDelete(["b"]))
+    expect(ids()).toEqual(["c"])
+
+    await act(() => builder.current.handleUndo())
+    expect(ids()).toEqual(["b", "c"])
+  })
+  it("a move of a node that a change before it deletes says and saves nothing", async () => {
+    const builder = await openBuilder()
+    act(() => void builder.current.handleDelete(["a"]))
+    act(() => void builder.current.handleNodesMoved([{ id: "a", position: { x: 100, y: 0 } }]))
+    await settle()
+    expect(toast.error).not.toHaveBeenCalled()
+
+    await act(() => builder.current.handleUndo())
+    expect(ids()).toEqual(["a", "b", "c"])
+  })
+})
