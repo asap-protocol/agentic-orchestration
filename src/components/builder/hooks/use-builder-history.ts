@@ -56,13 +56,14 @@ export function useBuilderHistory(workflowId: string) {
     [workflowId],
   )
 
-  /** Changes the workflow, with an undo step for the change. */
+  /** Changes the workflow, with an undo step when the graph is not the same after it. */
   const editWorkflow: ChangeWorkflow = useCallback(
     (change, preview) =>
       changeWorkflow(async (saved) => {
         dismissUndoToast()
         const result = await change(saved)
-        if (result) getHistoryManager(workflowId).saveState(saved)
+        const isChanged = result === true || (result && graphOf(result) !== graphOf(saved))
+        if (isChanged) getHistoryManager(workflowId).saveState(saved)
         return result
       }, preview),
     [workflowId, changeWorkflow],

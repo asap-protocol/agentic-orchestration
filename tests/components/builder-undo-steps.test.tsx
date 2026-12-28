@@ -191,4 +191,21 @@ describe("undo steps", () => {
     await act(() => builder.current.handleUndo())
     expect(ids()).toEqual(["a", "b", "c"])
   })
+  it("a second click on Restore is not a step of its own", async () => {
+    const version = {
+      name: "v1",
+      nodes: [node("old")],
+      connections: [],
+    } as unknown as WorkflowVersion
+    const builder = await openBuilder()
+    act(() => {
+      void builder.current.handleRestoreVersion(version, [])
+      void builder.current.handleRestoreVersion(version, [])
+    })
+    await settle()
+    expect(ids()).toEqual(["old"])
+
+    await act(() => builder.current.handleUndo())
+    expect(ids()).toEqual(["a", "b", "c"])
+  })
 })
