@@ -293,6 +293,21 @@ describe("fetchRegistryAgents", () => {
     expect(result.error).toBe("Security restriction: Unable to verify revocation list.")
   })
 
+  it("returns no agents when the server refuses the revoked list (fail closed)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ agents: [mockAgent1] }))
+        .mockResolvedValueOnce(Response.json({ revoked: [] }, { status: 503 })),
+    )
+
+    const result = await fetchRegistryAgents()
+
+    expect(result.agents).toEqual([])
+    expect(result.error).toBe("Security restriction: Unable to verify revocation list.")
+  })
+
   it("returns empty agents for empty registry", async () => {
     const mockFetch = createFetchMock({ agents: [] }, { revoked: [] })
     vi.stubGlobal("fetch", mockFetch)
