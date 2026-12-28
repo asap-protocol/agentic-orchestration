@@ -151,24 +151,38 @@ export async function updateWorkflowNode(
   return await updateWorkflow(workflowId, { nodes: updatedNodes }, workspaceId)
 }
 
-export async function deleteWorkflowNode(
+/** Resolves to null when the workflow does not exist. */
+export async function moveWorkflowNodes(
   workflowId: string,
-  nodeId: string,
-  workspaceId?: string,
-): Promise<Workflow> {
+  places: Pick<WorkflowNode, "id" | "position">[],
+  workspaceId: string,
+): Promise<Workflow | null> {
   const workflow = await getWorkflow(workflowId, workspaceId)
-  if (!workflow) throw new Error("Workflow not found")
+  if (!workflow) return null
 
-  const updatedNodes = workflow.nodes.filter((node) => node.id !== nodeId)
-  const updatedConnections = workflow.connections.filter(
-    (conn) => conn.sourceId !== nodeId && conn.targetId !== nodeId,
-  )
+  const positions = new Map(places.map(({ id, position }) => [id, position]))
+  const nodes = workflow.nodes.map((node) => ({
+    ...node,
+    position: positions.get(node.id) ?? node.position,
+  }))
+  return updateWorkflow(workflowId, { nodes }, workspaceId)
+}
 
-  return await updateWorkflow(
-    workflowId,
-    { nodes: updatedNodes, connections: updatedConnections },
-    workspaceId,
+/** Also deletes the connections of the nodes. Resolves to null when the workflow does not exist. */
+export async function deleteWorkflowItems(
+  workflowId: string,
+  { nodeIds, connectionIds }: { nodeIds: string[]; connectionIds: string[] },
+  workspaceId: string,
+): Promise<Workflow | null> {
+  const workflow = await getWorkflow(workflowId, workspaceId)
+  if (!workflow) return null
+
+  const nodes = workflow.nodes.filter(({ id }) => !nodeIds.includes(id))
+  const connections = workflow.connections.filter(
+    ({ id, sourceId, targetId }) =>
+      !connectionIds.includes(id) && !nodeIds.includes(sourceId) && !nodeIds.includes(targetId),
   )
+  return updateWorkflow(workflowId, { nodes, connections }, workspaceId)
 }
 
 export async function addWorkflowConnection(
@@ -206,17 +220,4 @@ export async function labelWorkflowConnection(
   const connections = workflow.connections.map((c) => (c === connection ? labelled : c))
   await updateWorkflow(workflowId, { connections }, workspaceId)
   return labelled
-}
-
-export async function deleteWorkflowConnection(
-  workflowId: string,
-  connectionId: string,
-  workspaceId?: string,
-): Promise<Workflow> {
-  const workflow = await getWorkflow(workflowId, workspaceId)
-  if (!workflow) throw new Error("Workflow not found")
-
-  const updatedConnections = workflow.connections.filter((conn) => conn.id !== connectionId)
-
-  return await updateWorkflow(workflowId, { connections: updatedConnections }, workspaceId)
 }

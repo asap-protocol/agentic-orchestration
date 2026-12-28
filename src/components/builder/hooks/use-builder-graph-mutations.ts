@@ -155,11 +155,7 @@ export function useBuilderGraphMutations(options: {
     setNudgedNodes((earlier) => [...without(earlier, nodes), ...nodes])
   }, [])
 
-  /**
-   * Saves the place of the nodes that are not where the workflow has them.
-   * shortcut: one request per node. The rate limit is 20 in 10 seconds, so a move of more nodes
-   * needs one request for all of them.
-   */
+  /** Saves the place of the nodes that are not where the workflow has them. */
   const handleNodesMoved = useCallback(
     async (nodes: MovedNode[]) => {
       setNudgedNodes((earlier) => without(earlier, nodes))
@@ -172,19 +168,18 @@ export function useBuilderGraphMutations(options: {
       }
       if (places.size === 0) return
       await editWorkflow(
-        async (saved) => {
-          // An earlier change can have deleted some of them.
-          const moved = saved.nodes.filter(({ id }) => places.has(id))
-          const responses = await Promise.all(
-            moved.map(({ id }) =>
-              safeFetch(
-                "Could not move the node",
-                `/api/workflows/${workflowId}/nodes/${id}`,
-                jsonBody("PATCH", { position: places.get(id) }),
-              ),
+        async ({ nodes: savedNodes }) => {
+          // An earlier change can have deleted them.
+          if (!savedNodes.some(({ id }) => places.has(id))) return false
+          const response = await safeFetch(
+            "Could not move the nodes",
+            `/api/workflows/${workflowId}/nodes`,
+            jsonBody(
+              "PATCH",
+              Array.from(places, ([id, position]) => ({ id, position })),
             ),
           )
-          return responses.some(({ ok }) => ok)
+          return response.ok && response.json()
         },
         (shown) => ({
           ...shown,
@@ -306,34 +301,23 @@ export function useBuilderGraphMutations(options: {
     async (nodeIds: string[], connectionIds: string[] = []) => {
       const ids = [...nodeIds, ...connectionIds]
       if (ids.length === 0) return
-      const remove = async (failure: string, path: string) =>
-        (await safeFetch(failure, `/api/workflows/${workflowId}/${path}`, { method: "DELETE" })).ok
       onDeleting(ids, true)
-      await editWorkflow(async ({ nodes, connections }) => {
-        // An earlier change can have deleted some of them.
-        const oldNodes = nodes.filter(({ id }) => nodeIds.includes(id))
-        // The server deletes the connections of a node together with it.
-        const otherConnections = connections.filter(
-          ({ id, sourceId, targetId }) =>
-            connectionIds.includes(id) &&
-            !nodeIds.includes(sourceId) &&
-            !nodeIds.includes(targetId),
-        )
-        const results = await Promise.all([
-          ...oldNodes.map(({ id }) => remove("Could not delete the node", `nodes/${id}`)),
-          ...otherConnections.map(({ id }) =>
-            remove("Could not delete the connection", `connections/${id}`),
-          ),
-        ])
-        if (!results.includes(true)) return false
-        const label = oldNodes[0]?.data.label
-        const deleted =
+      const isDeleted = await editWorkflow(async ({ nodes, connections }) => {
+        // An earlier change can have deleted them.
+        if (![...nodes, ...connections].some(({ id }) => ids.includes(id))) return false
+        const label = nodes.find(({ id }) => id === nodeIds[0])?.data.label
+        const name =
           ids.length > 1 ? `${ids.length} items` : label ? `"${label}"` : "the connection"
-        showUndoToast(`Deleted ${deleted}`, onUndo)
-        return true
+        const response = await safeFetch(
+          `Could not delete ${name}`,
+          `/api/workflows/${workflowId}/delete-items`,
+          jsonBody("POST", { nodeIds, connectionIds }),
+        )
+        if (!response.ok) return false
+        showUndoToast(`Deleted ${name}`, onUndo)
+        return response.json()
       })
-      // The canvas does not have the deleted ones any more. This shows the ones that stay.
-      onDeleting(ids, false)
+      if (!isDeleted) onDeleting(ids, false)
     },
     [workflowId, editWorkflow, onDeleting, onUndo],
   )

@@ -33,7 +33,11 @@ export const hasNextTurn = () => waitingCount > 1
 /** Resolves when every task that is in the queue now is done. */
 export const turnsSettled = () => lastTurn
 
-/** Runs a task after all the tasks before it. A task that waits for another one never ends. */
+/**
+ * Runs a task after all the tasks before it. The routes read the workflow, change it and write it
+ * back, so two at the same moment would lose one of the changes. A task that waits for another
+ * one never ends.
+ */
 export function inTurn<T>(task: () => Promise<T>): Promise<T> {
   changeWaitingCount(1)
   const turn = lastTurn.then(task).finally(() => changeWaitingCount(-1))

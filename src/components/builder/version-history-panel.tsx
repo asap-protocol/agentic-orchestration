@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import { safeFetch } from "./safe-fetch"
+import { inTurn } from "./workflow-edits"
 
 interface VersionHistoryPanelProps {
   workflowId: string
@@ -45,7 +46,9 @@ export function VersionHistoryPanel({
     const tag = tagInput.trim()
     if (!tag) return
     const init = jsonBody("PATCH", { tag })
-    const response = await safeFetch("Could not add the tag", `${url}/${versionNumber}`, init)
+    const response = await inTurn(() =>
+      safeFetch("Could not add the tag", `${url}/${versionNumber}`, init),
+    )
     if (response.ok) setTagInput("")
     void mutate()
   }

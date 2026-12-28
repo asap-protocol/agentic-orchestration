@@ -8,9 +8,7 @@ import {
   deleteWorkflow,
   addWorkflowNode,
   updateWorkflowNode,
-  deleteWorkflowNode,
   addWorkflowConnection,
-  deleteWorkflowConnection,
 } from "@/lib/db/workflows"
 
 /** Creates a chainable mock that resolves to the given result when awaited */
@@ -278,32 +276,6 @@ describe("lib/db/workflows", () => {
     })
   })
 
-  describe("deleteWorkflowNode", () => {
-    it("removes node and its connections", async () => {
-      const nodeId = "n1"
-      const existingRow = workflowRow({
-        nodes: [
-          { id: nodeId, type: "agent", position: { x: 0, y: 0 }, data: { label: "A" } },
-          { id: "n2", type: "end", position: { x: 100, y: 0 }, data: { label: "B" } },
-        ],
-        connections: [{ id: "c1", sourceId: nodeId, targetId: "n2" }],
-      })
-      const updatedRow = workflowRow({
-        nodes: [{ id: "n2", type: "end", position: { x: 100, y: 0 }, data: { label: "B" } }],
-        connections: [],
-      })
-
-      mockFrom
-        .mockReturnValueOnce(createMockChain<WorkflowRow>({ data: existingRow, error: null }))
-        .mockReturnValueOnce(createMockChain<WorkflowRow>({ data: updatedRow, error: null }))
-
-      const result = await deleteWorkflowNode(WORKFLOW_ID, nodeId)
-
-      expect(result.nodes).toHaveLength(1)
-      expect(result.connections).toHaveLength(0)
-    })
-  })
-
   describe("addWorkflowConnection", () => {
     it("adds connection between nodes", async () => {
       const existingRow = workflowRow({
@@ -343,25 +315,6 @@ describe("lib/db/workflows", () => {
       await expect(
         addWorkflowConnection(WORKFLOW_ID, { sourceId: "n1", targetId: "n2" }),
       ).rejects.toThrow("Connection already exists")
-    })
-  })
-
-  describe("deleteWorkflowConnection", () => {
-    it("removes connection by id", async () => {
-      const connId = "c1"
-      const existingRow = workflowRow({
-        nodes: [],
-        connections: [{ id: connId, sourceId: "n1", targetId: "n2" }],
-      })
-      const updatedRow = workflowRow({ nodes: [], connections: [] })
-
-      mockFrom
-        .mockReturnValueOnce(createMockChain<WorkflowRow>({ data: existingRow, error: null }))
-        .mockReturnValueOnce(createMockChain<WorkflowRow>({ data: updatedRow, error: null }))
-
-      const result = await deleteWorkflowConnection(WORKFLOW_ID, connId)
-
-      expect(result.connections).toHaveLength(0)
     })
   })
 })
