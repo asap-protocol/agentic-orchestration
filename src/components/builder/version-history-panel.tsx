@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
-import type { Workflow, WorkflowVersion } from "@/lib/workflow-types"
+import type { WorkflowVersion } from "@/lib/workflow-types"
 import useSWR from "swr"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -17,25 +17,21 @@ import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import { safeFetch } from "./safe-fetch"
 
 interface VersionHistoryPanelProps {
-  workflow: Workflow
+  workflowId: string
   isOpen: boolean
   onClose: () => void
-  /** `isCurrentSaved`: some version already has the graph that the restore replaces. */
-  onRestoreVersion: (version: WorkflowVersion, isCurrentSaved: boolean) => void
+  onRestoreVersion: (version: WorkflowVersion, versions: WorkflowVersion[]) => void
 }
 
 const takeFocus = (panel: HTMLElement | null) => panel?.focus()
 
-const graphOf = ({ nodes, connections }: Workflow | WorkflowVersion) =>
-  JSON.stringify([nodes, connections])
-
 export function VersionHistoryPanel({
-  workflow,
+  workflowId,
   isOpen,
   onClose,
   onRestoreVersion,
 }: VersionHistoryPanelProps) {
-  const url = `/api/workflows/${workflow.id}/versions`
+  const url = `/api/workflows/${workflowId}/versions`
   const {
     data: versions,
     error,
@@ -127,10 +123,7 @@ export function VersionHistoryPanel({
                     size="sm"
                     className="h-7 text-xs"
                     aria-label={`Restore version ${version.name}`}
-                    onClick={() => {
-                      const isCurrentSaved = versions.some((v) => graphOf(v) === graphOf(workflow))
-                      onRestoreVersion(version, isCurrentSaved)
-                    }}
+                    onClick={() => onRestoreVersion(version, versions)}
                   >
                     Restore
                   </Button>

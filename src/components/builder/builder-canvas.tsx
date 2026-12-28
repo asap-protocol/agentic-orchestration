@@ -57,13 +57,15 @@ import { useWorkflowRun } from "./hooks/use-workflow-run"
 import { useBuilderClipboard } from "./hooks/use-builder-clipboard"
 import { useShowWorkflow } from "./hooks/use-show-workflow"
 import { useNodeDrafts, type DraftStatus } from "./hooks/use-node-drafts"
-import { requestsSettled, useIsSaving } from "./safe-fetch"
+import { turnsSettled, useIsSaving } from "./workflow-edits"
 import { isCondition, useBuilderGraphMutations } from "./hooks/use-builder-graph-mutations"
 
 /** Outside of the component, so the mini map does not draw each node again when the canvas changes. */
 const miniMapColor = ({ type }: Node) => `var(--${NODE_TYPES[type as NodeType].colorToken})`
 /** A smaller workflow fits on the screen. */
 const MINI_MAP_FROM = 12
+
+const DELETING_CLASS = "opacity-0 transition-opacity duration-base ease-in"
 
 const workflowHref = (id: string) => `/builder?workflow=${id}`
 
@@ -91,23 +93,21 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const {
     canUndo,
     canRedo,
-    isHistoryTransitioning,
-    saveToHistory,
-    mutateWorkflow,
+    editWorkflow,
     handleUndo,
     handleRedo,
+    handleSaveVersion,
     handleRestoreVersion,
-  } = useBuilderHistory({ workflowId, workflow })
+  } = useBuilderHistory(workflowId)
 
-  const { drafts, hasDrafts, draftStatus, editNode, flushDrafts } = useNodeDrafts({
+  const { drafts, hasDrafts, draftStatus, editNode, flushDrafts } = useNodeDrafts(
     workflowId,
-    workflow,
-    saveToHistory,
-  })
+    editWorkflow,
+  )
 
   const prepareRun = useCallback(async () => {
     const isSaved = await flushDrafts()
-    await requestsSettled()
+    await turnsSettled()
     return isSaved
   }, [flushDrafts])
   const problems = workflow ? validateWorkflow(workflow) : []
@@ -154,9 +154,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }, [])
   const showDeleting = useCallback(
     (ids: string[], isDeleting: boolean) => {
-      const className = isDeleting
-        ? "opacity-0 transition-opacity duration-base ease-in"
-        : undefined
+      const className = isDeleting ? DELETING_CLASS : undefined
       setNodes((current) => current.map((n) => (ids.includes(n.id) ? { ...n, className } : n)))
       // The connections of a node go away with it.
       setEdges((current) =>
@@ -170,8 +168,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
 
   const {
     isLayoutTransitioning,
-    handleAssignToFrame,
-    handleRemoveFromFrame,
+    handleSetFrame,
     handleFrameLabelChange,
     handleConnect,
     handleBranchLabelChange,
@@ -184,53 +181,44 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     handleAddFrame,
     handleAutoLayout,
     handleDelete,
-    handleSaveVersion,
   } = useBuilderGraphMutations({
     workflowId,
     workflow,
-    saveToHistory,
-    mutateWorkflow,
+    editWorkflow,
     screenToFlowPosition,
     onAdded: selectWhenLoaded,
     onArranged: showWhenArranged,
     onDeleting: showDeleting,
     onUndo: handleUndo,
   })
-  // Undo would write the workflow without the change that the server does not have yet. That
-  // change gets its undo step only after the answer of the server.
+  // A change gets its undo step after the answer of the server. Until then, Undo would take back
+  // the change before it.
   const isSaving = useIsSaving()
   const isUnsaved = hasDrafts || nudgedNodes.length > 0 || isSaving
-  const canUndoNow = canUndo && !isHistoryTransitioning && !isUnsaved
-  const canRedoNow = canRedo && !isHistoryTransitioning && !isUnsaved
+  const canUndoNow = canUndo && !isUnsaved
+  const canRedoNow = canRedo && !isUnsaved
   useEffect(() => {
     if (isUnsaved) dismissUndoToast()
   }, [isUnsaved])
   const idsOfNudged = useEffectEvent(() => nudgedNodes.map(({ id }) => id))
 
   const saveVersion = useCallback(async () => {
-    if (await flushDrafts()) await handleSaveVersion("Manual save")
+    if (await flushDrafts()) await handleSaveVersion()
   }, [flushDrafts, handleSaveVersion])
 
-  const restoreVersion = async (version: WorkflowVersion, isCurrentSaved: boolean) => {
-    const isSafe =
-      (await flushDrafts()) &&
-      (isCurrentSaved || (await handleSaveVersion(`Before the restore of ${version.name}`)))
-    if (isSafe) await handleRestoreVersion(version)
+  const restoreVersion = async (version: WorkflowVersion, versions: WorkflowVersion[]) => {
+    if (await flushDrafts()) await handleRestoreVersion(version, versions)
   }
 
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
   const savedNode = workflow?.nodes.find((n) => n.id === onlySelectedId)
   const selectedNode = savedNode && { ...savedNode, data: drafts[savedNode.id] ?? savedNode.data }
 
-  const { handleCopy, handlePaste, handleDuplicate, handleDuplicateById, handleCopyById } =
-    useBuilderClipboard({
-      workflowId,
-      selectedNodeIds,
-      workflow,
-      saveToHistory,
-      mutateWorkflow,
-      onNodesAdded: selectWhenLoaded,
-    })
+  const { handleCopy, handlePaste, handleDuplicate } = useBuilderClipboard({
+    workflowId,
+    editWorkflow,
+    onNodesAdded: selectWhenLoaded,
+  })
 
   useEffect(() => {
     if (!workflow) return
@@ -283,6 +271,8 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
         const shown = current.find((c) => c.id === n.id)
         return {
           ...n,
+          // An earlier change can end while the delete waits.
+          ...(shown?.className === DELETING_CLASS && { className: DELETING_CLASS }),
           position: shown && nudgedIds.includes(n.id) ? shown.position : n.position,
           // React Flow hides a node without a size, and a click then goes to the pane behind it.
           measured: shown?.measured,
@@ -294,6 +284,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     setEdges((current) =>
       workflowConnectionsToEdges(workflow.connections, { nodes: workflow.nodes }).map((edge) => ({
         ...edge,
+        className: current.find(({ id }) => id === edge.id)?.className,
         selected: isSelectedIn(current, edge.id),
         data: {
           ...edge.data,
@@ -392,9 +383,9 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
     saveVersion: () => void saveVersion(),
     undo: () => canUndoNow && handleUndo(),
     redo: () => canRedoNow && handleRedo(),
-    copy: handleCopy,
+    copy: () => void handleCopy(selectedNodeIds),
     paste: handlePaste,
-    duplicate: handleDuplicate,
+    duplicate: () => void handleDuplicate(selectedNodeIds),
     selectAll: handleSelectAll,
     deleteSelected: () => void handleDelete(selectedNodeIds, selectedEdgeIds),
     openNodeMenu: openMenuOfFocusedNode,
@@ -603,11 +594,11 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
                         targetHandle: null,
                       })
                     }
-                    onDuplicate={() => handleDuplicateById(menuNode.id)}
-                    onCopy={() => handleCopyById(menuNode.id)}
+                    onDuplicate={() => handleDuplicate([menuNode.id])}
+                    onCopy={() => handleCopy([menuNode.id])}
                     onDelete={() => handleDelete([menuNode.id])}
-                    onAssignToFrame={(frameId) => handleAssignToFrame(menuNode.id, frameId)}
-                    onRemoveFromFrame={() => handleRemoveFromFrame(menuNode.id)}
+                    onAssignToFrame={(frameId) => handleSetFrame(menuNode.id, frameId)}
+                    onRemoveFromFrame={() => handleSetFrame(menuNode.id, null)}
                   />
                 )}
               </ReactFlow>
@@ -641,7 +632,7 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
             />
 
             <VersionHistoryPanel
-              workflow={workflow}
+              workflowId={workflowId}
               isOpen={canEdit && showVersionHistory}
               onClose={() => {
                 setShowVersionHistory(false)

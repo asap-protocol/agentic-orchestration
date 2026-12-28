@@ -2,6 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useNodeDrafts } from "@/components/builder/hooks/use-node-drafts"
+import type { ChangeWorkflow } from "@/components/builder/workflow-edits"
 import type { Workflow } from "@/lib/workflow-types"
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
@@ -23,9 +24,8 @@ const workflow: Workflow = {
 const respond = (status: number) => async () => Response.json({ error: "down" }, { status })
 
 describe("useNodeDrafts", () => {
-  const saveToHistory = vi.fn()
-  const start = () =>
-    renderHook(() => useNodeDrafts({ workflowId: "wf-1", workflow, saveToHistory }))
+  const editWorkflow = vi.fn<ChangeWorkflow>(async (change) => Boolean(await change(workflow)))
+  const start = () => renderHook(() => useNodeDrafts("wf-1", editWorkflow))
   const sentLabels = () =>
     vi
       .mocked(fetch)
@@ -51,7 +51,8 @@ describe("useNodeDrafts", () => {
     await pass(600)
 
     expect(sentLabels()).toEqual([["a", "A12"]])
-    expect(saveToHistory).toHaveBeenCalledExactlyOnceWith(workflow)
+    expect(editWorkflow).toHaveBeenCalledOnce()
+    await expect(editWorkflow.mock.results[0].value).resolves.toBe(true)
     expect(result.current.drafts).toEqual({})
     expect(result.current.draftStatus).toBe("saved")
   })
@@ -64,11 +65,21 @@ describe("useNodeDrafts", () => {
 
     expect(result.current.drafts).toEqual({ a: { label: "A1" } })
     expect(result.current.draftStatus).toBe("failed")
-    expect(saveToHistory).not.toHaveBeenCalled()
+    await expect(editWorkflow.mock.results[0].value).resolves.toBe(false)
 
     vi.mocked(fetch).mockImplementation(respond(200))
     await act(async () => expect(await result.current.flushDrafts()).toBe(true))
     expect(result.current.draftStatus).toBe("saved")
+  })
+
+  it("keeps the text when the server does not give the workflow", async () => {
+    editWorkflow.mockResolvedValueOnce(false)
+    const { result } = start()
+    act(() => result.current.editNode("a", { label: "A1" }))
+    await pass(600)
+
+    expect(result.current.drafts).toEqual({ a: { label: "A1" } })
+    expect(result.current.draftStatus).toBe("failed")
   })
 
   it("keeps the text that the user types during a save", async () => {

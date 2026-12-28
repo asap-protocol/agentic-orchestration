@@ -29,6 +29,7 @@ import { fetchJson, jsonBody } from "@/lib/fetch-json"
 import type { Workflow } from "@/lib/workflow-types"
 import { ImportWorkflowDialog } from "./import-workflow-dialog"
 import { safeFetch } from "./safe-fetch"
+import { inTurn, useWorkflowEdits } from "./workflow-edits"
 
 interface WorkflowSwitcherProps {
   workflow: Workflow
@@ -50,6 +51,7 @@ export function WorkflowSwitcher({
     revalidateOnFocus: false,
   })
   const url = `/api/workflows/${workflow.id}`
+  const changeWorkflow = useWorkflowEdits(workflow.id)
 
   const closeMenuAnd = (action: () => void) => () => {
     setMenuOpen(false)
@@ -63,7 +65,7 @@ export function WorkflowSwitcher({
   }
 
   const download = async () => {
-    const res = await safeFetch("Could not export the workflow", `${url}/export`)
+    const res = await inTurn(() => safeFetch("Could not export the workflow", `${url}/export`))
     if (!res.ok) return
     const link = document.createElement("a")
     link.href = URL.createObjectURL(await res.blob())
@@ -74,16 +76,19 @@ export function WorkflowSwitcher({
   }
 
   const rename = async (name: string) => {
-    const init = jsonBody("PATCH", { name })
-    const res = await safeFetch("Could not rename the workflow", url, init)
-    if (!res.ok) return
+    const isRenamed = await changeWorkflow(async () => {
+      const init = jsonBody("PATCH", { name })
+      return (await safeFetch("Could not rename the workflow", url, init)).ok
+    })
+    if (!isRenamed) return
     setDialog(null)
-    void mutate(url)
     void mutate("/api/workflows")
   }
 
   const remove = async () => {
-    const res = await safeFetch("Could not delete the workflow", url, { method: "DELETE" })
+    const res = await inTurn(() =>
+      safeFetch("Could not delete the workflow", url, { method: "DELETE" }),
+    )
     if (!res.ok) return
     toast.success(`Deleted ${workflow.name}`)
     await mutate("/api/workflows")
