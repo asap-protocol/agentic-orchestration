@@ -79,6 +79,17 @@ test("the arrow keys also save the place when a button of the node has the focus
     .toEqual({ x: 300, y: 20 })
 })
 
+test("a version has the move that the arrow keys made just before it", async ({ page }) => {
+  const workflow = await openNewWorkflow(page, chain("start", "agent"))
+  await nodeOf(page, "agent").focus()
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ControlOrMeta+s")
+  await expect(page.getByText("Version saved")).toBeVisible()
+  const response = await page.request.get(`/api/workflows/${workflow.id}/versions`)
+  expect((await response.json())[0].nodes[1].position).toEqual({ x: 300, y: 20 })
+})
+
 test("many steps with the arrow keys are one move, also with a slow server", async ({ page }) => {
   const workflow = await openNewWorkflow(page, chain("start", "agent"))
   let saves = 0

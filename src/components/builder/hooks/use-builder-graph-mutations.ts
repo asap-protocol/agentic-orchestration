@@ -301,6 +301,7 @@ export function useBuilderGraphMutations(options: {
     async (nodeIds: string[], connectionIds: string[] = []) => {
       const ids = [...nodeIds, ...connectionIds]
       if (ids.length === 0) return
+      void handleNodesMoved(nudgedNodes)
       onDeleting(ids, true)
       const isDeleted = await editWorkflow(async ({ nodes, connections }) => {
         // An earlier change can have deleted them.
@@ -319,7 +320,7 @@ export function useBuilderGraphMutations(options: {
       })
       if (!isDeleted) onDeleting(ids, false)
     },
-    [workflowId, editWorkflow, onDeleting, onUndo],
+    [workflowId, editWorkflow, handleNodesMoved, nudgedNodes, onDeleting, onUndo],
   )
 
   return {

@@ -202,12 +202,18 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }, [isUnsaved])
   const idsOfNudged = useEffectEvent(() => nudgedNodes.map(({ id }) => id))
 
+  /** Also saves a move with the arrow keys that waits for the next key. */
+  const flushEdits = useCallback(() => {
+    void handleNodesMoved(nudgedNodes)
+    return flushDrafts()
+  }, [handleNodesMoved, nudgedNodes, flushDrafts])
+
   const saveVersion = useCallback(async () => {
-    if (await flushDrafts()) await handleSaveVersion()
-  }, [flushDrafts, handleSaveVersion])
+    if (await flushEdits()) await handleSaveVersion()
+  }, [flushEdits, handleSaveVersion])
 
   const restoreVersion = async (version: WorkflowVersion, versions: WorkflowVersion[]) => {
-    if (await flushDrafts()) await handleRestoreVersion(version, versions)
+    if (await flushEdits()) await handleRestoreVersion(version, versions)
   }
 
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)

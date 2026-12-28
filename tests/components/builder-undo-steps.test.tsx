@@ -225,6 +225,16 @@ describe("undo steps", () => {
     await act(() => builder.current.handleNodesMoved([{ id: "a", position: { x: 100, y: 0 } }]))
     expect(builder.current.workflow?.nodes[0].position.x).toBe(0)
   })
+  it("a move with the arrow keys saves before a delete that follows it at once", async () => {
+    const builder = await openBuilder()
+    act(() => builder.current.handleNodesNudged([{ id: "a", position: { x: 100, y: 0 } }]))
+    act(() => void builder.current.handleDelete(["a"]))
+    await settle()
+    expect(ids()).toEqual(["b", "c"])
+
+    await act(() => builder.current.handleUndo())
+    expect(placeOf("a")).toBe(100)
+  })
   it("a move and a delete of 25 nodes are one request each", async () => {
     saved.nodes = Array.from({ length: 25 }, (_, i) => node(`n${i}`))
     const nodeIds = ids()
