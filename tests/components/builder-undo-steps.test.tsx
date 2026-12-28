@@ -207,6 +207,18 @@ describe("undo steps", () => {
     await act(() => builder.current.handleUndo())
     expect(ids()).toEqual(["a", "b", "c"])
   })
+  it("a change has a step when its answer does not arrive completely", async () => {
+    const builder = await openBuilder()
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const response = await fakeFetch(url, init)
+      return init ? new Response("{") : response
+    })
+    await act(() => builder.current.handleDelete(["a"]))
+    expect(ids()).toEqual(["b", "c"])
+
+    await act(() => builder.current.handleUndo())
+    expect(ids()).toEqual(["a", "b", "c"])
+  })
   it("a move goes back when the server does not answer at all", async () => {
     const builder = await openBuilder()
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")))

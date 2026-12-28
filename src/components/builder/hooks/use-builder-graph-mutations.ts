@@ -8,7 +8,7 @@ import type { WorkflowNodeData } from "../canvas-node"
 import { GRID_SIZE } from "../builder-constants"
 import { NODE_TYPES } from "../node-types"
 import { safeFetch } from "../safe-fetch"
-import type { ChangeWorkflow } from "../workflow-edits"
+import { workflowOf, type ChangeWorkflow } from "../workflow-edits"
 import { COLUMN_WIDTH, FRAME_SIZE, NODE_SIZE } from "@/lib/auto-layout"
 import { agentWorkflow } from "@/lib/builder/agent-workflow"
 import { showUndoToast } from "./use-builder-history"
@@ -179,7 +179,7 @@ export function useBuilderGraphMutations(options: {
               Array.from(places, ([id, position]) => ({ id, position })),
             ),
           )
-          return response.ok && response.json()
+          return workflowOf(response)
         },
         (shown) => ({
           ...shown,
@@ -291,7 +291,7 @@ export function useBuilderGraphMutations(options: {
       if (!response.ok) return false
       onArranged()
       toast.success("Nodes arranged")
-      return response.json()
+      return workflowOf(response)
     })
     const transitionMs = isArranged ? 450 : 0
     layoutTimerRef.current = setTimeout(() => setIsLayoutTransitioning(false), transitionMs)
@@ -315,7 +315,7 @@ export function useBuilderGraphMutations(options: {
         )
         if (!response.ok) return false
         showUndoToast(`Deleted ${name}`, onUndo)
-        return response.json()
+        return workflowOf(response)
       })
       if (!isDeleted) onDeleting(ids, false)
     },

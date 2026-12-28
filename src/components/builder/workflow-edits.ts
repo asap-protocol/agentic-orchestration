@@ -49,6 +49,10 @@ export function inTurn<T>(task: () => Promise<T>): Promise<T> {
  */
 const waitingChanges = new Map<string, { saved: Workflow | null; previews: Preview[] }>()
 
+/** The workflow of an answer. When its body does not arrive, only true: the server did the change. */
+export const workflowOf = async (response: Response): Promise<Workflow | boolean> =>
+  response.ok && response.json().catch(() => true)
+
 /**
  * Gives a function that changes the workflow, one change at a time. `change` gets the workflow
  * that the server has at its turn. It resolves to false when the server changed nothing, and to
