@@ -27,6 +27,9 @@ export const useIsSaving = () =>
     () => false,
   )
 
+/** For a task of `inTurn` that works: true when another one waits for it. */
+export const hasNextTurn = () => waitingCount > 1
+
 /** Resolves when every task that is in the queue now is done. */
 export const turnsSettled = () => lastTurn
 

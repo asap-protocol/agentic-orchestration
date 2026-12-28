@@ -75,7 +75,7 @@ async function openBuilder() {
       onAdded: nothing,
       onArranged: nothing,
       onDeleting: nothing,
-      onUndo: nothing,
+      onUndo: history.handleUndo,
     })
     return { ...history, ...edits, workflow }
   })
@@ -109,6 +109,30 @@ describe("undo steps", () => {
 
     await act(() => builder.current.handleUndo())
     expect([ids(), placeOf("b")]).toEqual([["b", "c"], 0])
+  })
+
+  it("the Undo of a message never takes back a change that came after it", async () => {
+    const builder = await openBuilder()
+    // A user who clicks as soon as the message is there.
+    vi.mocked(toast.success).mockImplementationOnce((_, options) => {
+      ;(options?.action as { onClick: () => void } | undefined)?.onClick()
+      return 1
+    })
+    act(() => void builder.current.handleDelete(["a"]))
+    act(() => void builder.current.handleNodesMoved([{ id: "b", position: { x: 100, y: 0 } }]))
+    await settle()
+    await settle()
+    expect([ids(), placeOf("b")]).toEqual([["b", "c"], 100])
+  })
+
+  it("a change takes the message with Undo away at once, not at its turn", async () => {
+    const builder = await openBuilder()
+    act(() => void builder.current.handleDelete(["a"]))
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    vi.mocked(toast.dismiss).mockClear()
+    act(() => void builder.current.handleNodesMoved([{ id: "b", position: { x: 100, y: 0 } }]))
+    expect(toast.dismiss).toHaveBeenCalled()
+    await settle()
   })
 
   it("a change during Undo does not bring back what Undo took away", async () => {
