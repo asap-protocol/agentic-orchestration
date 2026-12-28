@@ -7,7 +7,13 @@ import { jsonBody } from "@/lib/fetch-json"
 import { getHistoryManager } from "@/lib/history-manager"
 import type { Workflow, WorkflowVersion } from "@/lib/workflow-types"
 import { safeFetch } from "../safe-fetch"
-import { inTurn, useWorkflowEdits, workflowOf, type ChangeWorkflow } from "../workflow-edits"
+import {
+  hasNextTurn,
+  inTurn,
+  useWorkflowEdits,
+  workflowOf,
+  type ChangeWorkflow,
+} from "../workflow-edits"
 
 let undoToast: string | number | null = null
 
@@ -16,12 +22,18 @@ export function dismissUndoToast() {
   undoToast = null
 }
 
-/** A message with "Undo". That undoes the last change, so the next change takes the message away. */
+/**
+ * A message with "Undo". That undoes the last change, so the next change takes the message away,
+ * and there is no "Undo" when the next change waits already.
+ */
 export function showUndoToast(message: string, onUndo: () => void, description?: string) {
   dismissUndoToast()
   // Each one has an id of its own: sonner dismisses in the next frame, and would take a new
   // message with the same id too.
-  undoToast = toast.success(message, { description, action: { label: "Undo", onClick: onUndo } })
+  undoToast = toast.success(message, {
+    description,
+    action: hasNextTurn() ? undefined : { label: "Undo", onClick: onUndo },
+  })
 }
 
 function subscribeHistory(workflowId: string, onStoreChange: () => void): () => void {
@@ -58,28 +70,30 @@ export function useBuilderHistory(workflowId: string) {
 
   /** Changes the workflow, with an undo step when the graph is not the same after it. */
   const editWorkflow: ChangeWorkflow = useCallback(
-    (change, preview) =>
-      changeWorkflow(async (saved) => {
-        dismissUndoToast()
+    (change, preview) => {
+      dismissUndoToast()
+      return changeWorkflow(async (saved) => {
         const result = await change(saved)
         const isChanged = result === true || (result && graphOf(result) !== graphOf(saved))
         if (isChanged) getHistoryManager(workflowId).saveState(saved)
         return result
-      }, preview),
+      }, preview)
+    },
     [workflowId, changeWorkflow],
   )
 
   const goThroughHistory = useCallback(
-    (direction: "undo" | "redo", opposite: "undo" | "redo") =>
-      changeWorkflow(async (saved) => {
-        dismissUndoToast()
+    (direction: "undo" | "redo", opposite: "undo" | "redo") => {
+      dismissUndoToast()
+      return changeWorkflow(async (saved) => {
         const history = getHistoryManager(workflowId)
         const graph = history[direction](saved)
         if (!graph) return false
         const result = await saveGraph(`Could not ${direction}`, graph)
         if (!result) history[opposite](graph)
         return result
-      }),
+      })
+    },
     [workflowId, changeWorkflow, saveGraph],
   )
   const handleUndo = useCallback(() => goThroughHistory("undo", "redo"), [goThroughHistory])
