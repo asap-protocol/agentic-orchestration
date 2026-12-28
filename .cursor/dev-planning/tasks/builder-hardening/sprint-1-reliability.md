@@ -81,8 +81,8 @@ While a change waits, the canvas shows its result on top of the saved workflow. 
   - [x] 2.3 Copy, paste, duplicate and the text of the properties panel
     - **Verify**: `tests/components/use-node-drafts.test.ts` and `e2e/builder-autosave.spec.ts`.
   - [x] 2.4 Problems that the review found
-    - **What**: a second click on Restore made an empty Undo step. A move stayed on the canvas when the server did not answer.
-    - **Verify**: one test for each in `builder-undo-steps.test.tsx`. Both failed before the repair.
+    - **What**: a second click on Restore made an empty Undo step. A move stayed on the canvas when the server did not answer. The Undo of a message could take back a change that came after it.
+    - **Verify**: a test for each in `builder-undo-steps.test.tsx`. Each test failed before the repair.
 
 - [x] 3.0 One request for many nodes
   - **Acceptance criteria:** a move of 25 nodes sends one request and saves all of them. A delete of 25 nodes does the same.
@@ -99,7 +99,7 @@ While a change waits, the canvas shows its result on top of the saved workflow. 
 
 - [x] 4.0 The same Node version in CI and in production
   - **Acceptance criteria:** CI, `engines` and Vercel use the same major version.
-  - **What**: set `engines.node` to `26.x` and CI to 26. In Vitest, turn off the `localStorage` of Node with `execArgv: ["--no-experimental-webstorage"]`, because it hides the one of jsdom.
+  - **What**: set `engines.node` to `26.x` and CI to 26. In Vitest, turn off the `localStorage` of Node with `execArgv: ["--no-experimental-webstorage"]`, because it hides the one of jsdom. Use Playwright 1.60 or newer, because [older versions cannot install their browser on Node 26](https://github.com/microsoft/playwright/issues/40724).
   - **Why**: production does not change, because it runs Node 26 already.
 
 - [ ] 5.0 Close the 33 draft PRs of the `cursor/*` branches
@@ -138,7 +138,7 @@ The tests of each PR ran against `main`. For #41, #42, #44, #46 and #48, a new t
 
 ## Exit criteria
 
-- [x] `pnpm run check` (439 unit tests), the build and the 206 browser tests pass, with Node 26
+- [x] `pnpm run check` (441 unit tests), the build and the 206 browser tests pass, with Node 26
 - [x] The 24 visual tests pass on Linux
 - [x] No test for a confirmed problem is skipped
 - [x] The documents say what is on `main`
