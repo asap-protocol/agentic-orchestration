@@ -1,6 +1,6 @@
 # Experience overhaul: sprint tasks
 
-> **Status**: Sprints 0 to 4 are on `main` (PRs #55 to #58, #62 to #67). Sprint 5 is done and in review (PRs #68 to #71).
+> **Status**: Sprints 0 to 5 are on `main` (PRs #55 to #58, #62 to #71). Task 8.0 of [Sprint 3](./sprint-3-builder.md) waits for a spec.
 > **Source**: full review of the running app, the code and the design system at `6b20736`
 > **Evidence**: [findings.md](./findings.md)
 > **Handoff and git**: [HANDOFF.md](../../HANDOFF.md)

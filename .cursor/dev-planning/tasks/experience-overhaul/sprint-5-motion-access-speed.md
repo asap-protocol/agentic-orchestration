@@ -1,6 +1,6 @@
 # Sprint 5: Motion, access and speed
 
-> **Status:** Done and in review (2026-12-25): [#68](https://github.com/asap-protocol/agentic-orchestration/pull/68) (weight), [#69](https://github.com/asap-protocol/agentic-orchestration/pull/69) (names and focus), [#70](https://github.com/asap-protocol/agentic-orchestration/pull/70) (canvas) and [#71](https://github.com/asap-protocol/agentic-orchestration/pull/71) (touch and docs). Each PR starts from the one before it. It also waits for the check by a person in the exit criteria. See [What changed from the plan](#what-changed-from-the-plan).
+> **Status:** On `main` since 2026-12-25: [#68](https://github.com/asap-protocol/agentic-orchestration/pull/68) (weight), [#69](https://github.com/asap-protocol/agentic-orchestration/pull/69) (names and focus), [#70](https://github.com/asap-protocol/agentic-orchestration/pull/70) (canvas) and [#71](https://github.com/asap-protocol/agentic-orchestration/pull/71) (touch and docs). The check by a person in the exit criteria is still open. See [What changed from the plan](#what-changed-from-the-plan).
 > **Findings:** A1 to A6 and V1 to V4 in [findings.md](./findings.md)
 > **Goal:** the app works with a keyboard, a screen reader and less motion, and each movement has a reason.
 
@@ -93,7 +93,7 @@ This sprint also repaired three problems of the canvas:
 - A drag of two selected nodes saved the place of one of them only.
 - The "Commands" button did not react to the mouse, because the canvas was over it.
 
-A move sends one request for each node. The limit of the server is 20 requests in 10 seconds, so a move of more than about 15 nodes can fail in part. One request for all nodes repairs that.
+A move sends one request for each node. The limit of the server is 20 requests in 10 seconds, so a move of more than about 15 nodes can fail in part. [Builder Hardening Sprint 1](../builder-hardening/sprint-1-reliability.md) repairs that with one request for all nodes.
 
 ## Size of each page
 

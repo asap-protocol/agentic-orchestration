@@ -1,10 +1,11 @@
 # Handoff — continue development here
 
-> **Updated**: 2026-12-24  
+> **Updated**: 2026-12-27  
 > **Repo**: [asap-protocol/agentic-orchestration](https://github.com/asap-protocol/agentic-orchestration)  
 > **Local remote**: `origin` → `https://github.com/asap-protocol/agentic-orchestration.git`  
 > **Note**: `.cursor/` is in git and the repository is public. Do not write a secret here, or a security hole that is still open.  
-> **Experience overhaul**: Sprints 0 to 4 are on `main` (#55 to #58, #62 to #67). Task 8.0 of [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) (an ASAP agent as a node) waits for a spec. [Sprint 5](./tasks/experience-overhaul/sprint-5-motion-access-speed.md) is done and in review (#68 to #71).
+> **Experience overhaul**: Sprints 0 to 5 are on `main` (#55 to #58, #62 to #71). Task 8.0 of [Sprint 3](./tasks/experience-overhaul/sprint-3-builder.md) (an ASAP agent as a node) waits for a spec.  
+> **Current sprint**: [Builder Hardening Sprint 1](./tasks/builder-hardening/sprint-1-reliability.md), the reliability of the builder.
 
 ---
 
@@ -16,8 +17,8 @@
 
 | Role | Branch | Rule |
 | ---- | ------ | ---- |
-| Stable | `main` | Includes Hardening 0 + 0.5 (#39), ASAP Sprint 1 (#31) and 3 (#60, #61), experience Sprints 0 to 4 |
-| In review (#68 to #71, stacked) | `integration/experience-access` | [Sprint 5 of the experience overhaul](./tasks/experience-overhaul/sprint-5-motion-access-speed.md) |
+| Stable | `main` | Includes Hardening 0 + 0.5 (#39), ASAP Sprint 1 (#31) and 3 (#60, #61), experience Sprints 0 to 5 |
+| Current (stacked) | `integration/builder-reliability` | [Builder Hardening Sprint 1](./tasks/builder-hardening/sprint-1-reliability.md) |
 
 ### Rules
 
@@ -38,18 +39,22 @@
 
 ## Where we left off
 
-ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) is on `main` too, in [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62) to [#64](https://github.com/asap-protocol/agentic-orchestration/pull/64). [Sprint 4](./tasks/experience-overhaul/sprint-4-pages.md) is on `main` in [#65](https://github.com/asap-protocol/agentic-orchestration/pull/65) (navigation), [#66](https://github.com/asap-protocol/agentic-orchestration/pull/66) (runs, Home, agents) and [#67](https://github.com/asap-protocol/agentic-orchestration/pull/67) (the other pages). [Sprint 5](./tasks/experience-overhaul/sprint-5-motion-access-speed.md) is in review: [#68](https://github.com/asap-protocol/agentic-orchestration/pull/68) (weight), [#69](https://github.com/asap-protocol/agentic-orchestration/pull/69) (names and focus), [#70](https://github.com/asap-protocol/agentic-orchestration/pull/70) (canvas) and [#71](https://github.com/asap-protocol/agentic-orchestration/pull/71) (touch and docs). Each PR starts from the one before it. Merge them in this order, with merge commits.
+ASAP Sprint 3 is on `main`, in [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61). [Sprint 3 of the experience overhaul](./tasks/experience-overhaul/sprint-3-builder.md) is on `main` too, in [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62) to [#64](https://github.com/asap-protocol/agentic-orchestration/pull/64). [Sprint 4](./tasks/experience-overhaul/sprint-4-pages.md) is on `main` in [#65](https://github.com/asap-protocol/agentic-orchestration/pull/65) (navigation), [#66](https://github.com/asap-protocol/agentic-orchestration/pull/66) (runs, Home, agents) and [#67](https://github.com/asap-protocol/agentic-orchestration/pull/67) (the other pages). [Sprint 5](./tasks/experience-overhaul/sprint-5-motion-access-speed.md) is on `main` in [#68](https://github.com/asap-protocol/agentic-orchestration/pull/68) (weight), [#69](https://github.com/asap-protocol/agentic-orchestration/pull/69) (names and focus), [#70](https://github.com/asap-protocol/agentic-orchestration/pull/70) (canvas) and [#71](https://github.com/asap-protocol/agentic-orchestration/pull/71) (touch and docs).
+
+The current sprint is [Builder Hardening Sprint 1](./tasks/builder-hardening/sprint-1-reliability.md). Its first PR, [#72](https://github.com/asap-protocol/agentic-orchestration/pull/72), is on `main`. The other PRs are stacked: each one starts from the one before it. Merge them in order, with merge commits.
 
 ```text
-main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59 · ASAP S3 via #60 and #61 · experience S3 and S4 via #62 to #67)
-  ├─ integration/experience-access   experience Sprint 5  ← in review, #68 to #71
-  └─ (later)                         ASAP Sprint 2, when a real agent exists
+main  (Hardening 0+0.5 via #39 · ASAP S1 via #31 · experience S0 to S2 via #55 to #58 · #59 · ASAP S3 via #60 and #61 · experience S3 to S5 via #62 to #71 · #72)
+  ├─ integration/builder-reliability   Builder Hardening Sprint 1  ← current
+  └─ (later)                           ASAP Sprint 2, when a real agent exists
 ```
 
 ### Recently on `main` (baseline — do not re-implement)
 
 | PR | Scope |
 | -- | ----- |
+| [#72](https://github.com/asap-protocol/agentic-orchestration/pull/72) | Input of the connection test on the setup page |
+| [#68](https://github.com/asap-protocol/agentic-orchestration/pull/68)–[#71](https://github.com/asap-protocol/agentic-orchestration/pull/71) | Experience Sprint 5: weight, names and focus, canvas with the keyboard, touch |
 | [#65](https://github.com/asap-protocol/agentic-orchestration/pull/65)–[#67](https://github.com/asap-protocol/agentic-orchestration/pull/67) | Experience Sprint 4: navigation, runs, Home, agents and the other pages |
 | [#62](https://github.com/asap-protocol/agentic-orchestration/pull/62)–[#64](https://github.com/asap-protocol/agentic-orchestration/pull/64) | Experience Sprint 3: one builder bar, conditions, live runs on the canvas |
 | [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | Registry → **Open in Builder**, and the banner of the agent |
@@ -67,7 +72,7 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 | Topic | Spec / PRD | Roadmap / tasks |
 | ----- | ---------- | --------------- |
 | **Active branches** | — | This handoff § Git strategy |
-| **Builder Hardening** | [builder-state-of-art-plan.md](../product-specs/builder-state-of-art-plan.md) · [audit](../product-specs/open-agentic-flow-production-audit.md) | [tasks/builder-hardening/](./tasks/builder-hardening/) — Sprint 0 + 0.5 **on main** (#39) |
+| **Builder Hardening** | [builder-state-of-art-plan.md](../product-specs/builder-state-of-art-plan.md) · [audit](../product-specs/open-agentic-flow-production-audit.md) | [tasks/builder-hardening/](./tasks/builder-hardening/) — Sprint 0 + 0.5 **on main** (#39), Sprint 1 is the current one |
 | ASAP runtime | [prd-asap-runtime-integration-agentic.md](../product-specs/prd-asap-runtime-integration-agentic.md) | [roadmap](../product-specs/roadmap/asap-runtime-integration-agentic.md) · [sprints](./tasks/asap-runtime-integration-agentic/). Sprint 3 first, Sprint 2 postponed |
 | Cross-platform UI/SSO (on main) | [prd-cross-platform-integration-agentic.md](../product-specs/prd-cross-platform-integration-agentic.md) | [roadmap](../product-specs/roadmap/cross-platform-integration-agentic.md) |
 | ASAP app companion | [prd-cross-platform-integration-asap.md](../product-specs/prd-cross-platform-integration-asap.md) | DRAFT |
@@ -76,7 +81,7 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 
 ---
 
-## Program status (2026-12-24)
+## Program status (2026-12-27)
 
 ### Delivered on `main` (baseline)
 
@@ -96,9 +101,9 @@ Use **`pnpm`** (`pnpm install`, `pnpm run check`).
 | ------- | ------ | --------- |
 | Builder Hardening Sprint 0 | **On main** (#39) | [sprint-0-p0-stability.md](./tasks/builder-hardening/sprint-0-p0-stability.md) |
 | Builder Hardening Sprint 0.5 | **On main** (#39) | [sprint-0.5-canvas-decomposition.md](./tasks/builder-hardening/sprint-0.5-canvas-decomposition.md) |
+| Builder Hardening Sprint 1 | **Current** | [sprint-1-reliability.md](./tasks/builder-hardening/sprint-1-reliability.md) |
 | ASAP Runtime Sprint 2 | Postponed until a real agent exists | [sprint-2-playground-asap-tools.md](./tasks/asap-runtime-integration-agentic/sprint-2-playground-asap-tools.md) |
 | ASAP Runtime Sprint 3 | **On main**: [#60](https://github.com/asap-protocol/agentic-orchestration/pull/60) and [#61](https://github.com/asap-protocol/agentic-orchestration/pull/61) | [sprint-3-marketplace-builder-and-observability.md](./tasks/asap-runtime-integration-agentic/sprint-3-marketplace-builder-and-observability.md) |
-| Builder P1 / test-coverage drafts | Backlog / other chat | [TEMP triage](./TEMP-test-coverage-prs-triage.md) |
 
 ---
 
