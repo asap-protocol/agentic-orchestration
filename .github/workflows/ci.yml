@@ -19,8 +19,8 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          # pnpm@11 (packageManager) requires Node >= 22.13
-          node-version: "22"
+          # The same as `engines` in package.json, which Vercel uses.
+          node-version: "26"
           cache: "pnpm"
 
       - name: Install dependencies
