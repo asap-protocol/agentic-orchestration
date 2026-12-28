@@ -7,7 +7,13 @@ import { jsonBody } from "@/lib/fetch-json"
 import { getHistoryManager } from "@/lib/history-manager"
 import type { Workflow, WorkflowVersion } from "@/lib/workflow-types"
 import { safeFetch } from "../safe-fetch"
-import { hasNextTurn, inTurn, useWorkflowEdits, type ChangeWorkflow } from "../workflow-edits"
+import {
+  hasNextTurn,
+  inTurn,
+  useWorkflowEdits,
+  workflowOf,
+  type ChangeWorkflow,
+} from "../workflow-edits"
 
 let undoToast: string | number | null = null
 
@@ -57,7 +63,7 @@ export function useBuilderHistory(workflowId: string) {
     async (failure: string, { nodes, connections }: Pick<Workflow, "nodes" | "connections">) => {
       const init = jsonBody("PATCH", { nodes, connections })
       const response = await safeFetch(failure, `/api/workflows/${workflowId}`, init)
-      return response.ok && ((await response.json()) as Workflow)
+      return workflowOf(response)
     },
     [workflowId],
   )

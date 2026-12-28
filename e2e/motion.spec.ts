@@ -35,6 +35,26 @@ test("a step that the user deletes comes back with the Undo of the message", asy
   await expect(message).toHaveCount(0)
 })
 
+test("a user who holds the Delete key deletes one time, and keeps the message", async ({
+  page,
+}) => {
+  const workflow = await openNewWorkflow(page, writerWorkflow)
+  let requests = 0
+  await page.route(`**/api/workflows/${workflow.id}{,/**}`, async (route) => {
+    requests++
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await route.continue()
+  })
+  await nodeOf(page, "agent").click()
+  for (let i = 0; i < 5; i++) await page.keyboard.down("Delete")
+  await page.keyboard.up("Delete")
+  const message = page.getByRole("listitem").filter({ hasText: 'Deleted "Writer"' })
+  await expect(message).toBeVisible()
+  await expect(page.getByRole("button", { name: "Undo", exact: true }).first()).toBeEnabled()
+  await expect(message).toBeVisible()
+  expect(requests).toBe(1)
+})
+
 test("the message with Undo goes away when the user types in another step", async ({ page }) => {
   await openNewWorkflow(page, writerWorkflow)
   await nodeOf(page, "agent").click()

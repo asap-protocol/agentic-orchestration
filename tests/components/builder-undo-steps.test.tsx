@@ -231,11 +231,33 @@ describe("undo steps", () => {
     await act(() => builder.current.handleUndo())
     expect(ids()).toEqual(["a", "b", "c"])
   })
+  it("a change has a step when its answer does not arrive completely", async () => {
+    const builder = await openBuilder()
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const response = await fakeFetch(url, init)
+      return init ? new Response("{") : response
+    })
+    await act(() => builder.current.handleDelete(["a"]))
+    expect(ids()).toEqual(["b", "c"])
+
+    await act(() => builder.current.handleUndo())
+    expect(ids()).toEqual(["a", "b", "c"])
+  })
   it("a move goes back when the server does not answer at all", async () => {
     const builder = await openBuilder()
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")))
     await act(() => builder.current.handleNodesMoved([{ id: "a", position: { x: 100, y: 0 } }]))
     expect(builder.current.workflow?.nodes[0].position.x).toBe(0)
+  })
+  it("a move with the arrow keys saves before a delete that follows it at once", async () => {
+    const builder = await openBuilder()
+    act(() => builder.current.handleNodesNudged([{ id: "a", position: { x: 100, y: 0 } }]))
+    act(() => void builder.current.handleDelete(["a"]))
+    await settle()
+    expect(ids()).toEqual(["b", "c"])
+
+    await act(() => builder.current.handleUndo())
+    expect(placeOf("a")).toBe(100)
   })
   it("a move and a delete of 25 nodes are one request each", async () => {
     saved.nodes = Array.from({ length: 25 }, (_, i) => node(`n${i}`))

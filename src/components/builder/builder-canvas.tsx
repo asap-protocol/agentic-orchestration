@@ -12,6 +12,7 @@ import {
   useReactFlow,
   useNodesState,
   useEdgesState,
+  type Edge,
   type Node,
   type NodeProps,
 } from "@xyflow/react"
@@ -155,11 +156,17 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   const showDeleting = useCallback(
     (ids: string[], isDeleting: boolean) => {
       const className = isDeleting ? DELETING_CLASS : undefined
-      setNodes((current) => current.map((n) => (ids.includes(n.id) ? { ...n, className } : n)))
+      // Not selected any more, so a Delete key that the user holds does not delete them again.
+      const show = <T extends Node | Edge>(item: T): T => ({
+        ...item,
+        className,
+        selected: !isDeleting && item.selected,
+      })
+      setNodes((current) => current.map((n) => (ids.includes(n.id) ? show(n) : n)))
       // The connections of a node go away with it.
       setEdges((current) =>
         current.map((e) =>
-          [e.id, e.source, e.target].some((id) => ids.includes(id)) ? { ...e, className } : e,
+          [e.id, e.source, e.target].some((id) => ids.includes(id)) ? show(e) : e,
         ),
       )
     },
@@ -202,12 +209,18 @@ function BuilderCanvasInner({ workflowId }: { workflowId: string }) {
   }, [isUnsaved])
   const idsOfNudged = useEffectEvent(() => nudgedNodes.map(({ id }) => id))
 
+  /** Also saves a move with the arrow keys that waits for the next key. */
+  const flushEdits = useCallback(() => {
+    void handleNodesMoved(nudgedNodes)
+    return flushDrafts()
+  }, [handleNodesMoved, nudgedNodes, flushDrafts])
+
   const saveVersion = useCallback(async () => {
-    if (await flushDrafts()) await handleSaveVersion()
-  }, [flushDrafts, handleSaveVersion])
+    if (await flushEdits()) await handleSaveVersion()
+  }, [flushEdits, handleSaveVersion])
 
   const restoreVersion = async (version: WorkflowVersion, versions: WorkflowVersion[]) => {
-    if (await flushDrafts()) await handleRestoreVersion(version, versions)
+    if (await flushEdits()) await handleRestoreVersion(version, versions)
   }
 
   const selectedEdgeIds = edges.filter((e) => e.selected).map((e) => e.id)
