@@ -208,4 +208,10 @@ describe("undo steps", () => {
     await act(() => builder.current.handleUndo())
     expect(ids()).toEqual(["a", "b", "c"])
   })
+  it("a move goes back when the server does not answer at all", async () => {
+    const builder = await openBuilder()
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")))
+    await act(() => builder.current.handleNodesMoved([{ id: "a", position: { x: 100, y: 0 } }]))
+    expect(builder.current.workflow?.nodes[0].position.x).toBe(0)
+  })
 })

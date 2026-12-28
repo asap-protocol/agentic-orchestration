@@ -74,28 +74,30 @@ export function useWorkflowEdits(workflowId: string) {
         const response = await safeFetch("Could not read the workflow", key)
         return response.ok ? response.json().catch(() => null) : null
       }
-      const show = () =>
-        state.saved
+      const show = (workflow: Workflow | null) =>
+        workflow
           ? mutate(
               key,
-              state.previews.reduce((shown, next) => next(shown), state.saved),
-              { revalidate: false },
+              state.previews.reduce((shown, next) => next(shown), workflow),
+              { revalidate: !state.saved },
             )
           : mutate(key)
 
       state.previews.push(preview)
-      if (state.saved) void show()
+      if (state.saved) void show(state.saved)
       return inTurn(async () => {
         let result: Workflow | boolean = false
+        let before: Workflow | null = null
         try {
-          state.saved ??= await read()
-          if (state.saved) result = await change(state.saved)
+          before = state.saved ??= await read()
+          if (before) result = await change(before)
           return result !== false
         } finally {
           state.saved = typeof result === "object" ? result : await read()
           state.previews.splice(state.previews.indexOf(preview), 1)
           if (state.saved && state.previews.length === 0) waitingChanges.delete(key)
-          void show()
+          // When the change and the read both fail, the preview must not stay.
+          void show(state.saved ?? (result === false ? before : null))
         }
       })
     },
