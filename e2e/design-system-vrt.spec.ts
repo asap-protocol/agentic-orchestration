@@ -3,7 +3,7 @@ import { nodeOf, openNewWorkflow, runWorkflow } from "./open-workflow"
 
 // The images come from Linux, as in CI, because text looks different on each system.
 // After an intended change of the look, make them again with Docker, in the root of the repo:
-//   docker run --rm --ipc=host -v "$PWD:/repo" mcr.microsoft.com/playwright:v1.58.2-noble bash -ec '
+//   docker run --rm --ipc=host -v "$PWD:/repo" mcr.microsoft.com/playwright:v1.60.0-noble bash -ec '
 //     mkdir /app; cd /app
 //     tar -C /repo --exclude=./node_modules --exclude=./.next --exclude=./.env* -c . | tar -x
 //     corepack enable
